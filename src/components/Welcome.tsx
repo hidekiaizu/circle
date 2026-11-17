@@ -5,7 +5,7 @@ import { useEscapeToClose } from "@/lib/escape-stack";
 
 const POINTS = [
   "Each dot is a person.",
-  "Stronger connections appear closer and thicker.",
+  "A solid line means both people say they know each other.",
   "Claim your profile to add and confirm connections.",
 ];
 

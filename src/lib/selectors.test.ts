@@ -44,7 +44,7 @@ const data: GraphData = {
       id: "ab",
       personAId: "a",
       personBId: "b",
-      category: 3,
+      mine: { closeness: 3, kinds: [] },
       createdAt: "2026-01-01T00:00:00.000Z",
       proposedByPersonId: "a",
       confirmed: true,
@@ -53,18 +53,18 @@ const data: GraphData = {
       id: "ac",
       personAId: "a",
       personBId: "c",
-      category: 1,
+      mine: { closeness: 1, kinds: [] },
       createdAt: "2026-01-01T00:00:00.000Z",
       proposedByPersonId: "a",
       confirmed: false,
     },
     {
       id: "bc",
+      // Someone else's relationship: the viewer ("a") has no closeness for it.
       personAId: "b",
       personBId: "c",
-      category: 2,
       createdAt: "2026-01-01T00:00:00.000Z",
-      proposedByPersonId: "b",
+      proposedByPersonId: null,
       confirmed: true,
     },
   ],
@@ -91,7 +91,7 @@ describe("profile graph selectors", () => {
   });
 
   it("keeps every relationship in the default view", () => {
-    expect(EMPTY_FILTERS.minCategory).toBe(CATEGORY.Acquaintance);
+    expect(EMPTY_FILTERS.minCategory).toBe(CATEGORY.Familiar);
     expect(relationshipIds(filterGraphData(data, EMPTY_FILTERS))).toEqual([
       "ab",
       "ac",
@@ -99,14 +99,30 @@ describe("profile graph selectors", () => {
     ]);
   });
 
-  it("drops ties below the closeness threshold but retains Familiar ties", () => {
+  it("hides only the viewer's own ties below the closeness threshold", () => {
     const filtered = filterGraphData(data, {
       ...EMPTY_FILTERS,
       minCategory: CATEGORY.Friend,
     });
-    // bc (Acquaintance) is removed; ab (Friend) stays; ac (Familiar) is kept
-    // in the data so it still feeds mutual strength (the canvas hides it).
-    expect(relationshipIds(filtered)).toEqual(["ab", "ac"]);
+    // ac (the viewer rated it Familiar) is removed; ab (Friend) stays; bc is
+    // someone else's, so the viewer has no closeness to filter it by.
+    expect(relationshipIds(filtered)).toEqual(["ab", "bc"]);
+  });
+
+  it("never hides the viewer's own ties they have not rated", () => {
+    const unrated: GraphData = {
+      ...data,
+      relationships: data.relationships.map((relationship) =>
+        relationship.id === "ac"
+          ? { ...relationship, mine: { closeness: null, kinds: [] } }
+          : relationship,
+      ),
+    };
+    const filtered = filterGraphData(unrated, {
+      ...EMPTY_FILTERS,
+      minCategory: CATEGORY.CloseFriend,
+    });
+    expect(relationshipIds(filtered)).toEqual(["ac", "bc"]);
   });
 
   it("keeps everything for All connections", () => {
@@ -120,9 +136,9 @@ describe("profile graph selectors", () => {
   it("offers the four named closeness options", () => {
     expect(CLOSENESS_OPTIONS).toEqual([
       { label: "All connections", value: CATEGORY.Familiar },
-      { label: "Acquaintance or closer", value: CATEGORY.Acquaintance },
-      { label: "Friend or closer", value: CATEGORY.Friend },
-      { label: "Close Friend or closer", value: CATEGORY.CloseFriend },
+      { label: "Mine: Acquaintance or closer", value: CATEGORY.Acquaintance },
+      { label: "Mine: Friend or closer", value: CATEGORY.Friend },
+      { label: "Mine: Close Friend or closer", value: CATEGORY.CloseFriend },
     ]);
   });
 
@@ -159,7 +175,7 @@ describe("profile graph selectors", () => {
     ).toEqual([
       { key: "major", label: "Major: Computer Science" },
       { key: "residence", label: "Residence: Mudge" },
-      { key: "minCategory", label: "Friend or closer" },
+      { key: "minCategory", label: "Mine: Friend or closer" },
     ]);
   });
 
@@ -173,7 +189,7 @@ describe("profile graph selectors", () => {
     expect(clearFilter(filters, "year")).toEqual({ ...filters, year: "" });
     expect(clearFilter(filters, "minCategory")).toEqual({
       ...filters,
-      minCategory: CATEGORY.Acquaintance,
+      minCategory: CATEGORY.Familiar,
     });
     expect(filters.year).toBe("2029");
   });

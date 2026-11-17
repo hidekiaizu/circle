@@ -10,6 +10,8 @@
     "test": "vitest run",
     "seed": "prisma db seed",
     "verify:db": "tsx prisma/verify.ts",
+    "backup:db": "tsx prisma/backup.ts",
+    "smoke:db": "tsx prisma/smoke.ts",
     "bootstrap:originator": "tsx prisma/bootstrap-originator.ts",
     "invite:originator": "tsx prisma/issue-originator-invite.ts"
   },

@@ -1,4 +1,4 @@
-import { CATEGORY, type Category, type GraphData, type Person } from "./types";
+import { CATEGORY, myCloseness, type Category, type GraphData, type Person } from "./types";
 
 export type ColorBy = "major" | "year" | "residence" | "claimed";
 
@@ -7,9 +7,9 @@ export interface GraphFilters {
   year: string;
   residence: string;
   /**
-   * Weakest relationship category shown. Familiar ties are never removed from
-   * the filtered data (they still feed mutual-friend strength); the canvas
-   * hides them whenever this is above Familiar.
+   * Weakest of the viewer's own closeness levels shown. Closeness is private,
+   * so this only ever hides the viewer's own rated relationships; other
+   * people's, and ones the viewer has not rated, are always shown.
    */
   minCategory: Category;
 }
@@ -18,16 +18,15 @@ export const EMPTY_FILTERS: GraphFilters = {
   major: "",
   year: "",
   residence: "",
-  // Matches the long-standing default of hiding weak (Familiar) ties.
-  minCategory: CATEGORY.Acquaintance,
+  minCategory: CATEGORY.Familiar,
 };
 
 /** Named closeness thresholds offered by the Filters sheet. */
 export const CLOSENESS_OPTIONS: { label: string; value: Category }[] = [
   { label: "All connections", value: CATEGORY.Familiar },
-  { label: "Acquaintance or closer", value: CATEGORY.Acquaintance },
-  { label: "Friend or closer", value: CATEGORY.Friend },
-  { label: "Close Friend or closer", value: CATEGORY.CloseFriend },
+  { label: "Mine: Acquaintance or closer", value: CATEGORY.Acquaintance },
+  { label: "Mine: Friend or closer", value: CATEGORY.Friend },
+  { label: "Mine: Close Friend or closer", value: CATEGORY.CloseFriend },
 ];
 
 export type FilterKey = "major" | "year" | "residence" | "minCategory";
@@ -43,12 +42,7 @@ export function activeFilterCount(filters: GraphFilters): number {
   return activeFilterChips(filters).length;
 }
 
-/**
- * One dismissible chip per active filter, in display order. Only choices that
- * hide something count: "All connections" shows more than the default view,
- * so it is a display choice and gets no chip (dismissing one would hide weak
- * ties again).
- */
+/** One dismissible chip per active filter, in display order. */
 export function activeFilterChips(
   filters: GraphFilters,
 ): { key: FilterKey; label: string }[] {
@@ -72,10 +66,7 @@ export function clearFilter(filters: GraphFilters, key: FilterKey): GraphFilters
   return { ...filters, [key]: EMPTY_FILTERS[key] };
 }
 
-/**
- * Reset every filter that has a chip ("Clear all" in the chip row). Closeness
- * at or below the default (e.g. "All connections") has no chip, so it is kept.
- */
+/** Reset every filter that has a chip ("Clear all" in the chip row). */
 export function clearChipFilters(filters: GraphFilters): GraphFilters {
   return activeFilterChips(filters).reduce(
     (current, chip) => clearFilter(current, chip.key),
@@ -133,14 +124,10 @@ export function filterGraphData(data: GraphData, filters: GraphFilters): GraphDa
     );
   });
   const ids = new Set(people.map((person) => person.id));
-  const relationships = data.relationships.filter(
-    (relationship) =>
-      ids.has(relationship.personAId) &&
-      ids.has(relationship.personBId) &&
-      // Familiar ties stay in the data (the canvas hides them) so they keep
-      // contributing to mutual-friend strength exactly as before.
-      (relationship.category === CATEGORY.Familiar ||
-        relationship.category >= filters.minCategory),
-  );
+  const relationships = data.relationships.filter((relationship) => {
+    if (!ids.has(relationship.personAId) || !ids.has(relationship.personBId)) return false;
+    const closeness = myCloseness(relationship);
+    return closeness === null || closeness >= filters.minCategory;
+  });
   return { people, relationships };
 }

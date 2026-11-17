@@ -10,15 +10,13 @@ import {
   type NeighborSort,
 } from "@/lib/graph-view";
 import { useGraphStore } from "@/lib/GraphStore";
-import { computeStrength } from "@/lib/strength";
-import ConfirmDialog from "./ConfirmDialog";
 import OverflowMenu from "./OverflowMenu";
 import PanelSheet from "./PanelSheet";
+import { useEscapeToClose } from "@/lib/escape-stack";
 import {
-  CATEGORY_LABELS,
   CATEGORY_OPTIONS,
   isCategory,
-  type Category,
+  myCloseness,
   type GraphData,
   type Person,
   type PersonAttributes,
@@ -27,15 +25,6 @@ import {
 interface InspectPanelProps {
   person: Person;
   data: GraphData;
-  /**
-   * The strength the canvas actually drew for each relationship, keyed by
-   * relationship id. The canvas computes computeStrength over the FILTERED
-   * subgraph, so an active View filter can lower a tie's mutual-friend boost;
-   * reading this map keeps the StrengthBar tooltip in agreement with the drawn
-   * edge. Relationships absent from the map (filtered out of the canvas) fall
-   * back to the whole-graph computeStrength value.
-   */
-  linkStrengthById?: ReadonlyMap<string, number>;
   onSelectPerson: (id: string) => void;
   onEditConnections: (id: string) => void;
   onClose: () => void;
@@ -44,7 +33,6 @@ interface InspectPanelProps {
 export default function InspectPanel({
   person,
   data,
-  linkStrengthById,
   onSelectPerson,
   onEditConnections,
   onClose,
@@ -52,10 +40,10 @@ export default function InspectPanel({
   const {
     claimedPersonId,
     renamePerson,
-    removePerson,
+    deleteProfile,
     setAttributes,
     confirmRelationship,
-    updateRelationshipCategory,
+    setMyCloseness,
     removeRelationship,
   } = useGraphStore();
   const isOwner = claimedPersonId === person.id;
@@ -80,7 +68,7 @@ export default function InspectPanel({
   const recommendations = useMemo(
     () =>
       rankCandidatesFor(person.id, data)
-        .filter((candidate) => candidate.category === null && candidate.score > 0)
+        .filter((candidate) => !candidate.connected && candidate.score > 0)
         .slice(0, 5),
     [data, person.id],
   );
@@ -152,10 +140,7 @@ export default function InspectPanel({
           <ProfileDetails person={person} />
         )}
 
-        {!person.claimed && claimedPersonId && data.relationships.some(r =>
-          (r.personAId === claimedPersonId && r.personBId === person.id) ||
-          (r.personBId === claimedPersonId && r.personAId === person.id)
-        ) && (
+        {!person.claimed && person.canInvite && (
           <button
             onClick={async () => {
               try {
@@ -208,9 +193,6 @@ export default function InspectPanel({
                   claimedPersonId !== relationship.proposedByPersonId &&
                   canEditConnection;
                 const expanded = canEditConnection && expandedId === relationship.id;
-                const strength =
-                  linkStrengthById?.get(relationship.id) ??
-                  computeStrength(relationship, data);
                 return (
                   <li key={relationship.id}>
                     <div className="flex items-center gap-2 pr-1">
@@ -231,25 +213,29 @@ export default function InspectPanel({
                               className="h-2 w-2 rounded-full bg-amber-300/80"
                             />
                           )}
-                          {canEditConnection ? (
+                          {relationship.mine ? (
+                            // My own private closeness; nobody else's is ever sent to this browser.
                             <select
-                              aria-label={`Closeness with ${other.name}`}
-                              value={relationship.category}
+                              aria-label={`How well you know ${other.name} (only you can see this)`}
+                              title="Only you can see this"
+                              value={myCloseness(relationship) ?? ""}
                               onChange={(event) => {
                                 const value = Number(event.target.value);
-                                if (isCategory(value)) updateRelationshipCategory(relationship.id, value);
+                                setMyCloseness(relationship.id, event.target.value !== "" && isCategory(value) ? value : null);
                               }}
                               className="min-h-11 max-w-32 rounded-lg bg-white/10 px-2 text-base sm:text-xs lg:min-h-8"
                             >
+                              <option value="">Not set</option>
                               {CATEGORY_OPTIONS.map((option) => (
                                 <option key={option.value} value={option.value}>{SHORT_CATEGORY_LABELS[option.value]}</option>
                               ))}
                             </select>
                           ) : (
-                            <span className="text-xs text-slate-300">{SHORT_CATEGORY_LABELS[relationship.category]}</span>
+                            <span className="text-xs text-slate-300">
+                              {relationship.confirmed ? "Connected" : canConfirm ? "Wants to connect" : "Pending"}
+                            </span>
                           )}
                         </span>
-                        <StrengthBar strength={strength} category={relationship.category} />
                       </div>
                       {canEditConnection && (
                         <button
@@ -310,17 +296,9 @@ export default function InspectPanel({
       </div>
     </PanelSheet>
     {confirmingDelete && (
-      <ConfirmDialog
-        title="Delete profile?"
-        message={`Delete ${person.name} and all their connections? This cannot be undone.`}
-        confirmLabel="Delete profile"
-        destructive
+      <DeleteProfileDialog
         onCancel={() => setConfirmingDelete(false)}
-        onConfirm={() => {
-          setConfirmingDelete(false);
-          removePerson(person.id);
-          onClose();
-        }}
+        onDelete={deleteProfile}
       />
     )}
     </>
@@ -374,18 +352,88 @@ function ProfileForm({
   );
 }
 
-function StrengthBar({
-  strength,
-  category,
+/**
+ * Permanent deletion needs the password again: it removes the profile, every
+ * connection it is part of, and what both people recorded about them.
+ */
+function DeleteProfileDialog({
+  onCancel,
+  onDelete,
 }: {
-  strength: number;
-  category: Category;
+  onCancel: () => void;
+  /** Resolves to an error message, or null once the profile is gone. */
+  onDelete: (password: string) => Promise<string | null>;
 }) {
-  const tooltip = `${CATEGORY_LABELS[category]} · ${Math.round(strength * 100)}%`;
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const titleId = useId();
+  const messageId = useId();
+  useEscapeToClose(onCancel);
+
   return (
-    <span className="inline-flex h-1.5 w-12 overflow-hidden rounded-full bg-white/10" title={tooltip}>
-      <span className="h-full rounded-full bg-indigo-400" style={{ width: `${Math.max(8, strength * 100)}%` }} />
-    </span>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+      onClick={onCancel}
+    >
+      <form
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
+        className="max-h-[85dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setBusy(true);
+          setError("");
+          const failure = await onDelete(password);
+          if (failure) {
+            setError(failure);
+            setBusy(false);
+          }
+        }}
+      >
+        <h2 id={titleId} className="text-lg font-semibold">
+          Delete your profile?
+        </h2>
+        <p id={messageId} className="mt-2 text-sm text-slate-300">
+          This permanently removes your profile, your account, and every
+          connection you are part of, including what the other person recorded
+          about it. It cannot be undone.
+        </p>
+        <label className="mt-4 block text-sm">
+          Password
+          <input
+            autoFocus
+            required
+            type="password"
+            autoComplete="current-password"
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className="mt-1 min-h-11 w-full rounded-lg bg-white/10 px-3 py-2 text-base"
+          />
+        </label>
+        {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
+        <div className="mt-5 flex gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="min-h-11 flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/20"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={busy || !password}
+            className="min-h-11 flex-1 rounded-lg bg-rose-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:opacity-50"
+          >
+            {busy ? "Deleting…" : "Delete profile"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }
 

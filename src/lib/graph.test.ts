@@ -7,7 +7,7 @@ import {
   rankCandidatesFor,
   toForceGraphData,
 } from "./graph";
-import { computeStrength, strengthFromCategory } from "./strength";
+import { NEUTRAL_STRENGTH } from "./strength";
 import type { Category, GraphData, Person, Relationship } from "./types";
 
 function person(id: string, name: string): Person {
@@ -30,7 +30,7 @@ function relationship(
     id,
     personAId,
     personBId,
-    category,
+    mine: { closeness: category, kinds: [] },
     createdAt: "x",
     proposedByPersonId: personAId,
     confirmed: true,
@@ -77,7 +77,7 @@ describe("focusNodeIds", () => {
   it("includes only the anchor and its visible direct neighbors", () => {
     const graph = toForceGraphData(data);
     expect([...focusNodeIds("a", graph)].sort()).toEqual(["a", "b", "c"]);
-    graph.links = graph.links.filter((link) => link.category > 2);
+    graph.links = graph.links.filter((link) => link.id === "r1");
     expect([...focusNodeIds("b", graph)].sort()).toEqual(["a", "b"]);
   });
 });
@@ -205,24 +205,47 @@ describe("toForceGraphData", () => {
     expect(after.nodes[0]).not.toBe(before.nodes[0]);
   });
 
-  it("maps relationships with context-aware visual strength", () => {
+  it("draws the viewer's own rated relationships with their own closeness", () => {
     const graph = toForceGraphData(data);
-    const relationship = data.relationships[0];
-    const link = graph.links.find((candidate) => candidate.id === relationship.id);
-
     expect(graph.nodes).toHaveLength(4);
     expect(graph.links).toHaveLength(4);
-    expect(link?.strength).toBe(computeStrength(relationship, data));
-    expect(link?.strength).toBeGreaterThan(
-      strengthFromCategory(relationship.category),
-    );
-    expect(graph.links.find((candidate) => candidate.id === "r2")?.strength).toBe(
-      1,
-    );
-    expect(link).toMatchObject({ confirmed: true, structural: true });
+    expect(graph.links.find((candidate) => candidate.id === "r2")?.strength).toBe(1);
   });
 
-  it("carries claim colors and pending/structural rendering metadata", () => {
+  it("draws every other relationship with the same neutral strength", () => {
+    const others: GraphData = {
+      people: data.people,
+      relationships: data.relationships.map((entry) => ({
+        id: entry.id,
+        personAId: entry.personAId,
+        personBId: entry.personBId,
+        createdAt: entry.createdAt,
+        proposedByPersonId: null,
+        confirmed: true,
+      })),
+    };
+    const strengths = toForceGraphData(others).links.map((link) => link.strength);
+    expect(new Set(strengths)).toEqual(new Set([NEUTRAL_STRENGTH]));
+  });
+
+  it("puts nothing on a link beyond its endpoints, drawn strength, and acknowledgment", () => {
+    const [link] = toForceGraphData(data).links;
+    expect(Object.keys(link).sort()).toEqual(["confirmed", "id", "source", "strength", "target"]);
+  });
+
+  it("is not affected by shared profile attributes or mutual connections", () => {
+    // Shared context must never make a relationship look stronger.
+    const twins: GraphData = {
+      people: [
+        { ...person("a", "Alice"), attributes: { major: "CS", clubs: ["Chess"] } },
+        { ...person("b", "Bob"), attributes: { major: "CS", clubs: ["Chess"] } },
+      ],
+      relationships: [relationship("r", "a", "b", 2)],
+    };
+    expect(toForceGraphData(twins).links[0].strength).toBe(0.25);
+  });
+
+  it("carries claim colors and pending rendering metadata", () => {
     const pending = relationship("pending", "a", "b", 1);
     pending.confirmed = false;
     const graph = toForceGraphData({
@@ -230,7 +253,7 @@ describe("toForceGraphData", () => {
       relationships: [pending],
     });
     expect(graph.nodes[1]).toMatchObject({ claimed: false, colorKey: "Not set" });
-    expect(graph.links[0]).toMatchObject({ confirmed: false, structural: false });
+    expect(graph.links[0]).toMatchObject({ confirmed: false });
   });
 
   it("drops links that reference missing nodes", () => {

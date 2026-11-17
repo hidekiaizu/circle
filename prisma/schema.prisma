@@ -20,13 +20,21 @@ model Person {
   residence  String?  @db.Text
   hometown   String?  @db.Text
   clubs      String[] @default([])
+  createdByPersonId String? @map("created_by_person_id") @db.Text
 
   relationshipsAsA        Relationship[] @relation("RelationshipPersonA")
   relationshipsAsB        Relationship[] @relation("RelationshipPersonB")
   proposedRelationships   Relationship[] @relation("RelationshipProposer")
+  perspectives            RelationshipPerspective[]
+  observations            RelationshipObservation[] @relation("ObservationObserver")
+  observedAsA             RelationshipObservation[] @relation("ObservationSubjectA")
+  observedAsB             RelationshipObservation[] @relation("ObservationSubjectB")
+  createdBy     Person?  @relation("PersonCreator", fields: [createdByPersonId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  createdPeople Person[] @relation("PersonCreator")
   account Account?
   sessions Session[]
 
+  @@index([createdByPersonId], map: "people_created_by_person_id_idx")
   @@map("people")
 }
 
@@ -54,22 +62,81 @@ model Session {
   @@map("sessions")
 }
 
+/// A direct tie: two people know each other. It says nothing about how close
+/// they are; each participant records that privately in a RelationshipPerspective.
 model Relationship {
   id                 String   @id @db.Text
   personAId          String   @map("person_a_id") @db.Text
   personBId          String   @map("person_b_id") @db.Text
-  category           Int      @db.SmallInt
+  /// The single shared closeness value from before perspectives existed.
+  /// Historical only: never written, never sent to anyone outside the tie.
+  legacyCategory     Int?     @map("legacy_category") @db.SmallInt
+  /// The participant who first reported the tie.
   proposedByPersonId String   @map("proposed_by_person_id") @db.Text
+  /// True once both participants have acknowledged the tie (each has a perspective).
   confirmed          Boolean  @default(false)
+  confirmedAt        DateTime? @map("confirmed_at") @db.Timestamptz(3)
   createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  personA    Person @relation("RelationshipPersonA", fields: [personAId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  personB    Person @relation("RelationshipPersonB", fields: [personBId], references: [id], onDelete: Cascade, onUpdate: Cascade)
-  proposedBy Person @relation("RelationshipProposer", fields: [proposedByPersonId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  personA      Person @relation("RelationshipPersonA", fields: [personAId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  personB      Person @relation("RelationshipPersonB", fields: [personBId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  proposedBy   Person @relation("RelationshipProposer", fields: [proposedByPersonId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  perspectives RelationshipPerspective[]
 
   @@index([personAId], map: "relationships_person_a_id_idx")
   @@index([personBId], map: "relationships_person_b_id_idx")
   @@index([proposedByPersonId], map: "relationships_proposed_by_person_id_idx")
   @@map("relationships")
+}
+
+/// What a participant may say about the nature of a tie, beyond closeness.
+/// Not mutually exclusive, and independent of closeness.
+enum RelationshipKind {
+  FAMILY
+  PARTNER
+
+  @@map("relationship_kind")
+}
+
+/// One participant's own view of one tie. The row existing means that person
+/// acknowledges the tie; closeness and kinds are private to them. A database
+/// trigger guarantees the person is one of the tie's two participants.
+model RelationshipPerspective {
+  relationshipId String   @map("relationship_id") @db.Text
+  personId       String   @map("person_id") @db.Text
+  /// 1 (Familiar) to 5 (Very Close Friend); null when acknowledged but not rated.
+  closeness      Int?     @db.SmallInt
+  kinds          RelationshipKind[] @default([])
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  relationship Relationship @relation(fields: [relationshipId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  person       Person       @relation(fields: [personId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([relationshipId, personId])
+  @@index([personId], map: "relationship_perspectives_person_id_idx")
+  @@map("relationship_perspectives")
+}
+
+/// A member's suggestion that two other people know each other. Lower
+/// authority than anything a participant says: it carries no closeness or
+/// kind, never creates or changes a Relationship, and is not part of the graph.
+model RelationshipObservation {
+  id               String    @id @default(uuid()) @db.Uuid
+  observerPersonId String    @map("observer_person_id") @db.Text
+  /// The two subjects, stored in ascending id order.
+  subjectAId       String    @map("subject_a_id") @db.Text
+  subjectBId       String    @map("subject_b_id") @db.Text
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  retractedAt      DateTime? @map("retracted_at") @db.Timestamptz(3)
+
+  observer Person @relation("ObservationObserver", fields: [observerPersonId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  subjectA Person @relation("ObservationSubjectA", fields: [subjectAId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  subjectB Person @relation("ObservationSubjectB", fields: [subjectBId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@unique([observerPersonId, subjectAId, subjectBId], map: "relationship_observations_observer_pair_key")
+  @@index([subjectAId], map: "relationship_observations_subject_a_id_idx")
+  @@index([subjectBId], map: "relationship_observations_subject_b_id_idx")
+  @@map("relationship_observations")
 }

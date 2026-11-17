@@ -22,11 +22,10 @@ import {
   nodeRadius,
   shouldShowLabel,
 } from "@/lib/graph-view";
+import { NEUTRAL_STRENGTH } from "@/lib/strength";
 
 interface GraphViewProps {
   data: ForceGraphData;
-  /** When true, Familiar (category 1) links are hidden. */
-  hideWeak: boolean;
   /** Currently selected person id, or null. */
   selectedId: string | null;
   focusedId: string | null;
@@ -81,13 +80,13 @@ function makeProfileClusterForce() {
 }
 
 /**
- * Interactive force-directed graph. Nodes repel, connected nodes attract,
- * and stronger relationships are drawn thicker and pulled moderately closer.
- * Selecting a node highlights it and its direct connections.
+ * Interactive force-directed graph. Nodes repel and connected nodes attract
+ * equally. Lines are solid once both people acknowledge the connection and
+ * dashed while only one has. Thickness is neutral except on the viewer's own
+ * rated connections. Selecting a node highlights it and its direct connections.
  */
 export default function GraphView({
-  data,
-  hideWeak,
+  data: graphData,
   selectedId,
   focusedId,
   onSelect,
@@ -155,12 +154,6 @@ export default function GraphView({
       el.removeEventListener("wheel", markTouched, listenerOptions);
     };
   }, []);
-
-  // Filter out weak (Familiar) links when requested. Nodes always remain.
-  const graphData = useMemo<ForceGraphData>(() => {
-    const links = hideWeak ? data.links.filter((link) => link.structural) : data.links;
-    return { nodes: data.nodes, links };
-  }, [data, hideWeak]);
 
   const activeFocusId =
     focusedId && graphData.nodes.some((node) => node.id === focusedId)
@@ -246,11 +239,13 @@ export default function GraphView({
     const charge = fg.d3Force("charge");
     if (charge) charge.strength(-240).distanceMax(400);
 
+    // Every link pulls equally: closeness is private, so the layout may only
+    // reflect who is connected, never how close anyone is.
     const link = fg.d3Force("link");
     if (link) {
       link
-        .distance((l: GraphLink) => linkDistance(l.strength))
-        .strength((l: GraphLink) => linkForceStrength(l.strength));
+        .distance(linkDistance(NEUTRAL_STRENGTH))
+        .strength(linkForceStrength(NEUTRAL_STRENGTH));
     }
 
     const center = fg.d3Force("center");

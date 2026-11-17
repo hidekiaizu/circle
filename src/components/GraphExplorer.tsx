@@ -24,9 +24,9 @@ import {
   type ColorBy,
 } from "@/lib/selectors";
 import {
-  CATEGORY,
   CATEGORY_OPTIONS,
   isCategory,
+  myCloseness,
   type Category,
 } from "@/lib/types";
 import { useGraphStore } from "@/lib/GraphStore";
@@ -57,7 +57,7 @@ function markWelcomeSeen(): void {
 
 /**
  * Client shell around the graph canvas. Owns all exploration/edit UI state:
- * weak-tie visibility, selection, add panel, per-person connections editor
+ * filters, selection, add panel, per-person connections editor
  * (Idea A), click-to-connect mode (Idea B), search, and focus.
  */
 export default function GraphExplorer() {
@@ -118,9 +118,6 @@ export default function GraphExplorer() {
   // Explains how unclaimed visitors claim a profile before adding connections.
   const [claimInfoOpen, setClaimInfoOpen] = useState(false);
 
-  // Familiar ties stay in the filtered data but are hidden on the canvas
-  // unless the Connections filter is "All connections".
-  const hideWeak = filters.minCategory > CATEGORY.Familiar;
   const filterChips = activeFilterChips(filters);
   const filterCount = filterChips.length;
 
@@ -142,17 +139,6 @@ export default function GraphExplorer() {
   }
   const forceData: ForceGraphData = currentVisualGraph.graph;
 
-  // The exact strength the canvas drew for each visible relationship, keyed by
-  // relationship id. The canvas computes computeStrength over the FILTERED
-  // subgraph, so this is what InspectPanel's StrengthBar must report to agree
-  // with the drawn edge. Relationships filtered out of the canvas are simply
-  // absent; InspectPanel falls back to the whole-graph value for those.
-  const linkStrengthById = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const link of forceData.links) map.set(link.id, link.strength);
-    return map;
-  }, [forceData]);
-
   const selectedPerson = useMemo(
     () => data.people.find((p) => p.id === selectedId) ?? null,
     [data.people, selectedId],
@@ -160,11 +146,10 @@ export default function GraphExplorer() {
 
   const focusedPerson = data.people.find((person) => person.id === focusedId);
   const focusedVisibleConnections = focusedPerson
-    ? data.relationships.filter(
+    ? filteredData.relationships.filter(
         (relationship) =>
-          (relationship.personAId === focusedPerson.id ||
-            relationship.personBId === focusedPerson.id) &&
-          (!hideWeak || relationship.category > CATEGORY.Familiar),
+          relationship.personAId === focusedPerson.id ||
+          relationship.personBId === focusedPerson.id,
       ).length
     : 0;
 
@@ -178,9 +163,7 @@ export default function GraphExplorer() {
     [data.people],
   );
 
-  const visibleLinks = hideWeak
-    ? forceData.links.filter((link) => link.structural).length
-    : forceData.links.length;
+  const visibleLinks = forceData.links.length;
 
   const dismissWelcome = useCallback(() => {
     markWelcomeSeen();
@@ -358,9 +341,11 @@ export default function GraphExplorer() {
     [data.relationships, selectedLinkId],
   );
 
-  const existingPairCategory: Category | null = connectPair
-    ? (findRelationship(data, connectPair.aId, connectPair.bId)?.category ??
-      null)
+  const existingPair = connectPair
+    ? (findRelationship(data, connectPair.aId, connectPair.bId) ?? null)
+    : null;
+  const existingPairCategory: Category | null = existingPair
+    ? myCloseness(existingPair)
     : null;
 
   const editorOpen = !!editorPerson && editorPerson.id === claimedPersonId;
@@ -572,7 +557,6 @@ export default function GraphExplorer() {
         >
           <GraphCanvas
             data={forceData}
-            hideWeak={hideWeak}
             selectedId={selectedId}
             focusedId={focusedPerson?.id ?? null}
             onSelect={selectNode}
@@ -647,7 +631,6 @@ export default function GraphExplorer() {
             key={selectedPerson.id}
             person={selectedPerson}
             data={data}
-            linkStrengthById={linkStrengthById}
             onSelectPerson={focusPerson}
             onEditConnections={openEditorFor}
             onClose={() => setSelectedId(null)}
@@ -703,13 +686,13 @@ export default function GraphExplorer() {
         {/* Connect-mode category picker */}
         {connectPair && (
           <CategoryPicker
-            aName={nameById(connectPair.aId)}
             bName={nameById(connectPair.bId)}
+            connected={existingPair !== null}
             current={existingPairCategory}
             onPick={(category) => {
               const a = nameById(connectPair.aId);
               const b = nameById(connectPair.bId);
-              const had = existingPairCategory != null;
+              const had = existingPair !== null;
               setRelationship(connectPair.aId, connectPair.bId, category);
               if (category == null && had) notify(`Disconnected ${a} and ${b}`);
               else if (!had) notify(`Connected ${a} and ${b}`);
@@ -958,14 +941,16 @@ function ClaimInfo({ onClose }: { onClose: () => void }) {
 }
 
 function CategoryPicker({
-  aName,
   bName,
+  connected,
   current,
   onPick,
   onCancel,
 }: {
-  aName: string;
+  /** The other person; the connection is always the signed-in member's own. */
   bName: string;
+  /** Whether a connection with them already exists. */
+  connected: boolean;
   current: Category | null;
   onPick: (category: Category | null) => void;
   onCancel: () => void;
@@ -993,13 +978,13 @@ function CategoryPicker({
         <div className="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 py-3 pr-2 pl-5">
           <div className="min-w-0 pt-1">
             <p className="text-sm text-slate-400">
-              {current ? "Update connection" : "Connect"}
+              {connected ? "Your connection with" : "Connect with"}
             </p>
             <h3 id="category-picker-title" className="mt-1 text-lg font-semibold">
-              {aName} &amp; {bName}
+              {bName}
             </h3>
             <p className="mt-1 text-xs text-slate-500">
-              How well do they know each other?
+              How well do you know them? Only you can see your answer.
             </p>
           </div>
           <button
@@ -1034,7 +1019,7 @@ function CategoryPicker({
           ))}
         </div>
         <div className="flex shrink-0 gap-2 border-t border-white/10 px-5 py-3">
-          {current && (
+          {connected && (
             <button
               onClick={() => onPick(null)}
               className="min-h-11 flex-1 rounded-lg border border-rose-500/40 px-3 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10"

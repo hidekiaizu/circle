@@ -35,3 +35,6 @@ next-env.d.ts
 # local agent / editor tooling (internal, not part of the app)
 /.agents/
 /.kiro/
+
+# local database backups (contain credential hashes)
+/backups/

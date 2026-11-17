@@ -48,7 +48,6 @@ async function main() {
       SELECT tablename, count(*)::int AS policy_count
       FROM pg_policies
       WHERE schemaname = 'public'
-        AND tablename IN ('people', 'relationships', 'accounts', 'sessions')
       GROUP BY tablename
       ORDER BY tablename
     `,
@@ -56,14 +55,13 @@ async function main() {
       SELECT relname AS tablename, relrowsecurity AS enabled
       FROM pg_class
       WHERE relnamespace = 'public'::regnamespace
-        AND relname IN ('people', 'relationships', 'accounts', 'sessions')
+        AND relkind = 'r'
       ORDER BY relname
     `,
     prisma.$queryRaw<Array<{ table_name: string }>>`
       SELECT DISTINCT table_name
       FROM information_schema.role_table_grants
       WHERE table_schema = 'public'
-        AND table_name IN ('people', 'relationships', 'accounts', 'sessions')
         AND grantee IN ('anon', 'authenticated')
     `,
   ]);
@@ -80,7 +78,7 @@ async function main() {
   if (policies.length !== 0) {
     throw new Error("Direct client access policies must be removed.");
   }
-  if (rls.length !== 4 || rls.some((row) => !row.enabled)) {
+  if (rls.length < 4 || rls.some((row) => !row.enabled)) {
     throw new Error("RLS is not enabled on all private tables.");
   }
   if (grants.length !== 0) {

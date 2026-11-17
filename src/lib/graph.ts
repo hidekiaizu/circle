@@ -1,7 +1,12 @@
-import { computeStrength } from "./strength";
+import { visualStrength } from "./strength";
 import { colorForKey, colorKeyFor, type ColorBy } from "./selectors";
-import type { Category, GraphData, Person, Relationship } from "./types";
-import { isStructuralEdge } from "./strength";
+import {
+  myCloseness,
+  type Category,
+  type GraphData,
+  type Person,
+  type Relationship,
+} from "./types";
 
 // Keep the existing graph-module export while strength.ts owns the behavior.
 export { strengthFromCategory } from "./strength";
@@ -30,12 +35,13 @@ export interface GraphLink {
   id: string;
   source: string | GraphNode;
   target: string | GraphNode;
-  category: Category;
-  /** Derived visual strength, 0..1, used for width/opacity/forces. */
+  /**
+   * Visual strength, 0..1, used for width and opacity only. Neutral for every
+   * link except the viewer's own rated relationships.
+   */
   strength: number;
+  /** Whether both people acknowledge the relationship. */
   confirmed: boolean;
-  structural: boolean;
-  proposedByPersonId: string;
 }
 
 export interface ForceGraphData {
@@ -53,12 +59,15 @@ export function linkOpacity(strength: number): number {
   return 0.18 + strength * 0.62; // ~0.18 (weak) .. 0.8 (strong)
 }
 
-/** A desired link distance: stronger ties sit closer together. */
+/**
+ * A desired link distance for a strength. The canvas calls this with the
+ * neutral strength for every link, so the layout reflects structure only.
+ */
 export function linkDistance(strength: number): number {
   return 160 - strength * 90; // 160 (weak) .. 70 (strong)
 }
 
-/** d3 link force strength: stronger ties pull moderately harder. */
+/** d3 link force strength for a strength; see linkDistance. */
 export function linkForceStrength(strength: number): number {
   return 0.08 + strength * 0.22; // 0.08 .. 0.30, kept gentle to avoid clumping
 }
@@ -103,11 +112,8 @@ export function toForceGraphData(
       id: r.id,
       source: r.personAId,
       target: r.personBId,
-      category: r.category,
-      strength: computeStrength(r, data),
+      strength: visualStrength(r),
       confirmed: r.confirmed,
-      structural: isStructuralEdge(r),
-      proposedByPersonId: r.proposedByPersonId,
     }));
 
   return { nodes, links };
@@ -137,7 +143,8 @@ export interface Neighbor {
 
 /**
  * Direct neighbors of a person, each paired with the relationship that
- * connects them. Sorted strongest-first for display.
+ * connects them. The viewer's own closest relationships come first; ones they
+ * have no rating for keep their original order after those.
  */
 export function neighborsOf(
   personId: string,
@@ -156,7 +163,9 @@ export function neighborsOf(
     if (person) result.push({ person, relationship: rel });
   }
 
-  return result.sort((a, b) => b.relationship.category - a.relationship.category);
+  return result.sort(
+    (a, b) => (myCloseness(b.relationship) ?? 0) - (myCloseness(a.relationship) ?? 0),
+  );
 }
 
 /** Ids of people directly connected to the given person. */
@@ -185,8 +194,10 @@ export function mutualNeighbors(
 
 export interface Candidate {
   person: Person;
-  /** The current relationship category with the anchor person, or null. */
-  category: Relationship["category"] | null;
+  /** Whether a relationship with the anchor person exists. */
+  connected: boolean;
+  /** The viewer's own closeness for that relationship, when they have set one. */
+  category: Category | null;
   /** How many people this candidate shares with the anchor person. */
   mutualCount: number;
   score: number;
@@ -205,12 +216,11 @@ export function rankCandidatesFor(
 ): Candidate[] {
   const anchorNeighbors = neighborIds(anchorId, data);
 
-  // Map of otherId -> current category with the anchor.
-  const categoryByOther = new Map<string, Relationship["category"]>();
+  // Map of otherId -> relationship with the anchor.
+  const relationshipByOther = new Map<string, Relationship>();
   for (const r of data.relationships) {
-    if (r.personAId === anchorId) categoryByOther.set(r.personBId, r.category);
-    else if (r.personBId === anchorId)
-      categoryByOther.set(r.personAId, r.category);
+    if (r.personAId === anchorId) relationshipByOther.set(r.personBId, r);
+    else if (r.personBId === anchorId) relationshipByOther.set(r.personAId, r);
   }
 
   const candidates: Candidate[] = data.people
@@ -249,9 +259,11 @@ export function rankCandidatesFor(
         reasons.push(`both in ${sharedClubs[0]}`);
         sharedScore += 1;
       }
+      const existing = relationshipByOther.get(person.id);
       return {
         person,
-        category: categoryByOther.get(person.id) ?? null,
+        connected: existing !== undefined,
+        category: existing ? myCloseness(existing) : null,
         mutualCount,
         score: mutualCount + sharedScore,
         reasons,
@@ -259,8 +271,8 @@ export function rankCandidatesFor(
     });
 
   return candidates.sort((a, b) => {
-    const aConnected = a.category != null ? 1 : 0;
-    const bConnected = b.category != null ? 1 : 0;
+    const aConnected = a.connected ? 1 : 0;
+    const bConnected = b.connected ? 1 : 0;
     if (aConnected !== bConnected) return bConnected - aConnected;
     if (a.score !== b.score) return b.score - a.score;
     return a.person.name.localeCompare(b.person.name);

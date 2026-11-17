@@ -4,7 +4,9 @@ import type { Category, GraphData, Person } from "./types";
 /** One row in the add-connection search results. */
 export interface ConnectCandidate {
   person: Person;
-  /** The existing relationship category between me and this person, or null. */
+  /** Whether I already have a relationship with this person. */
+  connected: boolean;
+  /** My own closeness for that relationship, when I have set one. */
   category: Category | null;
   /** How many people this person shares with me. */
   mutualCount: number;
@@ -41,12 +43,12 @@ export function searchConnectCandidates(
   limit = 8,
 ): ConnectCandidate[] {
   const ranked = rankCandidatesFor(meId, data).map(
-    ({ person, category, mutualCount }) => ({ person, category, mutualCount }),
+    ({ person, connected, category, mutualCount }) => ({ person, connected, category, mutualCount }),
   );
   const q = normalize(query);
 
   if (!q) {
-    return ranked.filter((candidate) => candidate.category == null).slice(0, limit);
+    return ranked.filter((candidate) => !candidate.connected).slice(0, limit);
   }
 
   return ranked

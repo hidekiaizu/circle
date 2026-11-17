@@ -12,17 +12,15 @@ import {
 import type { Category, GraphData, PersonAttributes } from "./types";
 import {
   addConnectedPerson as applyConnectedPerson,
-  addPerson,
   addRelationship,
   confirmRelationship as applyConfirmation,
   emptyGraph,
   makeId,
-  removePerson,
   removeRelationship,
   renamePerson,
   setAttributes as applyAttributes,
+  setMyCloseness,
   setRelationship,
-  updateRelationshipCategory,
 } from "./store-core";
 import {
   canConnectPair,
@@ -37,13 +35,17 @@ export interface GraphStoreValue {
   loading: boolean;
   error: string | null;
   claimedPersonId: string | null;
-  addPerson: (name: string) => string | null;
   addConnectedPerson: (name: string, category: Category) => string | null;
   renamePerson: (personId: string, name: string) => void;
-  removePerson: (personId: string) => void;
+  /**
+   * Permanently delete the signed-in member's profile. Resolves to an error
+   * message, or null on success (the page then leaves for the sign-in screen).
+   */
+  deleteProfile: (password: string) => Promise<string | null>;
   setAttributes: (personId: string, attributes: PersonAttributes) => void;
   addRelationship: (personAId: string, personBId: string, category: Category) => void;
-  updateRelationshipCategory: (relationshipId: string, category: Category) => void;
+  /** Set or clear (null) my own private closeness for one of my connections. */
+  setMyCloseness: (relationshipId: string, category: Category | null) => void;
   confirmRelationship: (relationshipId: string) => void;
   removeRelationship: (relationshipId: string) => void;
   setRelationship: (aId: string, bId: string, category: Category | null) => void;
@@ -118,28 +120,6 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
     error,
     claimedPersonId,
     reload,
-    addPerson: useCallback(
-      (name) => {
-        if (
-          !claimedPersonId ||
-          !dataRef.current.people.some(
-            (person) => person.id === claimedPersonId && person.claimed,
-          )
-        ) {
-          return null;
-        }
-        const id = makeId("p");
-        const changed = optimistic(
-          (current) => addPerson(current, name, id),
-          async (next) => {
-            const person = next.people.find((candidate) => candidate.id === id);
-            if (person) await repository.insertPerson(person);
-          },
-        );
-        return changed ? id : null;
-      },
-      [claimedPersonId, optimistic, repository],
-    ),
     addConnectedPerson: useCallback(
       (name, category) => {
         if (
@@ -195,12 +175,18 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
       },
       [claimedPersonId, optimistic, repository],
     ),
-    removePerson: useCallback(
-      (id) => {
-        if (!canEditProfile(claimedPersonId, id)) return;
-        optimistic((current) => removePerson(current, id), () => repository.deletePerson(id));
+    deleteProfile: useCallback(
+      async (password) => {
+        if (!claimedPersonId) return "Please sign in again.";
+        try {
+          await repository.deletePerson(claimedPersonId, password);
+        } catch (cause) {
+          return cause instanceof Error ? cause.message : "Could not delete your profile.";
+        }
+        window.location.replace("/");
+        return null;
       },
-      [claimedPersonId, optimistic, repository],
+      [claimedPersonId, repository],
     ),
     setAttributes: useCallback(
       (id, attributes) => {
@@ -230,15 +216,15 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
       },
       [claimedPersonId, optimistic, repository],
     ),
-    updateRelationshipCategory: useCallback(
+    setMyCloseness: useCallback(
       (id, category) => {
         const relationship = dataRef.current.relationships.find(
           (candidate) => candidate.id === id,
         );
         if (!relationship || !canEditRelationship(claimedPersonId, relationship)) return;
         optimistic(
-          (current) => updateRelationshipCategory(current, id, category),
-          () => repository.updateRelationship(id, { category }),
+          (current) => setMyCloseness(current, id, category),
+          () => repository.updateRelationship(id, { closeness: category }),
         );
       },
       [claimedPersonId, optimistic, repository],
@@ -281,8 +267,11 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
           async (next) => {
             if (category === null && existing) {
               await repository.deleteRelationship(existing.id);
+            } else if (existing?.mine) {
+              await repository.updateRelationship(existing.id, { closeness: category });
             } else if (existing) {
-              await repository.updateRelationship(existing.id, { category: category! });
+              // Rating a proposal I have not answered yet acknowledges it.
+              await repository.updateRelationship(existing.id, { confirmed: true, closeness: category });
             } else {
               const relationship = next.relationships.find(
                 (candidate) =>

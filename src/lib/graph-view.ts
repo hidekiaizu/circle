@@ -6,7 +6,7 @@
  */
 
 import { mutualNeighbors, type Neighbor } from "./graph";
-import type { Category, GraphData } from "./types";
+import { myCloseness, type Category, type GraphData } from "./types";
 
 /** Visible node radius (graph units) on wide screens. */
 export const NODE_RADIUS = 5;
@@ -217,8 +217,9 @@ function byName(a: NeighborRow, b: NeighborRow): number {
 
 /**
  * A person's connections with mutual counts, ordered by the chosen mode.
- * closeness: category desc, then mutual desc, then name.
- * mutual: mutual desc, then category desc, then name.
+ * closeness: the viewer's own closeness desc, then mutual desc, then name.
+ * mutual: mutual desc, then the viewer's own closeness desc, then name.
+ * Relationships the viewer has no rating for rank below rated ones.
  * name: name asc (case-insensitive), then id.
  */
 export function sortNeighbors(
@@ -233,7 +234,8 @@ export function sortNeighbors(
   }));
   return rows.sort((a, b) => {
     if (mode === "name") return byName(a, b);
-    const category = b.relationship.category - a.relationship.category;
+    const category =
+      (myCloseness(b.relationship) ?? 0) - (myCloseness(a.relationship) ?? 0);
     const mutual = b.mutualCount - a.mutualCount;
     if (mode === "mutual") return mutual || category || byName(a, b);
     return category || mutual || byName(a, b);

@@ -22,7 +22,7 @@ function relationship(
     id,
     personAId,
     personBId,
-    category,
+    mine: { closeness: category, kinds: [] },
     createdAt: "x",
     proposedByPersonId: personAId,
     confirmed: true,

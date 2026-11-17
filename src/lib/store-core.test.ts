@@ -4,7 +4,6 @@ import {
   addPerson,
   addRelationship,
   claimPerson,
-  computeStrength,
   confirmRelationship,
   emptyGraph,
   findRelationship,
@@ -13,9 +12,9 @@ import {
   renamePerson,
   setAttributes,
   setRelationship,
-  updateRelationshipCategory,
+  setMyCloseness,
 } from "./store-core";
-import { CATEGORY, type GraphData, type Relationship } from "./types";
+import { CATEGORY, type GraphData } from "./types";
 
 function peopleNamed(...names: string[]): GraphData {
   return names.reduce((graph, name) => addPerson(graph, name), emptyGraph);
@@ -86,7 +85,7 @@ describe("addConnectedPerson", () => {
     expect(next.relationships[0]).toMatchObject({
       personAId: ownerId,
       personBId: "seiji-id",
-      category: CATEGORY.VeryCloseFriend,
+      mine: { closeness: CATEGORY.VeryCloseFriend, kinds: [] },
       proposedByPersonId: ownerId,
       confirmed: false,
     });
@@ -251,7 +250,7 @@ describe("addRelationship", () => {
     expect(next.relationships[0]).toMatchObject({
       personAId: aliceId,
       personBId: bobId,
-      category: CATEGORY.Friend,
+      mine: { closeness: CATEGORY.Friend, kinds: [] },
       proposedByPersonId: bobId,
       confirmed: false,
     });
@@ -324,17 +323,17 @@ describe("relationship updates", () => {
     const [aliceId, bobId] = graph.people.map((person) => person.id);
     graph = addRelationship(graph, aliceId, bobId, CATEGORY.Friend);
     const relationshipId = graph.relationships[0].id;
-    const next = updateRelationshipCategory(
+    const next = setMyCloseness(
       graph,
       relationshipId,
       CATEGORY.VeryCloseFriend,
     );
 
-    expect(next.relationships[0].category).toBe(CATEGORY.VeryCloseFriend);
+    expect(next.relationships[0]?.mine?.closeness).toBe(CATEGORY.VeryCloseFriend);
     expect(
-      updateRelationshipCategory(next, relationshipId, CATEGORY.VeryCloseFriend),
+      setMyCloseness(next, relationshipId, CATEGORY.VeryCloseFriend),
     ).toBe(next);
-    expect(updateRelationshipCategory(graph, "missing", CATEGORY.Friend)).toBe(
+    expect(setMyCloseness(graph, "missing", CATEGORY.Friend)).toBe(
       graph,
     );
   });
@@ -378,10 +377,10 @@ describe("findRelationship", () => {
     let graph = peopleNamed("Alice", "Bob");
     const [aliceId, bobId] = graph.people.map((person) => person.id);
     graph = addRelationship(graph, aliceId, bobId, CATEGORY.Friend);
-    expect(findRelationship(graph, aliceId, bobId)?.category).toBe(
+    expect(findRelationship(graph, aliceId, bobId)?.mine?.closeness).toBe(
       CATEGORY.Friend,
     );
-    expect(findRelationship(graph, bobId, aliceId)?.category).toBe(
+    expect(findRelationship(graph, bobId, aliceId)?.mine?.closeness).toBe(
       CATEGORY.Friend,
     );
   });
@@ -406,7 +405,7 @@ describe("setRelationship", () => {
     );
 
     expect(next.relationships[0]).toMatchObject({
-      category: CATEGORY.Friend,
+      mine: { closeness: CATEGORY.Friend, kinds: [] },
       proposedByPersonId: bobId,
       confirmed: false,
     });
@@ -433,7 +432,7 @@ describe("setRelationship", () => {
 
     expect(next.relationships).toHaveLength(1);
     expect(next.relationships[0]).toMatchObject({
-      category: CATEGORY.VeryCloseFriend,
+      mine: { closeness: CATEGORY.VeryCloseFriend, kinds: [] },
       proposedByPersonId: aliceId,
       confirmed: false,
     });
@@ -461,48 +460,56 @@ describe("setRelationship", () => {
   });
 });
 
-describe("computeStrength", () => {
-  const relationship = (category: number): Relationship => ({
-    id: "r",
-    personAId: "a",
-    personBId: "b",
-    category: category as Relationship["category"],
-    createdAt: "2026-01-01T00:00:00.000Z",
-    proposedByPersonId: "a",
-    confirmed: true,
+describe("private closeness", () => {
+  /** Bob's view of a proposal from Alice he has not answered: no `mine`. */
+  function proposalForBob() {
+    const graph = peopleNamed("Alice", "Bob");
+    const [aliceId, bobId] = graph.people.map((person) => person.id);
+    const proposed = addRelationship(graph, aliceId, bobId, CATEGORY.CloseFriend);
+    const asBob: GraphData = {
+      ...proposed,
+      relationships: proposed.relationships.map((relationship) => ({
+        id: relationship.id,
+        personAId: relationship.personAId,
+        personBId: relationship.personBId,
+        createdAt: relationship.createdAt,
+        proposedByPersonId: relationship.proposedByPersonId,
+        confirmed: false,
+      })),
+    };
+    return { asBob, aliceId, bobId, relationshipId: proposed.relationships[0].id };
+  }
+
+  it("cannot rate a relationship the viewer has not acknowledged", () => {
+    const { asBob, relationshipId } = proposalForBob();
+    expect(setMyCloseness(asBob, relationshipId, CATEGORY.Friend)).toBe(asBob);
   });
 
-  it("maps categories 1 through 5 to 0 through 1", () => {
-    expect(computeStrength(relationship(CATEGORY.Familiar))).toBe(0);
-    expect(computeStrength(relationship(CATEGORY.Friend))).toBe(0.5);
-    expect(computeStrength(relationship(CATEGORY.VeryCloseFriend))).toBe(1);
+  it("acknowledges without a rating unless one is given", () => {
+    const { asBob, bobId, relationshipId } = proposalForBob();
+    const confirmed = confirmRelationship(asBob, relationshipId, bobId);
+    expect(confirmed.relationships[0]).toMatchObject({
+      confirmed: true,
+      mine: { closeness: null, kinds: [] },
+    });
   });
 
-  it("uses graph context through the store-core semantic seam", () => {
+  it("acknowledges an unanswered proposal when the viewer rates it", () => {
+    const { asBob, aliceId, bobId } = proposalForBob();
+    const next = setRelationship(asBob, bobId, aliceId, CATEGORY.Acquaintance, bobId);
+    expect(next.relationships[0]).toMatchObject({
+      confirmed: true,
+      proposedByPersonId: aliceId,
+      mine: { closeness: CATEGORY.Acquaintance, kinds: [] },
+    });
+  });
+
+  it("can clear the viewer's rating while keeping the relationship", () => {
     let graph = peopleNamed("Alice", "Bob");
     const [aliceId, bobId] = graph.people.map((person) => person.id);
-    graph = setAttributes(graph, aliceId, {
-      major: "Computer Science",
-      residence: "Morewood",
-    });
-    graph = setAttributes(graph, bobId, {
-      major: "computer science",
-      residence: "morewood",
-    });
     graph = addRelationship(graph, aliceId, bobId, CATEGORY.Friend);
-    const target = graph.relationships[0];
-
-    expect(computeStrength(target, graph)).toBeGreaterThan(
-      computeStrength(target),
-    );
-  });
-
-  it("is monotonic by category", () => {
-    const strengths = [1, 2, 3, 4, 5].map((category) =>
-      computeStrength(relationship(category)),
-    );
-    for (let index = 1; index < strengths.length; index += 1) {
-      expect(strengths[index]).toBeGreaterThan(strengths[index - 1]);
-    }
+    const cleared = setMyCloseness(graph, graph.relationships[0].id, null);
+    expect(cleared.relationships).toHaveLength(1);
+    expect(cleared.relationships[0].mine).toEqual({ closeness: null, kinds: [] });
   });
 });

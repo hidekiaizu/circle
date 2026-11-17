@@ -1,11 +1,14 @@
 /**
- * Core domain types for Circle's shared social graph.
+ * Core domain types for Circle's shared social graph, as one signed-in member
+ * receives it.
  *
- * A Person is a claimable profile node. A Relationship is an undirected,
- * proposed connection whose category records the self-reported closeness.
+ * A Person is a claimable profile node. A Relationship says two people know
+ * each other directly and whether both acknowledge it. How close they are is
+ * not a property of the relationship: each participant holds their own private
+ * closeness, and a member only ever receives their own.
  */
 
-/** Relationship categories, 1 (weakest) to 5 (strongest). */
+/** Closeness levels, 1 (weakest) to 5 (strongest). */
 export const CATEGORY = {
   Familiar: 1,
   Acquaintance: 2,
@@ -77,19 +80,59 @@ export interface Person {
   claimed: boolean;
   /** Unique per-node token used by the profile's invite and claim link. */
   claimToken: string;
+  /** Whether the signed-in member may issue this unclaimed profile's invite link. */
+  canInvite?: boolean;
   attributes?: PersonAttributes;
+}
+
+/**
+ * What a participant may say about the nature of a relationship, beyond
+ * closeness. Not mutually exclusive, and independent of closeness: a partner
+ * or a relative can be at any closeness level.
+ */
+export const RELATIONSHIP_KINDS = ["family", "partner"] as const;
+export type RelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
+
+export function isRelationshipKind(value: unknown): value is RelationshipKind {
+  return RELATIONSHIP_KINDS.includes(value as RelationshipKind);
+}
+
+/** The signed-in member's own private view of one of their relationships. */
+export interface MyPerspective {
+  /** Null when they acknowledged the relationship without rating it. */
+  closeness: Category | null;
+  kinds: RelationshipKind[];
 }
 
 export interface Relationship {
   id: string;
   personAId: string;
   personBId: string;
-  category: Category;
   createdAt: string; // ISO timestamp
-  /** The endpoint that proposed this connection. */
-  proposedByPersonId: string;
-  /** Whether the endpoint opposite the proposer has confirmed the connection. */
+  /**
+   * Whether both people acknowledge the relationship. False means only the
+   * proposer has reported it; such a relationship is sent to its two
+   * participants only.
+   */
   confirmed: boolean;
+  /** Who first reported it. Null unless the viewer is one of the two people. */
+  proposedByPersonId: string | null;
+  /**
+   * Present only when the viewer is a participant who has acknowledged the
+   * relationship. The other participant's perspective is never sent.
+   */
+  mine?: MyPerspective;
+  /**
+   * The single shared value recorded before closeness became private, where
+   * it could not be attributed to either person. Sent only to a participant
+   * who has acknowledged the relationship but not rated it, as a hint.
+   */
+  legacyCloseness?: Category;
+}
+
+/** The viewer's own closeness for a relationship, or null. */
+export function myCloseness(relationship: Pick<Relationship, "mine">): Category | null {
+  return relationship.mine?.closeness ?? null;
 }
 
 export interface GraphData {
