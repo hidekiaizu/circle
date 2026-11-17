@@ -54,7 +54,9 @@ export const ModelName = {
   Person: 'Person',
   Account: 'Account',
   Session: 'Session',
-  Relationship: 'Relationship'
+  Relationship: 'Relationship',
+  RelationshipPerspective: 'RelationshipPerspective',
+  RelationshipObservation: 'RelationshipObservation'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -85,7 +87,8 @@ export const PersonScalarFieldEnum = {
   year: 'year',
   residence: 'residence',
   hometown: 'hometown',
-  clubs: 'clubs'
+  clubs: 'clubs',
+  createdByPersonId: 'createdByPersonId'
 } as const
 
 export type PersonScalarFieldEnum = (typeof PersonScalarFieldEnum)[keyof typeof PersonScalarFieldEnum]
@@ -118,14 +121,39 @@ export const RelationshipScalarFieldEnum = {
   id: 'id',
   personAId: 'personAId',
   personBId: 'personBId',
-  category: 'category',
+  legacyCategory: 'legacyCategory',
   proposedByPersonId: 'proposedByPersonId',
   confirmed: 'confirmed',
+  confirmedAt: 'confirmedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type RelationshipScalarFieldEnum = (typeof RelationshipScalarFieldEnum)[keyof typeof RelationshipScalarFieldEnum]
+
+
+export const RelationshipPerspectiveScalarFieldEnum = {
+  relationshipId: 'relationshipId',
+  personId: 'personId',
+  closeness: 'closeness',
+  kinds: 'kinds',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RelationshipPerspectiveScalarFieldEnum = (typeof RelationshipPerspectiveScalarFieldEnum)[keyof typeof RelationshipPerspectiveScalarFieldEnum]
+
+
+export const RelationshipObservationScalarFieldEnum = {
+  id: 'id',
+  observerPersonId: 'observerPersonId',
+  subjectAId: 'subjectAId',
+  subjectBId: 'subjectBId',
+  createdAt: 'createdAt',
+  retractedAt: 'retractedAt'
+} as const
+
+export type RelationshipObservationScalarFieldEnum = (typeof RelationshipObservationScalarFieldEnum)[keyof typeof RelationshipObservationScalarFieldEnum]
 
 
 export const SortOrder = {

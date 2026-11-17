@@ -15,7 +15,8 @@ interface ConnectionsEditorProps {
 }
 
 /**
- * Idea A+B+C: batch connections editor anchored to one person.
+ * Idea A+B+C: batch connections editor for the signed-in member's own
+ * connections. The pills set their own private closeness for each one.
  * - Segmented strength pills instead of a dropdown (one click to set/clear).
  * - Candidates ranked by relevance (connected first, then shared ties).
  * - Split into "Connected" (pinned) and "Add a connection" (searchable).
@@ -35,14 +36,14 @@ export default function ConnectionsEditor({
   );
 
   const connected = useMemo(
-    () => ranked.filter((c) => c.category != null),
+    () => ranked.filter((c) => c.connected),
     [ranked],
   );
 
   const unconnected = useMemo(() => {
     const q = query.trim().toLowerCase();
     return ranked
-      .filter((c) => c.category == null)
+      .filter((c) => !c.connected)
       .filter((c) => (q ? c.person.name.toLowerCase().includes(q) : true));
   }, [ranked, query]);
 

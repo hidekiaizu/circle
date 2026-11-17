@@ -15,7 +15,6 @@ const GraphView = dynamic(() => import("./GraphView"), {
 
 export default function GraphCanvas({
   data,
-  hideWeak,
   selectedId,
   focusedId,
   onSelect,
@@ -27,7 +26,6 @@ export default function GraphCanvas({
   onLinkClick,
 }: {
   data: ForceGraphData;
-  hideWeak: boolean;
   selectedId: string | null;
   focusedId: string | null;
   onSelect: (id: string | null) => void;
@@ -41,7 +39,6 @@ export default function GraphCanvas({
   return (
     <GraphView
       data={data}
-      hideWeak={hideWeak}
       selectedId={selectedId}
       focusedId={focusedId}
       onSelect={onSelect}

@@ -9,7 +9,9 @@
 * 🟢 You can import this file directly.
 */
 
+export const RelationshipKind = {
+  FAMILY: 'FAMILY',
+  PARTNER: 'PARTNER'
+} as const
 
-
-// This file is empty because there are no enums in the schema.
-export {}
+export type RelationshipKind = (typeof RelationshipKind)[keyof typeof RelationshipKind]

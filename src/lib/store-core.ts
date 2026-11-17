@@ -12,7 +12,6 @@ import type {
   PersonAttributes,
   Relationship,
 } from "./types";
-export { computeStrength } from "./strength";
 
 /** Generate a reasonably unique id. */
 export function makeId(prefix: string): string {
@@ -105,7 +104,14 @@ export function addConnectedPerson(
     category,
     ownerId,
   );
-  return connected === withPerson ? data : connected;
+  if (connected === withPerson) return data;
+  // The member who adds a placeholder is the one who may invite it.
+  return {
+    ...connected,
+    people: connected.people.map((person) =>
+      person.id === personId ? { ...person, canInvite: true } : person,
+    ),
+  };
 }
 
 export function renamePerson(
@@ -229,8 +235,8 @@ export function removePerson(data: GraphData, personId: string): GraphData {
 }
 
 /**
- * Add a proposed relationship between two existing people. Relationships are
- * undirected, but the proposer must be one of the two endpoints.
+ * Add a relationship reported by one of its two people (the signed-in member).
+ * It starts unconfirmed, carrying only the proposer's own private closeness.
  */
 export function addRelationship(
   data: GraphData,
@@ -261,42 +267,49 @@ export function addRelationship(
     id: makeId("r"),
     personAId,
     personBId,
-    category,
     createdAt: new Date().toISOString(),
     proposedByPersonId,
     confirmed: false,
+    mine: { closeness: category, kinds: [] },
   };
   return { ...data, relationships: [...data.relationships, relationship] };
 }
 
-export function updateRelationshipCategory(
+/**
+ * Set or clear (null) the signed-in member's own closeness for a relationship
+ * they have acknowledged. It never touches the other person's view, and a
+ * relationship they have not acknowledged yet cannot be rated.
+ */
+export function setMyCloseness(
   data: GraphData,
   relationshipId: string,
-  category: Category,
+  category: Category | null,
 ): GraphData {
   const relationship = data.relationships.find(
     (candidate) => candidate.id === relationshipId,
   );
-  if (!relationship || relationship.category === category) return data;
+  if (!relationship?.mine || relationship.mine.closeness === category) return data;
 
   return {
     ...data,
     relationships: data.relationships.map((candidate) =>
       candidate.id === relationshipId
-        ? { ...candidate, category }
+        ? { ...candidate, mine: { ...relationship.mine!, closeness: category } }
         : candidate,
     ),
   };
 }
 
 /**
- * Confirm a proposal as the endpoint opposite its proposer. Proposers,
- * unrelated people, and repeated confirmation attempts cannot change it.
+ * Acknowledge a proposal as the person opposite its proposer, optionally
+ * rating it at the same time. Proposers, unrelated people, and repeated
+ * attempts cannot change it. Acknowledging says nothing about closeness.
  */
 export function confirmRelationship(
   data: GraphData,
   relationshipId: string,
   confirmerPersonId: string,
+  category: Category | null = null,
 ): GraphData {
   const relationship = data.relationships.find(
     (candidate) => candidate.id === relationshipId,
@@ -317,7 +330,7 @@ export function confirmRelationship(
     ...data,
     relationships: data.relationships.map((candidate) =>
       candidate.id === relationshipId
-        ? { ...candidate, confirmed: true }
+        ? { ...candidate, confirmed: true, mine: { closeness: category, kinds: [] } }
         : candidate,
     ),
   };
@@ -335,9 +348,10 @@ export function findRelationship(
 }
 
 /**
- * Set the connection between two people in one call. A null category removes
- * an existing connection, an existing pair is updated, and a missing pair is
- * proposed.
+ * Set the signed-in member's connection with someone in one call. A null
+ * category removes an existing connection, a missing pair is proposed, an
+ * acknowledged one gets the member's new closeness, and rating a proposal
+ * they have not answered yet acknowledges it.
  */
 export function setRelationship(
   data: GraphData,
@@ -352,8 +366,9 @@ export function setRelationship(
   if (category === null) {
     return existing ? removeRelationship(data, existing.id) : data;
   }
+  if (existing?.mine) return setMyCloseness(data, existing.id, category);
   if (existing) {
-    return updateRelationshipCategory(data, existing.id, category);
+    return confirmRelationship(data, existing.id, proposedByPersonId, category);
   }
   return addRelationship(data, aId, bId, category, proposedByPersonId);
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useId } from "react";
-import { strengthFromCategory } from "@/lib/strength";
 import { useGraphStore } from "@/lib/GraphStore";
 import PanelSheet from "./PanelSheet";
 import {
@@ -9,6 +8,7 @@ import {
   CATEGORY_LABELS,
   CATEGORY_OPTIONS,
   isCategory,
+  myCloseness,
   type Person,
   type Relationship,
 } from "@/lib/types";
@@ -25,8 +25,9 @@ interface EdgeInspectorProps {
 
 /**
  * Panel shown when a connection (edge) is clicked outside Connect mode. It
- * reveals the classification between the two people and lets you re-rate or
- * remove it — without the accidental-delete-on-click behavior.
+ * shows whether both people acknowledge the connection. On the viewer's own
+ * connections it also shows their private closeness and lets them change it,
+ * acknowledge it, or remove it. Nobody else's closeness is ever shown.
  */
 export default function EdgeInspector({
   relationship,
@@ -39,11 +40,11 @@ export default function EdgeInspector({
   const {
     claimedPersonId,
     confirmRelationship,
-    updateRelationshipCategory,
+    setMyCloseness,
     removeRelationship,
   } = useGraphStore();
   const titleId = useId();
-  const strength = strengthFromCategory(relationship.category);
+  const mine = myCloseness(relationship);
   const isEndpoint =
     claimedPersonId === relationship.personAId ||
     claimedPersonId === relationship.personBId;
@@ -95,25 +96,12 @@ export default function EdgeInspector({
       }
     >
       <div>
-        <p className="text-xs uppercase tracking-widest text-slate-500">
-          Classification
-        </p>
-        <div className="mt-2 flex items-center gap-3">
-          <span className="text-base font-medium">
-            {CATEGORY_LABELS[relationship.category]}
-          </span>
-          <span className="inline-flex h-1.5 w-16 overflow-hidden rounded-full bg-white/10">
-            <span
-              className="h-full rounded-full bg-indigo-400"
-              style={{ width: `${Math.max(8, strength * 100)}%` }}
-            />
-          </span>
-        </div>
-        <p className="mt-2 text-xs leading-snug text-slate-400">
-          {CATEGORY_DEFINITIONS[relationship.category]}
-        </p>
-        <div className={`mt-4 rounded-lg px-3 py-2 text-sm ${relationship.confirmed ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}>
-          {relationship.confirmed ? "Confirmed by both people" : "Waiting for mutual confirmation"}
+        <div className={`rounded-lg px-3 py-2 text-sm ${relationship.confirmed ? "bg-emerald-500/10 text-emerald-300" : "bg-amber-500/10 text-amber-300"}`}>
+          {relationship.confirmed
+            ? "Both people say they know each other"
+            : canConfirm
+              ? "They say they know you. Only the two of you can see this until you confirm."
+              : "Waiting for them to confirm. Only the two of you can see this."}
         </div>
         {canConfirm && (
           <button onClick={() => confirmRelationship(relationship.id)} className="mt-3 min-h-11 w-full rounded-lg bg-emerald-500 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-400">
@@ -121,26 +109,38 @@ export default function EdgeInspector({
           </button>
         )}
 
-        {isEndpoint && (
+        {relationship.mine && (
         <>
         <label htmlFor={`${titleId}-category`} className="mt-5 block text-xs text-slate-400">
-          Change classification
+          How well you know them (only you can see this)
         </label>
         <select
           id={`${titleId}-category`}
-          value={relationship.category}
+          value={mine ?? ""}
           onChange={(e) => {
             const v = Number(e.target.value);
-            if (isCategory(v)) updateRelationshipCategory(relationship.id, v);
+            setMyCloseness(relationship.id, e.target.value !== "" && isCategory(v) ? v : null);
           }}
           className="mt-1 min-h-11 w-full rounded-lg bg-white/10 px-3 py-2 text-base text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500/60 sm:text-sm lg:min-h-0"
         >
+          <option value="">Not set</option>
           {CATEGORY_OPTIONS.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
+        {mine !== null && (
+          <p className="mt-2 text-xs leading-snug text-slate-400">
+            {CATEGORY_DEFINITIONS[mine]}
+          </p>
+        )}
+        {mine === null && relationship.legacyCloseness && (
+          <p className="mt-2 text-xs leading-snug text-slate-400">
+            This connection was recorded as &ldquo;{CATEGORY_LABELS[relationship.legacyCloseness]}&rdquo;
+            before closeness became private. Choose your own answer above.
+          </p>
+        )}
         </>
         )}
       </div>

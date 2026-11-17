@@ -62,11 +62,10 @@ export default function Legend({ onClose }: { onClose: () => void }) {
           <div className="flex gap-3">
             <span className="mt-2 h-[5px] w-5 shrink-0 rounded-full bg-indigo-300" />
             <div>
-              <dt className="font-medium">Line thickness = closeness</dt>
+              <dt className="font-medium">A line means two people know each other</dt>
               <dd className="text-slate-400">
-                Thicker, brighter lines are stronger relationships (Close and
-                Very Close Friends). Thin, faint lines are weaker ones
-                (Familiar, Acquaintance).
+                Lines between other people all look the same. How close two
+                people are is private to each of them and is never shown.
               </dd>
             </div>
           </div>
@@ -74,11 +73,11 @@ export default function Legend({ onClose }: { onClose: () => void }) {
           <div className="flex gap-3">
             <span className="mt-2 h-[2px] w-5 shrink-0 rounded-full bg-indigo-300/50" />
             <div>
-              <dt className="font-medium">Distance = closeness too</dt>
+              <dt className="font-medium">Your own lines show your closeness</dt>
               <dd className="text-slate-400">
-                Stronger relationships pull people closer together, so tight
-                clusters are groups who know each other well. People drift apart
-                when ties are weak or absent.
+                On your own connections, a thicker line means you rated it
+                closer. Only you see this. Clusters form where many people know
+                each other, not from how close anyone is.
               </dd>
             </div>
           </div>
@@ -114,7 +113,8 @@ export default function Legend({ onClose }: { onClose: () => void }) {
             <div>
               <dt className="font-medium">Dashed lines are pending</dt>
               <dd className="text-slate-400">
-                The endpoint opposite the proposer must confirm the connection.
+                One person has said they know the other, who has not confirmed
+                yet. Only those two people can see a pending connection.
               </dd>
             </div>
           </div>
@@ -122,9 +122,11 @@ export default function Legend({ onClose }: { onClose: () => void }) {
 
         <hr className="my-5 border-white/10" />
 
-        <h3 className="text-sm font-semibold">Relationship categories</h3>
+        <h3 className="text-sm font-semibold">Closeness levels</h3>
         <p className="mt-1 text-xs text-slate-500">
-          Pick the one that best fits how you actually interact.
+          Your own, private answer for each of your connections. Pick the one
+          that best fits how you actually interact. The other person answers
+          separately and neither of you sees the other&rsquo;s.
         </p>
         <ul className="mt-3 space-y-3">
           {CATEGORY_OPTIONS.map((o) => (
@@ -150,8 +152,8 @@ export default function Legend({ onClose }: { onClose: () => void }) {
 
         <p className="mt-5 text-xs text-slate-500">
           Tip: tap a person to highlight their connections and list each of
-          their relationships. To declutter, open Filters and pick a
-          Connections option such as &ldquo;Friend or closer&rdquo;.
+          their connections. To declutter your own, open Filters and pick a
+          Connections option such as &ldquo;Mine: Friend or closer&rdquo;.
         </p>
         </div>
       </div>

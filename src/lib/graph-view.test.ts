@@ -34,7 +34,7 @@ function rel(
     id,
     personAId: a,
     personBId: b,
-    category,
+    mine: { closeness: category, kinds: [] },
     createdAt: "x",
     proposedByPersonId: a,
     confirmed,

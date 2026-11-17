@@ -400,7 +400,9 @@ export const ModelName = {
   Person: 'Person',
   Account: 'Account',
   Session: 'Session',
-  Relationship: 'Relationship'
+  Relationship: 'Relationship',
+  RelationshipPerspective: 'RelationshipPerspective',
+  RelationshipObservation: 'RelationshipObservation'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -416,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "person" | "account" | "session" | "relationship"
+    modelProps: "person" | "account" | "session" | "relationship" | "relationshipPerspective" | "relationshipObservation"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -716,6 +718,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    RelationshipPerspective: {
+      payload: Prisma.$RelationshipPerspectivePayload<ExtArgs>
+      fields: Prisma.RelationshipPerspectiveFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RelationshipPerspectiveFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RelationshipPerspectiveFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>
+        }
+        findFirst: {
+          args: Prisma.RelationshipPerspectiveFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RelationshipPerspectiveFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>
+        }
+        findMany: {
+          args: Prisma.RelationshipPerspectiveFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>[]
+        }
+        create: {
+          args: Prisma.RelationshipPerspectiveCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>
+        }
+        createMany: {
+          args: Prisma.RelationshipPerspectiveCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RelationshipPerspectiveCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>[]
+        }
+        delete: {
+          args: Prisma.RelationshipPerspectiveDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>
+        }
+        update: {
+          args: Prisma.RelationshipPerspectiveUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>
+        }
+        deleteMany: {
+          args: Prisma.RelationshipPerspectiveDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RelationshipPerspectiveUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RelationshipPerspectiveUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>[]
+        }
+        upsert: {
+          args: Prisma.RelationshipPerspectiveUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipPerspectivePayload>
+        }
+        aggregate: {
+          args: Prisma.RelationshipPerspectiveAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRelationshipPerspective>
+        }
+        groupBy: {
+          args: Prisma.RelationshipPerspectiveGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RelationshipPerspectiveGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RelationshipPerspectiveCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RelationshipPerspectiveCountAggregateOutputType> | number
+        }
+      }
+    }
+    RelationshipObservation: {
+      payload: Prisma.$RelationshipObservationPayload<ExtArgs>
+      fields: Prisma.RelationshipObservationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.RelationshipObservationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.RelationshipObservationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>
+        }
+        findFirst: {
+          args: Prisma.RelationshipObservationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.RelationshipObservationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>
+        }
+        findMany: {
+          args: Prisma.RelationshipObservationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>[]
+        }
+        create: {
+          args: Prisma.RelationshipObservationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>
+        }
+        createMany: {
+          args: Prisma.RelationshipObservationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.RelationshipObservationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>[]
+        }
+        delete: {
+          args: Prisma.RelationshipObservationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>
+        }
+        update: {
+          args: Prisma.RelationshipObservationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>
+        }
+        deleteMany: {
+          args: Prisma.RelationshipObservationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.RelationshipObservationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.RelationshipObservationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>[]
+        }
+        upsert: {
+          args: Prisma.RelationshipObservationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$RelationshipObservationPayload>
+        }
+        aggregate: {
+          args: Prisma.RelationshipObservationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateRelationshipObservation>
+        }
+        groupBy: {
+          args: Prisma.RelationshipObservationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RelationshipObservationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.RelationshipObservationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.RelationshipObservationCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -767,7 +917,8 @@ export const PersonScalarFieldEnum = {
   year: 'year',
   residence: 'residence',
   hometown: 'hometown',
-  clubs: 'clubs'
+  clubs: 'clubs',
+  createdByPersonId: 'createdByPersonId'
 } as const
 
 export type PersonScalarFieldEnum = (typeof PersonScalarFieldEnum)[keyof typeof PersonScalarFieldEnum]
@@ -800,14 +951,39 @@ export const RelationshipScalarFieldEnum = {
   id: 'id',
   personAId: 'personAId',
   personBId: 'personBId',
-  category: 'category',
+  legacyCategory: 'legacyCategory',
   proposedByPersonId: 'proposedByPersonId',
   confirmed: 'confirmed',
+  confirmedAt: 'confirmedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type RelationshipScalarFieldEnum = (typeof RelationshipScalarFieldEnum)[keyof typeof RelationshipScalarFieldEnum]
+
+
+export const RelationshipPerspectiveScalarFieldEnum = {
+  relationshipId: 'relationshipId',
+  personId: 'personId',
+  closeness: 'closeness',
+  kinds: 'kinds',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type RelationshipPerspectiveScalarFieldEnum = (typeof RelationshipPerspectiveScalarFieldEnum)[keyof typeof RelationshipPerspectiveScalarFieldEnum]
+
+
+export const RelationshipObservationScalarFieldEnum = {
+  id: 'id',
+  observerPersonId: 'observerPersonId',
+  subjectAId: 'subjectAId',
+  subjectBId: 'subjectBId',
+  createdAt: 'createdAt',
+  retractedAt: 'retractedAt'
+} as const
+
+export type RelationshipObservationScalarFieldEnum = (typeof RelationshipObservationScalarFieldEnum)[keyof typeof RelationshipObservationScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -886,6 +1062,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RelationshipKind[]'
+ */
+export type ListEnumRelationshipKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RelationshipKind[]'>
+    
+
+
+/**
+ * Reference to a field of type 'RelationshipKind'
+ */
+export type EnumRelationshipKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'RelationshipKind'>
     
 
 
@@ -1057,6 +1247,8 @@ export type GlobalOmitConfig = {
   account?: Prisma.AccountOmit
   session?: Prisma.SessionOmit
   relationship?: Prisma.RelationshipOmit
+  relationshipPerspective?: Prisma.RelationshipPerspectiveOmit
+  relationshipObservation?: Prisma.RelationshipObservationOmit
 }
 
 /* Types for Logging */

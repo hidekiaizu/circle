@@ -6,7 +6,7 @@
 /*
  * This file should be your main import to use Prisma-related types and utilities in a browser. 
  * Use it to get access to models, enums, and input types.
- *
+ * 
  * This file does not contain a `PrismaClient` class, nor several other helpers that are intended as server-side only.
  * See `client.ts` for the standard, server-side entry point.
  *
@@ -19,21 +19,36 @@ export * as $Enums from './enums'
 export * from './enums';
 /**
  * Model Person
- *
+ * 
  */
 export type Person = Prisma.PersonModel
 /**
  * Model Account
- *
+ * 
  */
 export type Account = Prisma.AccountModel
 /**
  * Model Session
- *
+ * 
  */
 export type Session = Prisma.SessionModel
 /**
  * Model Relationship
- * 
+ * A direct tie: two people know each other. It says nothing about how close
+ * they are; each participant records that privately in a RelationshipPerspective.
  */
 export type Relationship = Prisma.RelationshipModel
+/**
+ * Model RelationshipPerspective
+ * One participant's own view of one tie. The row existing means that person
+ * acknowledges the tie; closeness and kinds are private to them. A database
+ * trigger guarantees the person is one of the tie's two participants.
+ */
+export type RelationshipPerspective = Prisma.RelationshipPerspectiveModel
+/**
+ * Model RelationshipObservation
+ * A member's suggestion that two other people know each other. Lower
+ * authority than anything a participant says: it carries no closeness or
+ * kind, never creates or changes a Relationship, and is not part of the graph.
+ */
+export type RelationshipObservation = Prisma.RelationshipObservationModel

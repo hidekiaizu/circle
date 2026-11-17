@@ -27,8 +27,9 @@ interface StrengthPickerProps {
 
 /**
  * Segmented strength control: the whole scale is visible as pips, so setting
- * a connection is a single click (no dropdown hunting). Clicking the active
- * pip again disconnects. Hovering/focusing a pip reveals its definition.
+ * a connection is a single click (no dropdown hunting). The value is the
+ * signed-in member's own private closeness. Clicking the active pip again
+ * disconnects. Hovering/focusing a pip reveals its definition.
  */
 export default function StrengthPicker({
   value,

@@ -14,7 +14,8 @@ import type * as Prisma from "../internal/prismaNamespace"
 
 /**
  * Model Relationship
- * 
+ * A direct tie: two people know each other. It says nothing about how close
+ * they are; each participant records that privately in a RelationshipPerspective.
  */
 export type RelationshipModel = runtime.Types.Result.DefaultSelection<Prisma.$RelationshipPayload>
 
@@ -27,20 +28,21 @@ export type AggregateRelationship = {
 }
 
 export type RelationshipAvgAggregateOutputType = {
-  category: number | null
+  legacyCategory: number | null
 }
 
 export type RelationshipSumAggregateOutputType = {
-  category: number | null
+  legacyCategory: number | null
 }
 
 export type RelationshipMinAggregateOutputType = {
   id: string | null
   personAId: string | null
   personBId: string | null
-  category: number | null
+  legacyCategory: number | null
   proposedByPersonId: string | null
   confirmed: boolean | null
+  confirmedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -49,9 +51,10 @@ export type RelationshipMaxAggregateOutputType = {
   id: string | null
   personAId: string | null
   personBId: string | null
-  category: number | null
+  legacyCategory: number | null
   proposedByPersonId: string | null
   confirmed: boolean | null
+  confirmedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -60,9 +63,10 @@ export type RelationshipCountAggregateOutputType = {
   id: number
   personAId: number
   personBId: number
-  category: number
+  legacyCategory: number
   proposedByPersonId: number
   confirmed: number
+  confirmedAt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -70,20 +74,21 @@ export type RelationshipCountAggregateOutputType = {
 
 
 export type RelationshipAvgAggregateInputType = {
-  category?: true
+  legacyCategory?: true
 }
 
 export type RelationshipSumAggregateInputType = {
-  category?: true
+  legacyCategory?: true
 }
 
 export type RelationshipMinAggregateInputType = {
   id?: true
   personAId?: true
   personBId?: true
-  category?: true
+  legacyCategory?: true
   proposedByPersonId?: true
   confirmed?: true
+  confirmedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -92,9 +97,10 @@ export type RelationshipMaxAggregateInputType = {
   id?: true
   personAId?: true
   personBId?: true
-  category?: true
+  legacyCategory?: true
   proposedByPersonId?: true
   confirmed?: true
+  confirmedAt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -103,9 +109,10 @@ export type RelationshipCountAggregateInputType = {
   id?: true
   personAId?: true
   personBId?: true
-  category?: true
+  legacyCategory?: true
   proposedByPersonId?: true
   confirmed?: true
+  confirmedAt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -201,9 +208,10 @@ export type RelationshipGroupByOutputType = {
   id: string
   personAId: string
   personBId: string
-  category: number
+  legacyCategory: number | null
   proposedByPersonId: string
   confirmed: boolean
+  confirmedAt: Date | null
   createdAt: Date
   updatedAt: Date
   _count: RelationshipCountAggregateOutputType | null
@@ -235,28 +243,32 @@ export type RelationshipWhereInput = {
   id?: Prisma.StringFilter<"Relationship"> | string
   personAId?: Prisma.StringFilter<"Relationship"> | string
   personBId?: Prisma.StringFilter<"Relationship"> | string
-  category?: Prisma.IntFilter<"Relationship"> | number
+  legacyCategory?: Prisma.IntNullableFilter<"Relationship"> | number | null
   proposedByPersonId?: Prisma.StringFilter<"Relationship"> | string
   confirmed?: Prisma.BoolFilter<"Relationship"> | boolean
+  confirmedAt?: Prisma.DateTimeNullableFilter<"Relationship"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Relationship"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Relationship"> | Date | string
   personA?: Prisma.XOR<Prisma.PersonScalarRelationFilter, Prisma.PersonWhereInput>
   personB?: Prisma.XOR<Prisma.PersonScalarRelationFilter, Prisma.PersonWhereInput>
   proposedBy?: Prisma.XOR<Prisma.PersonScalarRelationFilter, Prisma.PersonWhereInput>
+  perspectives?: Prisma.RelationshipPerspectiveListRelationFilter
 }
 
 export type RelationshipOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   personAId?: Prisma.SortOrder
   personBId?: Prisma.SortOrder
-  category?: Prisma.SortOrder
+  legacyCategory?: Prisma.SortOrderInput | Prisma.SortOrder
   proposedByPersonId?: Prisma.SortOrder
   confirmed?: Prisma.SortOrder
+  confirmedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   personA?: Prisma.PersonOrderByWithRelationInput
   personB?: Prisma.PersonOrderByWithRelationInput
   proposedBy?: Prisma.PersonOrderByWithRelationInput
+  perspectives?: Prisma.RelationshipPerspectiveOrderByRelationAggregateInput
 }
 
 export type RelationshipWhereUniqueInput = Prisma.AtLeast<{
@@ -266,23 +278,26 @@ export type RelationshipWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.RelationshipWhereInput | Prisma.RelationshipWhereInput[]
   personAId?: Prisma.StringFilter<"Relationship"> | string
   personBId?: Prisma.StringFilter<"Relationship"> | string
-  category?: Prisma.IntFilter<"Relationship"> | number
+  legacyCategory?: Prisma.IntNullableFilter<"Relationship"> | number | null
   proposedByPersonId?: Prisma.StringFilter<"Relationship"> | string
   confirmed?: Prisma.BoolFilter<"Relationship"> | boolean
+  confirmedAt?: Prisma.DateTimeNullableFilter<"Relationship"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Relationship"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Relationship"> | Date | string
   personA?: Prisma.XOR<Prisma.PersonScalarRelationFilter, Prisma.PersonWhereInput>
   personB?: Prisma.XOR<Prisma.PersonScalarRelationFilter, Prisma.PersonWhereInput>
   proposedBy?: Prisma.XOR<Prisma.PersonScalarRelationFilter, Prisma.PersonWhereInput>
+  perspectives?: Prisma.RelationshipPerspectiveListRelationFilter
 }, "id">
 
 export type RelationshipOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   personAId?: Prisma.SortOrder
   personBId?: Prisma.SortOrder
-  category?: Prisma.SortOrder
+  legacyCategory?: Prisma.SortOrderInput | Prisma.SortOrder
   proposedByPersonId?: Prisma.SortOrder
   confirmed?: Prisma.SortOrder
+  confirmedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.RelationshipCountOrderByAggregateInput
@@ -299,72 +314,83 @@ export type RelationshipScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Relationship"> | string
   personAId?: Prisma.StringWithAggregatesFilter<"Relationship"> | string
   personBId?: Prisma.StringWithAggregatesFilter<"Relationship"> | string
-  category?: Prisma.IntWithAggregatesFilter<"Relationship"> | number
+  legacyCategory?: Prisma.IntNullableWithAggregatesFilter<"Relationship"> | number | null
   proposedByPersonId?: Prisma.StringWithAggregatesFilter<"Relationship"> | string
   confirmed?: Prisma.BoolWithAggregatesFilter<"Relationship"> | boolean
+  confirmedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Relationship"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Relationship"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Relationship"> | Date | string
 }
 
 export type RelationshipCreateInput = {
   id: string
-  category: number
+  legacyCategory?: number | null
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   personA: Prisma.PersonCreateNestedOneWithoutRelationshipsAsAInput
   personB: Prisma.PersonCreateNestedOneWithoutRelationshipsAsBInput
   proposedBy: Prisma.PersonCreateNestedOneWithoutProposedRelationshipsInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipUncheckedCreateInput = {
   id: string
   personAId: string
   personBId: string
-  category: number
+  legacyCategory?: number | null
   proposedByPersonId: string
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   personA?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsANestedInput
   personB?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsBNestedInput
   proposedBy?: Prisma.PersonUpdateOneRequiredWithoutProposedRelationshipsNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personAId?: Prisma.StringFieldUpdateOperationsInput | string
   personBId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   proposedByPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipCreateManyInput = {
   id: string
   personAId: string
   personBId: string
-  category: number
+  legacyCategory?: number | null
   proposedByPersonId: string
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type RelationshipUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -373,9 +399,10 @@ export type RelationshipUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personAId?: Prisma.StringFieldUpdateOperationsInput | string
   personBId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   proposedByPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -394,24 +421,26 @@ export type RelationshipCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   personAId?: Prisma.SortOrder
   personBId?: Prisma.SortOrder
-  category?: Prisma.SortOrder
+  legacyCategory?: Prisma.SortOrder
   proposedByPersonId?: Prisma.SortOrder
   confirmed?: Prisma.SortOrder
+  confirmedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type RelationshipAvgOrderByAggregateInput = {
-  category?: Prisma.SortOrder
+  legacyCategory?: Prisma.SortOrder
 }
 
 export type RelationshipMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   personAId?: Prisma.SortOrder
   personBId?: Prisma.SortOrder
-  category?: Prisma.SortOrder
+  legacyCategory?: Prisma.SortOrder
   proposedByPersonId?: Prisma.SortOrder
   confirmed?: Prisma.SortOrder
+  confirmedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -420,15 +449,21 @@ export type RelationshipMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   personAId?: Prisma.SortOrder
   personBId?: Prisma.SortOrder
-  category?: Prisma.SortOrder
+  legacyCategory?: Prisma.SortOrder
   proposedByPersonId?: Prisma.SortOrder
   confirmed?: Prisma.SortOrder
+  confirmedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type RelationshipSumOrderByAggregateInput = {
-  category?: Prisma.SortOrder
+  legacyCategory?: Prisma.SortOrder
+}
+
+export type RelationshipScalarRelationFilter = {
+  is?: Prisma.RelationshipWhereInput
+  isNot?: Prisma.RelationshipWhereInput
 }
 
 export type RelationshipCreateNestedManyWithoutPersonAInput = {
@@ -557,24 +592,50 @@ export type RelationshipUncheckedUpdateManyWithoutProposedByNestedInput = {
   deleteMany?: Prisma.RelationshipScalarWhereInput | Prisma.RelationshipScalarWhereInput[]
 }
 
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type RelationshipCreateNestedOneWithoutPerspectivesInput = {
+  create?: Prisma.XOR<Prisma.RelationshipCreateWithoutPerspectivesInput, Prisma.RelationshipUncheckedCreateWithoutPerspectivesInput>
+  connectOrCreate?: Prisma.RelationshipCreateOrConnectWithoutPerspectivesInput
+  connect?: Prisma.RelationshipWhereUniqueInput
+}
+
+export type RelationshipUpdateOneRequiredWithoutPerspectivesNestedInput = {
+  create?: Prisma.XOR<Prisma.RelationshipCreateWithoutPerspectivesInput, Prisma.RelationshipUncheckedCreateWithoutPerspectivesInput>
+  connectOrCreate?: Prisma.RelationshipCreateOrConnectWithoutPerspectivesInput
+  upsert?: Prisma.RelationshipUpsertWithoutPerspectivesInput
+  connect?: Prisma.RelationshipWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RelationshipUpdateToOneWithWhereWithoutPerspectivesInput, Prisma.RelationshipUpdateWithoutPerspectivesInput>, Prisma.RelationshipUncheckedUpdateWithoutPerspectivesInput>
+}
+
 export type RelationshipCreateWithoutPersonAInput = {
   id: string
-  category: number
+  legacyCategory?: number | null
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   personB: Prisma.PersonCreateNestedOneWithoutRelationshipsAsBInput
   proposedBy: Prisma.PersonCreateNestedOneWithoutProposedRelationshipsInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipUncheckedCreateWithoutPersonAInput = {
   id: string
   personBId: string
-  category: number
+  legacyCategory?: number | null
   proposedByPersonId: string
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipCreateOrConnectWithoutPersonAInput = {
@@ -589,22 +650,26 @@ export type RelationshipCreateManyPersonAInputEnvelope = {
 
 export type RelationshipCreateWithoutPersonBInput = {
   id: string
-  category: number
+  legacyCategory?: number | null
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   personA: Prisma.PersonCreateNestedOneWithoutRelationshipsAsAInput
   proposedBy: Prisma.PersonCreateNestedOneWithoutProposedRelationshipsInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipUncheckedCreateWithoutPersonBInput = {
   id: string
   personAId: string
-  category: number
+  legacyCategory?: number | null
   proposedByPersonId: string
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipCreateOrConnectWithoutPersonBInput = {
@@ -619,22 +684,26 @@ export type RelationshipCreateManyPersonBInputEnvelope = {
 
 export type RelationshipCreateWithoutProposedByInput = {
   id: string
-  category: number
+  legacyCategory?: number | null
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   personA: Prisma.PersonCreateNestedOneWithoutRelationshipsAsAInput
   personB: Prisma.PersonCreateNestedOneWithoutRelationshipsAsBInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipUncheckedCreateWithoutProposedByInput = {
   id: string
   personAId: string
   personBId: string
-  category: number
+  legacyCategory?: number | null
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutRelationshipInput
 }
 
 export type RelationshipCreateOrConnectWithoutProposedByInput = {
@@ -670,9 +739,10 @@ export type RelationshipScalarWhereInput = {
   id?: Prisma.StringFilter<"Relationship"> | string
   personAId?: Prisma.StringFilter<"Relationship"> | string
   personBId?: Prisma.StringFilter<"Relationship"> | string
-  category?: Prisma.IntFilter<"Relationship"> | number
+  legacyCategory?: Prisma.IntNullableFilter<"Relationship"> | number | null
   proposedByPersonId?: Prisma.StringFilter<"Relationship"> | string
   confirmed?: Prisma.BoolFilter<"Relationship"> | boolean
+  confirmedAt?: Prisma.DateTimeNullableFilter<"Relationship"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"Relationship"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Relationship"> | Date | string
 }
@@ -709,12 +779,77 @@ export type RelationshipUpdateManyWithWhereWithoutProposedByInput = {
   data: Prisma.XOR<Prisma.RelationshipUpdateManyMutationInput, Prisma.RelationshipUncheckedUpdateManyWithoutProposedByInput>
 }
 
+export type RelationshipCreateWithoutPerspectivesInput = {
+  id: string
+  legacyCategory?: number | null
+  confirmed?: boolean
+  confirmedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  personA: Prisma.PersonCreateNestedOneWithoutRelationshipsAsAInput
+  personB: Prisma.PersonCreateNestedOneWithoutRelationshipsAsBInput
+  proposedBy: Prisma.PersonCreateNestedOneWithoutProposedRelationshipsInput
+}
+
+export type RelationshipUncheckedCreateWithoutPerspectivesInput = {
+  id: string
+  personAId: string
+  personBId: string
+  legacyCategory?: number | null
+  proposedByPersonId: string
+  confirmed?: boolean
+  confirmedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type RelationshipCreateOrConnectWithoutPerspectivesInput = {
+  where: Prisma.RelationshipWhereUniqueInput
+  create: Prisma.XOR<Prisma.RelationshipCreateWithoutPerspectivesInput, Prisma.RelationshipUncheckedCreateWithoutPerspectivesInput>
+}
+
+export type RelationshipUpsertWithoutPerspectivesInput = {
+  update: Prisma.XOR<Prisma.RelationshipUpdateWithoutPerspectivesInput, Prisma.RelationshipUncheckedUpdateWithoutPerspectivesInput>
+  create: Prisma.XOR<Prisma.RelationshipCreateWithoutPerspectivesInput, Prisma.RelationshipUncheckedCreateWithoutPerspectivesInput>
+  where?: Prisma.RelationshipWhereInput
+}
+
+export type RelationshipUpdateToOneWithWhereWithoutPerspectivesInput = {
+  where?: Prisma.RelationshipWhereInput
+  data: Prisma.XOR<Prisma.RelationshipUpdateWithoutPerspectivesInput, Prisma.RelationshipUncheckedUpdateWithoutPerspectivesInput>
+}
+
+export type RelationshipUpdateWithoutPerspectivesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  personA?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsANestedInput
+  personB?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsBNestedInput
+  proposedBy?: Prisma.PersonUpdateOneRequiredWithoutProposedRelationshipsNestedInput
+}
+
+export type RelationshipUncheckedUpdateWithoutPerspectivesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  personAId?: Prisma.StringFieldUpdateOperationsInput | string
+  personBId?: Prisma.StringFieldUpdateOperationsInput | string
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  proposedByPersonId?: Prisma.StringFieldUpdateOperationsInput | string
+  confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type RelationshipCreateManyPersonAInput = {
   id: string
   personBId: string
-  category: number
+  legacyCategory?: number | null
   proposedByPersonId: string
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -722,9 +857,10 @@ export type RelationshipCreateManyPersonAInput = {
 export type RelationshipCreateManyPersonBInput = {
   id: string
   personAId: string
-  category: number
+  legacyCategory?: number | null
   proposedByPersonId: string
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -733,125 +869,174 @@ export type RelationshipCreateManyProposedByInput = {
   id: string
   personAId: string
   personBId: string
-  category: number
+  legacyCategory?: number | null
   confirmed?: boolean
+  confirmedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type RelationshipUpdateWithoutPersonAInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   personB?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsBNestedInput
   proposedBy?: Prisma.PersonUpdateOneRequiredWithoutProposedRelationshipsNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipUncheckedUpdateWithoutPersonAInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personBId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   proposedByPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipUncheckedUpdateManyWithoutPersonAInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personBId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   proposedByPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type RelationshipUpdateWithoutPersonBInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   personA?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsANestedInput
   proposedBy?: Prisma.PersonUpdateOneRequiredWithoutProposedRelationshipsNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipUncheckedUpdateWithoutPersonBInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personAId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   proposedByPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipUncheckedUpdateManyWithoutPersonBInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personAId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   proposedByPersonId?: Prisma.StringFieldUpdateOperationsInput | string
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type RelationshipUpdateWithoutProposedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   personA?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsANestedInput
   personB?: Prisma.PersonUpdateOneRequiredWithoutRelationshipsAsBNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipUncheckedUpdateWithoutProposedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personAId?: Prisma.StringFieldUpdateOperationsInput | string
   personBId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutRelationshipNestedInput
 }
 
 export type RelationshipUncheckedUpdateManyWithoutProposedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   personAId?: Prisma.StringFieldUpdateOperationsInput | string
   personBId?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.IntFieldUpdateOperationsInput | number
+  legacyCategory?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   confirmed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  confirmedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
+
+/**
+ * Count Type RelationshipCountOutputType
+ */
+
+export type RelationshipCountOutputType = {
+  perspectives: number
+}
+
+export type RelationshipCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  perspectives?: boolean | RelationshipCountOutputTypeCountPerspectivesArgs
+}
+
+/**
+ * RelationshipCountOutputType without action
+ */
+export type RelationshipCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RelationshipCountOutputType
+   */
+  select?: Prisma.RelationshipCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * RelationshipCountOutputType without action
+ */
+export type RelationshipCountOutputTypeCountPerspectivesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RelationshipPerspectiveWhereInput
+}
 
 
 export type RelationshipSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   personAId?: boolean
   personBId?: boolean
-  category?: boolean
+  legacyCategory?: boolean
   proposedByPersonId?: boolean
   confirmed?: boolean
+  confirmedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   personA?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
   personB?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
   proposedBy?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
+  perspectives?: boolean | Prisma.Relationship$perspectivesArgs<ExtArgs>
+  _count?: boolean | Prisma.RelationshipCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["relationship"]>
 
 export type RelationshipSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   personAId?: boolean
   personBId?: boolean
-  category?: boolean
+  legacyCategory?: boolean
   proposedByPersonId?: boolean
   confirmed?: boolean
+  confirmedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   personA?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
@@ -863,9 +1048,10 @@ export type RelationshipSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   id?: boolean
   personAId?: boolean
   personBId?: boolean
-  category?: boolean
+  legacyCategory?: boolean
   proposedByPersonId?: boolean
   confirmed?: boolean
+  confirmedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   personA?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
@@ -877,18 +1063,21 @@ export type RelationshipSelectScalar = {
   id?: boolean
   personAId?: boolean
   personBId?: boolean
-  category?: boolean
+  legacyCategory?: boolean
   proposedByPersonId?: boolean
   confirmed?: boolean
+  confirmedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type RelationshipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "personAId" | "personBId" | "category" | "proposedByPersonId" | "confirmed" | "createdAt" | "updatedAt", ExtArgs["result"]["relationship"]>
+export type RelationshipOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "personAId" | "personBId" | "legacyCategory" | "proposedByPersonId" | "confirmed" | "confirmedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["relationship"]>
 export type RelationshipInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   personA?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
   personB?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
   proposedBy?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
+  perspectives?: boolean | Prisma.Relationship$perspectivesArgs<ExtArgs>
+  _count?: boolean | Prisma.RelationshipCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RelationshipIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   personA?: boolean | Prisma.PersonDefaultArgs<ExtArgs>
@@ -907,14 +1096,26 @@ export type $RelationshipPayload<ExtArgs extends runtime.Types.Extensions.Intern
     personA: Prisma.$PersonPayload<ExtArgs>
     personB: Prisma.$PersonPayload<ExtArgs>
     proposedBy: Prisma.$PersonPayload<ExtArgs>
+    perspectives: Prisma.$RelationshipPerspectivePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     personAId: string
     personBId: string
-    category: number
+    /**
+     * The single shared closeness value from before perspectives existed.
+     * Historical only: never written, never sent to anyone outside the tie.
+     */
+    legacyCategory: number | null
+    /**
+     * The participant who first reported the tie.
+     */
     proposedByPersonId: string
+    /**
+     * True once both participants have acknowledged the tie (each has a perspective).
+     */
     confirmed: boolean
+    confirmedAt: Date | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["relationship"]>
@@ -1314,6 +1515,7 @@ export interface Prisma__RelationshipClient<T, Null = never, ExtArgs extends run
   personA<T extends Prisma.PersonDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PersonDefaultArgs<ExtArgs>>): Prisma.Prisma__PersonClient<runtime.Types.Result.GetResult<Prisma.$PersonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   personB<T extends Prisma.PersonDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PersonDefaultArgs<ExtArgs>>): Prisma.Prisma__PersonClient<runtime.Types.Result.GetResult<Prisma.$PersonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   proposedBy<T extends Prisma.PersonDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PersonDefaultArgs<ExtArgs>>): Prisma.Prisma__PersonClient<runtime.Types.Result.GetResult<Prisma.$PersonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  perspectives<T extends Prisma.Relationship$perspectivesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Relationship$perspectivesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipPerspectivePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1346,9 +1548,10 @@ export interface RelationshipFieldRefs {
   readonly id: Prisma.FieldRef<"Relationship", 'String'>
   readonly personAId: Prisma.FieldRef<"Relationship", 'String'>
   readonly personBId: Prisma.FieldRef<"Relationship", 'String'>
-  readonly category: Prisma.FieldRef<"Relationship", 'Int'>
+  readonly legacyCategory: Prisma.FieldRef<"Relationship", 'Int'>
   readonly proposedByPersonId: Prisma.FieldRef<"Relationship", 'String'>
   readonly confirmed: Prisma.FieldRef<"Relationship", 'Boolean'>
+  readonly confirmedAt: Prisma.FieldRef<"Relationship", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"Relationship", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Relationship", 'DateTime'>
 }
@@ -1749,6 +1952,30 @@ export type RelationshipDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many Relationships to delete.
    */
   limit?: number
+}
+
+/**
+ * Relationship.perspectives
+ */
+export type Relationship$perspectivesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RelationshipPerspective
+   */
+  select?: Prisma.RelationshipPerspectiveSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RelationshipPerspective
+   */
+  omit?: Prisma.RelationshipPerspectiveOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RelationshipPerspectiveInclude<ExtArgs> | null
+  where?: Prisma.RelationshipPerspectiveWhereInput
+  orderBy?: Prisma.RelationshipPerspectiveOrderByWithRelationInput | Prisma.RelationshipPerspectiveOrderByWithRelationInput[]
+  cursor?: Prisma.RelationshipPerspectiveWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RelationshipPerspectiveScalarFieldEnum | Prisma.RelationshipPerspectiveScalarFieldEnum[]
 }
 
 /**

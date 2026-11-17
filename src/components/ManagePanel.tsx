@@ -5,7 +5,7 @@ import { useGraphStore } from "@/lib/GraphStore";
 import { findRelationship } from "@/lib/store-core";
 import { hasExactNameMatch, searchConnectCandidates } from "@/lib/connect";
 import PanelSheet from "./PanelSheet";
-import { CATEGORY_LABELS, CATEGORY_OPTIONS, type Category } from "@/lib/types";
+import { CATEGORY_LABELS, CATEGORY_OPTIONS, myCloseness, type Category } from "@/lib/types";
 
 interface ManagePanelProps {
   onClose: () => void;
@@ -62,7 +62,7 @@ export default function ManagePanel({
 
   const pick = (personId: string) => {
     const rel = meId ? findRelationship(data, meId, personId) : undefined;
-    setCategory(rel?.category ?? null);
+    setCategory(rel ? myCloseness(rel) : null);
     setStep({ kind: "classify", personId });
   };
 
@@ -115,7 +115,7 @@ export default function ManagePanel({
           <h2 id={titleId} className="truncate text-lg font-semibold">
             {current === "classify" ? other?.name : "Add someone new"}
           </h2>
-          <p className="text-xs text-slate-400">How well do you know them?</p>
+          <p className="text-xs text-slate-400">How well do you know them? Only you can see your answer.</p>
         </div>
       </div>
     );
@@ -135,7 +135,7 @@ export default function ManagePanel({
         <button
           onClick={() => saveExisting(category)}
           disabled={
-            !meId || category === null || category === existing?.category
+            !meId || category === null || (existing != null && category === myCloseness(existing))
           }
           className="min-h-11 flex-1 rounded-lg bg-indigo-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
         >
@@ -189,7 +189,7 @@ export default function ManagePanel({
             {trimmed ? "Results" : "Suggested"}
           </p>
           <ul className="-mx-2">
-            {results.map(({ person, category: existingCategory, mutualCount }) => (
+            {results.map(({ person, connected, category: existingCategory, mutualCount }) => (
               <li key={person.id}>
                 <button
                   onClick={() => pick(person.id)}
@@ -203,9 +203,9 @@ export default function ManagePanel({
                       {mutualCount} mutual
                     </span>
                   </span>
-                  {existingCategory != null && (
+                  {connected && (
                     <span className="shrink-0 rounded-full bg-indigo-500/20 px-2 py-0.5 text-xs text-indigo-200">
-                      {CATEGORY_LABELS[existingCategory]}
+                      {existingCategory != null ? CATEGORY_LABELS[existingCategory] : "Connected"}
                     </span>
                   )}
                 </button>

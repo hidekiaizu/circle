@@ -36,6 +36,7 @@ export type PersonMinAggregateOutputType = {
   year: string | null
   residence: string | null
   hometown: string | null
+  createdByPersonId: string | null
 }
 
 export type PersonMaxAggregateOutputType = {
@@ -50,6 +51,7 @@ export type PersonMaxAggregateOutputType = {
   year: string | null
   residence: string | null
   hometown: string | null
+  createdByPersonId: string | null
 }
 
 export type PersonCountAggregateOutputType = {
@@ -65,6 +67,7 @@ export type PersonCountAggregateOutputType = {
   residence: number
   hometown: number
   clubs: number
+  createdByPersonId: number
   _all: number
 }
 
@@ -81,6 +84,7 @@ export type PersonMinAggregateInputType = {
   year?: true
   residence?: true
   hometown?: true
+  createdByPersonId?: true
 }
 
 export type PersonMaxAggregateInputType = {
@@ -95,6 +99,7 @@ export type PersonMaxAggregateInputType = {
   year?: true
   residence?: true
   hometown?: true
+  createdByPersonId?: true
 }
 
 export type PersonCountAggregateInputType = {
@@ -110,6 +115,7 @@ export type PersonCountAggregateInputType = {
   residence?: true
   hometown?: true
   clubs?: true
+  createdByPersonId?: true
   _all?: true
 }
 
@@ -198,6 +204,7 @@ export type PersonGroupByOutputType = {
   residence: string | null
   hometown: string | null
   clubs: string[]
+  createdByPersonId: string | null
   _count: PersonCountAggregateOutputType | null
   _min: PersonMinAggregateOutputType | null
   _max: PersonMaxAggregateOutputType | null
@@ -234,9 +241,16 @@ export type PersonWhereInput = {
   residence?: Prisma.StringNullableFilter<"Person"> | string | null
   hometown?: Prisma.StringNullableFilter<"Person"> | string | null
   clubs?: Prisma.StringNullableListFilter<"Person">
+  createdByPersonId?: Prisma.StringNullableFilter<"Person"> | string | null
   relationshipsAsA?: Prisma.RelationshipListRelationFilter
   relationshipsAsB?: Prisma.RelationshipListRelationFilter
   proposedRelationships?: Prisma.RelationshipListRelationFilter
+  perspectives?: Prisma.RelationshipPerspectiveListRelationFilter
+  observations?: Prisma.RelationshipObservationListRelationFilter
+  observedAsA?: Prisma.RelationshipObservationListRelationFilter
+  observedAsB?: Prisma.RelationshipObservationListRelationFilter
+  createdBy?: Prisma.XOR<Prisma.PersonNullableScalarRelationFilter, Prisma.PersonWhereInput> | null
+  createdPeople?: Prisma.PersonListRelationFilter
   account?: Prisma.XOR<Prisma.AccountNullableScalarRelationFilter, Prisma.AccountWhereInput> | null
   sessions?: Prisma.SessionListRelationFilter
 }
@@ -254,9 +268,16 @@ export type PersonOrderByWithRelationInput = {
   residence?: Prisma.SortOrderInput | Prisma.SortOrder
   hometown?: Prisma.SortOrderInput | Prisma.SortOrder
   clubs?: Prisma.SortOrder
+  createdByPersonId?: Prisma.SortOrderInput | Prisma.SortOrder
   relationshipsAsA?: Prisma.RelationshipOrderByRelationAggregateInput
   relationshipsAsB?: Prisma.RelationshipOrderByRelationAggregateInput
   proposedRelationships?: Prisma.RelationshipOrderByRelationAggregateInput
+  perspectives?: Prisma.RelationshipPerspectiveOrderByRelationAggregateInput
+  observations?: Prisma.RelationshipObservationOrderByRelationAggregateInput
+  observedAsA?: Prisma.RelationshipObservationOrderByRelationAggregateInput
+  observedAsB?: Prisma.RelationshipObservationOrderByRelationAggregateInput
+  createdBy?: Prisma.PersonOrderByWithRelationInput
+  createdPeople?: Prisma.PersonOrderByRelationAggregateInput
   account?: Prisma.AccountOrderByWithRelationInput
   sessions?: Prisma.SessionOrderByRelationAggregateInput
 }
@@ -277,9 +298,16 @@ export type PersonWhereUniqueInput = Prisma.AtLeast<{
   residence?: Prisma.StringNullableFilter<"Person"> | string | null
   hometown?: Prisma.StringNullableFilter<"Person"> | string | null
   clubs?: Prisma.StringNullableListFilter<"Person">
+  createdByPersonId?: Prisma.StringNullableFilter<"Person"> | string | null
   relationshipsAsA?: Prisma.RelationshipListRelationFilter
   relationshipsAsB?: Prisma.RelationshipListRelationFilter
   proposedRelationships?: Prisma.RelationshipListRelationFilter
+  perspectives?: Prisma.RelationshipPerspectiveListRelationFilter
+  observations?: Prisma.RelationshipObservationListRelationFilter
+  observedAsA?: Prisma.RelationshipObservationListRelationFilter
+  observedAsB?: Prisma.RelationshipObservationListRelationFilter
+  createdBy?: Prisma.XOR<Prisma.PersonNullableScalarRelationFilter, Prisma.PersonWhereInput> | null
+  createdPeople?: Prisma.PersonListRelationFilter
   account?: Prisma.XOR<Prisma.AccountNullableScalarRelationFilter, Prisma.AccountWhereInput> | null
   sessions?: Prisma.SessionListRelationFilter
 }, "id" | "claimToken">
@@ -297,6 +325,7 @@ export type PersonOrderByWithAggregationInput = {
   residence?: Prisma.SortOrderInput | Prisma.SortOrder
   hometown?: Prisma.SortOrderInput | Prisma.SortOrder
   clubs?: Prisma.SortOrder
+  createdByPersonId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PersonCountOrderByAggregateInput
   _max?: Prisma.PersonMaxOrderByAggregateInput
   _min?: Prisma.PersonMinOrderByAggregateInput
@@ -318,6 +347,7 @@ export type PersonScalarWhereWithAggregatesInput = {
   residence?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
   hometown?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
   clubs?: Prisma.StringNullableListFilter<"Person">
+  createdByPersonId?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
 }
 
 export type PersonCreateInput = {
@@ -336,6 +366,12 @@ export type PersonCreateInput = {
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
 }
@@ -353,9 +389,15 @@ export type PersonUncheckedCreateInput = {
   residence?: string | null
   hometown?: string | null
   clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
 }
@@ -376,6 +418,12 @@ export type PersonUpdateInput = {
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
 }
@@ -393,9 +441,15 @@ export type PersonUncheckedUpdateInput = {
   residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
 }
@@ -413,6 +467,7 @@ export type PersonCreateManyInput = {
   residence?: string | null
   hometown?: string | null
   clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
 }
 
 export type PersonUpdateManyMutationInput = {
@@ -443,6 +498,7 @@ export type PersonUncheckedUpdateManyInput = {
   residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type StringNullableListFilter<$PrismaModel = never> = {
@@ -451,6 +507,21 @@ export type StringNullableListFilter<$PrismaModel = never> = {
   hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
   hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
   isEmpty?: boolean
+}
+
+export type PersonNullableScalarRelationFilter = {
+  is?: Prisma.PersonWhereInput | null
+  isNot?: Prisma.PersonWhereInput | null
+}
+
+export type PersonListRelationFilter = {
+  every?: Prisma.PersonWhereInput
+  some?: Prisma.PersonWhereInput
+  none?: Prisma.PersonWhereInput
+}
+
+export type PersonOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type PersonCountOrderByAggregateInput = {
@@ -466,6 +537,7 @@ export type PersonCountOrderByAggregateInput = {
   residence?: Prisma.SortOrder
   hometown?: Prisma.SortOrder
   clubs?: Prisma.SortOrder
+  createdByPersonId?: Prisma.SortOrder
 }
 
 export type PersonMaxOrderByAggregateInput = {
@@ -480,6 +552,7 @@ export type PersonMaxOrderByAggregateInput = {
   year?: Prisma.SortOrder
   residence?: Prisma.SortOrder
   hometown?: Prisma.SortOrder
+  createdByPersonId?: Prisma.SortOrder
 }
 
 export type PersonMinOrderByAggregateInput = {
@@ -494,6 +567,7 @@ export type PersonMinOrderByAggregateInput = {
   year?: Prisma.SortOrder
   residence?: Prisma.SortOrder
   hometown?: Prisma.SortOrder
+  createdByPersonId?: Prisma.SortOrder
 }
 
 export type PersonScalarRelationFilter = {
@@ -503,6 +577,26 @@ export type PersonScalarRelationFilter = {
 
 export type PersonCreateclubsInput = {
   set: string[]
+}
+
+export type PersonCreateNestedOneWithoutCreatedPeopleInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutCreatedPeopleInput, Prisma.PersonUncheckedCreateWithoutCreatedPeopleInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutCreatedPeopleInput
+  connect?: Prisma.PersonWhereUniqueInput
+}
+
+export type PersonCreateNestedManyWithoutCreatedByInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutCreatedByInput, Prisma.PersonUncheckedCreateWithoutCreatedByInput> | Prisma.PersonCreateWithoutCreatedByInput[] | Prisma.PersonUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutCreatedByInput | Prisma.PersonCreateOrConnectWithoutCreatedByInput[]
+  createMany?: Prisma.PersonCreateManyCreatedByInputEnvelope
+  connect?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+}
+
+export type PersonUncheckedCreateNestedManyWithoutCreatedByInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutCreatedByInput, Prisma.PersonUncheckedCreateWithoutCreatedByInput> | Prisma.PersonCreateWithoutCreatedByInput[] | Prisma.PersonUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutCreatedByInput | Prisma.PersonCreateOrConnectWithoutCreatedByInput[]
+  createMany?: Prisma.PersonCreateManyCreatedByInputEnvelope
+  connect?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -528,6 +622,44 @@ export type NullableStringFieldUpdateOperationsInput = {
 export type PersonUpdateclubsInput = {
   set?: string[]
   push?: string | string[]
+}
+
+export type PersonUpdateOneWithoutCreatedPeopleNestedInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutCreatedPeopleInput, Prisma.PersonUncheckedCreateWithoutCreatedPeopleInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutCreatedPeopleInput
+  upsert?: Prisma.PersonUpsertWithoutCreatedPeopleInput
+  disconnect?: Prisma.PersonWhereInput | boolean
+  delete?: Prisma.PersonWhereInput | boolean
+  connect?: Prisma.PersonWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PersonUpdateToOneWithWhereWithoutCreatedPeopleInput, Prisma.PersonUpdateWithoutCreatedPeopleInput>, Prisma.PersonUncheckedUpdateWithoutCreatedPeopleInput>
+}
+
+export type PersonUpdateManyWithoutCreatedByNestedInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutCreatedByInput, Prisma.PersonUncheckedCreateWithoutCreatedByInput> | Prisma.PersonCreateWithoutCreatedByInput[] | Prisma.PersonUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutCreatedByInput | Prisma.PersonCreateOrConnectWithoutCreatedByInput[]
+  upsert?: Prisma.PersonUpsertWithWhereUniqueWithoutCreatedByInput | Prisma.PersonUpsertWithWhereUniqueWithoutCreatedByInput[]
+  createMany?: Prisma.PersonCreateManyCreatedByInputEnvelope
+  set?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  disconnect?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  delete?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  connect?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  update?: Prisma.PersonUpdateWithWhereUniqueWithoutCreatedByInput | Prisma.PersonUpdateWithWhereUniqueWithoutCreatedByInput[]
+  updateMany?: Prisma.PersonUpdateManyWithWhereWithoutCreatedByInput | Prisma.PersonUpdateManyWithWhereWithoutCreatedByInput[]
+  deleteMany?: Prisma.PersonScalarWhereInput | Prisma.PersonScalarWhereInput[]
+}
+
+export type PersonUncheckedUpdateManyWithoutCreatedByNestedInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutCreatedByInput, Prisma.PersonUncheckedCreateWithoutCreatedByInput> | Prisma.PersonCreateWithoutCreatedByInput[] | Prisma.PersonUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutCreatedByInput | Prisma.PersonCreateOrConnectWithoutCreatedByInput[]
+  upsert?: Prisma.PersonUpsertWithWhereUniqueWithoutCreatedByInput | Prisma.PersonUpsertWithWhereUniqueWithoutCreatedByInput[]
+  createMany?: Prisma.PersonCreateManyCreatedByInputEnvelope
+  set?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  disconnect?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  delete?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  connect?: Prisma.PersonWhereUniqueInput | Prisma.PersonWhereUniqueInput[]
+  update?: Prisma.PersonUpdateWithWhereUniqueWithoutCreatedByInput | Prisma.PersonUpdateWithWhereUniqueWithoutCreatedByInput[]
+  updateMany?: Prisma.PersonUpdateManyWithWhereWithoutCreatedByInput | Prisma.PersonUpdateManyWithWhereWithoutCreatedByInput[]
+  deleteMany?: Prisma.PersonScalarWhereInput | Prisma.PersonScalarWhereInput[]
 }
 
 export type PersonCreateNestedOneWithoutAccountInput = {
@@ -600,6 +732,273 @@ export type PersonUpdateOneRequiredWithoutProposedRelationshipsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.PersonUpdateToOneWithWhereWithoutProposedRelationshipsInput, Prisma.PersonUpdateWithoutProposedRelationshipsInput>, Prisma.PersonUncheckedUpdateWithoutProposedRelationshipsInput>
 }
 
+export type PersonCreateNestedOneWithoutPerspectivesInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutPerspectivesInput, Prisma.PersonUncheckedCreateWithoutPerspectivesInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutPerspectivesInput
+  connect?: Prisma.PersonWhereUniqueInput
+}
+
+export type PersonUpdateOneRequiredWithoutPerspectivesNestedInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutPerspectivesInput, Prisma.PersonUncheckedCreateWithoutPerspectivesInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutPerspectivesInput
+  upsert?: Prisma.PersonUpsertWithoutPerspectivesInput
+  connect?: Prisma.PersonWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PersonUpdateToOneWithWhereWithoutPerspectivesInput, Prisma.PersonUpdateWithoutPerspectivesInput>, Prisma.PersonUncheckedUpdateWithoutPerspectivesInput>
+}
+
+export type PersonCreateNestedOneWithoutObservationsInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutObservationsInput, Prisma.PersonUncheckedCreateWithoutObservationsInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutObservationsInput
+  connect?: Prisma.PersonWhereUniqueInput
+}
+
+export type PersonCreateNestedOneWithoutObservedAsAInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsAInput, Prisma.PersonUncheckedCreateWithoutObservedAsAInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutObservedAsAInput
+  connect?: Prisma.PersonWhereUniqueInput
+}
+
+export type PersonCreateNestedOneWithoutObservedAsBInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsBInput, Prisma.PersonUncheckedCreateWithoutObservedAsBInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutObservedAsBInput
+  connect?: Prisma.PersonWhereUniqueInput
+}
+
+export type PersonUpdateOneRequiredWithoutObservationsNestedInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutObservationsInput, Prisma.PersonUncheckedCreateWithoutObservationsInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutObservationsInput
+  upsert?: Prisma.PersonUpsertWithoutObservationsInput
+  connect?: Prisma.PersonWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PersonUpdateToOneWithWhereWithoutObservationsInput, Prisma.PersonUpdateWithoutObservationsInput>, Prisma.PersonUncheckedUpdateWithoutObservationsInput>
+}
+
+export type PersonUpdateOneRequiredWithoutObservedAsANestedInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsAInput, Prisma.PersonUncheckedCreateWithoutObservedAsAInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutObservedAsAInput
+  upsert?: Prisma.PersonUpsertWithoutObservedAsAInput
+  connect?: Prisma.PersonWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PersonUpdateToOneWithWhereWithoutObservedAsAInput, Prisma.PersonUpdateWithoutObservedAsAInput>, Prisma.PersonUncheckedUpdateWithoutObservedAsAInput>
+}
+
+export type PersonUpdateOneRequiredWithoutObservedAsBNestedInput = {
+  create?: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsBInput, Prisma.PersonUncheckedCreateWithoutObservedAsBInput>
+  connectOrCreate?: Prisma.PersonCreateOrConnectWithoutObservedAsBInput
+  upsert?: Prisma.PersonUpsertWithoutObservedAsBInput
+  connect?: Prisma.PersonWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PersonUpdateToOneWithWhereWithoutObservedAsBInput, Prisma.PersonUpdateWithoutObservedAsBInput>, Prisma.PersonUncheckedUpdateWithoutObservedAsBInput>
+}
+
+export type PersonCreateWithoutCreatedPeopleInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  account?: Prisma.AccountCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
+}
+
+export type PersonUncheckedCreateWithoutCreatedPeopleInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
+}
+
+export type PersonCreateOrConnectWithoutCreatedPeopleInput = {
+  where: Prisma.PersonWhereUniqueInput
+  create: Prisma.XOR<Prisma.PersonCreateWithoutCreatedPeopleInput, Prisma.PersonUncheckedCreateWithoutCreatedPeopleInput>
+}
+
+export type PersonCreateWithoutCreatedByInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
+}
+
+export type PersonUncheckedCreateWithoutCreatedByInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
+}
+
+export type PersonCreateOrConnectWithoutCreatedByInput = {
+  where: Prisma.PersonWhereUniqueInput
+  create: Prisma.XOR<Prisma.PersonCreateWithoutCreatedByInput, Prisma.PersonUncheckedCreateWithoutCreatedByInput>
+}
+
+export type PersonCreateManyCreatedByInputEnvelope = {
+  data: Prisma.PersonCreateManyCreatedByInput | Prisma.PersonCreateManyCreatedByInput[]
+  skipDuplicates?: boolean
+}
+
+export type PersonUpsertWithoutCreatedPeopleInput = {
+  update: Prisma.XOR<Prisma.PersonUpdateWithoutCreatedPeopleInput, Prisma.PersonUncheckedUpdateWithoutCreatedPeopleInput>
+  create: Prisma.XOR<Prisma.PersonCreateWithoutCreatedPeopleInput, Prisma.PersonUncheckedCreateWithoutCreatedPeopleInput>
+  where?: Prisma.PersonWhereInput
+}
+
+export type PersonUpdateToOneWithWhereWithoutCreatedPeopleInput = {
+  where?: Prisma.PersonWhereInput
+  data: Prisma.XOR<Prisma.PersonUpdateWithoutCreatedPeopleInput, Prisma.PersonUncheckedUpdateWithoutCreatedPeopleInput>
+}
+
+export type PersonUpdateWithoutCreatedPeopleInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUncheckedUpdateWithoutCreatedPeopleInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUpsertWithWhereUniqueWithoutCreatedByInput = {
+  where: Prisma.PersonWhereUniqueInput
+  update: Prisma.XOR<Prisma.PersonUpdateWithoutCreatedByInput, Prisma.PersonUncheckedUpdateWithoutCreatedByInput>
+  create: Prisma.XOR<Prisma.PersonCreateWithoutCreatedByInput, Prisma.PersonUncheckedCreateWithoutCreatedByInput>
+}
+
+export type PersonUpdateWithWhereUniqueWithoutCreatedByInput = {
+  where: Prisma.PersonWhereUniqueInput
+  data: Prisma.XOR<Prisma.PersonUpdateWithoutCreatedByInput, Prisma.PersonUncheckedUpdateWithoutCreatedByInput>
+}
+
+export type PersonUpdateManyWithWhereWithoutCreatedByInput = {
+  where: Prisma.PersonScalarWhereInput
+  data: Prisma.XOR<Prisma.PersonUpdateManyMutationInput, Prisma.PersonUncheckedUpdateManyWithoutCreatedByInput>
+}
+
+export type PersonScalarWhereInput = {
+  AND?: Prisma.PersonScalarWhereInput | Prisma.PersonScalarWhereInput[]
+  OR?: Prisma.PersonScalarWhereInput[]
+  NOT?: Prisma.PersonScalarWhereInput | Prisma.PersonScalarWhereInput[]
+  id?: Prisma.StringFilter<"Person"> | string
+  name?: Prisma.StringFilter<"Person"> | string
+  createdAt?: Prisma.DateTimeFilter<"Person"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Person"> | Date | string
+  claimed?: Prisma.BoolFilter<"Person"> | boolean
+  claimToken?: Prisma.StringFilter<"Person"> | string
+  claimTokenExpiresAt?: Prisma.DateTimeNullableFilter<"Person"> | Date | string | null
+  major?: Prisma.StringNullableFilter<"Person"> | string | null
+  year?: Prisma.StringNullableFilter<"Person"> | string | null
+  residence?: Prisma.StringNullableFilter<"Person"> | string | null
+  hometown?: Prisma.StringNullableFilter<"Person"> | string | null
+  clubs?: Prisma.StringNullableListFilter<"Person">
+  createdByPersonId?: Prisma.StringNullableFilter<"Person"> | string | null
+}
+
 export type PersonCreateWithoutAccountInput = {
   id: string
   name: string
@@ -616,6 +1015,12 @@ export type PersonCreateWithoutAccountInput = {
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
   sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
 }
 
@@ -632,9 +1037,15 @@ export type PersonUncheckedCreateWithoutAccountInput = {
   residence?: string | null
   hometown?: string | null
   clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
 }
 
@@ -670,6 +1081,12 @@ export type PersonUpdateWithoutAccountInput = {
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
 }
 
@@ -686,9 +1103,15 @@ export type PersonUncheckedUpdateWithoutAccountInput = {
   residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
 }
 
@@ -708,6 +1131,12 @@ export type PersonCreateWithoutSessionsInput = {
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountCreateNestedOneWithoutPersonInput
 }
 
@@ -724,9 +1153,15 @@ export type PersonUncheckedCreateWithoutSessionsInput = {
   residence?: string | null
   hometown?: string | null
   clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
 }
 
@@ -762,6 +1197,12 @@ export type PersonUpdateWithoutSessionsInput = {
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
 }
 
@@ -778,9 +1219,15 @@ export type PersonUncheckedUpdateWithoutSessionsInput = {
   residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
 }
 
@@ -799,6 +1246,12 @@ export type PersonCreateWithoutRelationshipsAsAInput = {
   clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
 }
@@ -816,8 +1269,14 @@ export type PersonUncheckedCreateWithoutRelationshipsAsAInput = {
   residence?: string | null
   hometown?: string | null
   clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
 }
@@ -842,6 +1301,12 @@ export type PersonCreateWithoutRelationshipsAsBInput = {
   clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
 }
@@ -859,8 +1324,14 @@ export type PersonUncheckedCreateWithoutRelationshipsAsBInput = {
   residence?: string | null
   hometown?: string | null
   clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
 }
@@ -885,6 +1356,12 @@ export type PersonCreateWithoutProposedRelationshipsInput = {
   clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
 }
@@ -902,8 +1379,14 @@ export type PersonUncheckedCreateWithoutProposedRelationshipsInput = {
   residence?: string | null
   hometown?: string | null
   clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
   account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
   sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
 }
@@ -939,6 +1422,12 @@ export type PersonUpdateWithoutRelationshipsAsAInput = {
   clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
 }
@@ -956,8 +1445,14 @@ export type PersonUncheckedUpdateWithoutRelationshipsAsAInput = {
   residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
 }
@@ -988,6 +1483,12 @@ export type PersonUpdateWithoutRelationshipsAsBInput = {
   clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
 }
@@ -1005,8 +1506,14 @@ export type PersonUncheckedUpdateWithoutRelationshipsAsBInput = {
   residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
 }
@@ -1037,6 +1544,12 @@ export type PersonUpdateWithoutProposedRelationshipsInput = {
   clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
 }
@@ -1054,10 +1567,560 @@ export type PersonUncheckedUpdateWithoutProposedRelationshipsInput = {
   residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
   account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
   sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonCreateWithoutPerspectivesInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
+}
+
+export type PersonUncheckedCreateWithoutPerspectivesInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
+}
+
+export type PersonCreateOrConnectWithoutPerspectivesInput = {
+  where: Prisma.PersonWhereUniqueInput
+  create: Prisma.XOR<Prisma.PersonCreateWithoutPerspectivesInput, Prisma.PersonUncheckedCreateWithoutPerspectivesInput>
+}
+
+export type PersonUpsertWithoutPerspectivesInput = {
+  update: Prisma.XOR<Prisma.PersonUpdateWithoutPerspectivesInput, Prisma.PersonUncheckedUpdateWithoutPerspectivesInput>
+  create: Prisma.XOR<Prisma.PersonCreateWithoutPerspectivesInput, Prisma.PersonUncheckedCreateWithoutPerspectivesInput>
+  where?: Prisma.PersonWhereInput
+}
+
+export type PersonUpdateToOneWithWhereWithoutPerspectivesInput = {
+  where?: Prisma.PersonWhereInput
+  data: Prisma.XOR<Prisma.PersonUpdateWithoutPerspectivesInput, Prisma.PersonUncheckedUpdateWithoutPerspectivesInput>
+}
+
+export type PersonUpdateWithoutPerspectivesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUncheckedUpdateWithoutPerspectivesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonCreateWithoutObservationsInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
+}
+
+export type PersonUncheckedCreateWithoutObservationsInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
+}
+
+export type PersonCreateOrConnectWithoutObservationsInput = {
+  where: Prisma.PersonWhereUniqueInput
+  create: Prisma.XOR<Prisma.PersonCreateWithoutObservationsInput, Prisma.PersonUncheckedCreateWithoutObservationsInput>
+}
+
+export type PersonCreateWithoutObservedAsAInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsB?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectBInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
+}
+
+export type PersonUncheckedCreateWithoutObservedAsAInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectBInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
+}
+
+export type PersonCreateOrConnectWithoutObservedAsAInput = {
+  where: Prisma.PersonWhereUniqueInput
+  create: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsAInput, Prisma.PersonUncheckedCreateWithoutObservedAsAInput>
+}
+
+export type PersonCreateWithoutObservedAsBInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationCreateNestedManyWithoutSubjectAInput
+  createdBy?: Prisma.PersonCreateNestedOneWithoutCreatedPeopleInput
+  createdPeople?: Prisma.PersonCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionCreateNestedManyWithoutPersonInput
+}
+
+export type PersonUncheckedCreateWithoutObservedAsBInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+  createdByPersonId?: string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
+  proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedCreateNestedManyWithoutPersonInput
+  observations?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutObserverInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedCreateNestedManyWithoutSubjectAInput
+  createdPeople?: Prisma.PersonUncheckedCreateNestedManyWithoutCreatedByInput
+  account?: Prisma.AccountUncheckedCreateNestedOneWithoutPersonInput
+  sessions?: Prisma.SessionUncheckedCreateNestedManyWithoutPersonInput
+}
+
+export type PersonCreateOrConnectWithoutObservedAsBInput = {
+  where: Prisma.PersonWhereUniqueInput
+  create: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsBInput, Prisma.PersonUncheckedCreateWithoutObservedAsBInput>
+}
+
+export type PersonUpsertWithoutObservationsInput = {
+  update: Prisma.XOR<Prisma.PersonUpdateWithoutObservationsInput, Prisma.PersonUncheckedUpdateWithoutObservationsInput>
+  create: Prisma.XOR<Prisma.PersonCreateWithoutObservationsInput, Prisma.PersonUncheckedCreateWithoutObservationsInput>
+  where?: Prisma.PersonWhereInput
+}
+
+export type PersonUpdateToOneWithWhereWithoutObservationsInput = {
+  where?: Prisma.PersonWhereInput
+  data: Prisma.XOR<Prisma.PersonUpdateWithoutObservationsInput, Prisma.PersonUncheckedUpdateWithoutObservationsInput>
+}
+
+export type PersonUpdateWithoutObservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUncheckedUpdateWithoutObservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUpsertWithoutObservedAsAInput = {
+  update: Prisma.XOR<Prisma.PersonUpdateWithoutObservedAsAInput, Prisma.PersonUncheckedUpdateWithoutObservedAsAInput>
+  create: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsAInput, Prisma.PersonUncheckedCreateWithoutObservedAsAInput>
+  where?: Prisma.PersonWhereInput
+}
+
+export type PersonUpdateToOneWithWhereWithoutObservedAsAInput = {
+  where?: Prisma.PersonWhereInput
+  data: Prisma.XOR<Prisma.PersonUpdateWithoutObservedAsAInput, Prisma.PersonUncheckedUpdateWithoutObservedAsAInput>
+}
+
+export type PersonUpdateWithoutObservedAsAInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUncheckedUpdateWithoutObservedAsAInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUpsertWithoutObservedAsBInput = {
+  update: Prisma.XOR<Prisma.PersonUpdateWithoutObservedAsBInput, Prisma.PersonUncheckedUpdateWithoutObservedAsBInput>
+  create: Prisma.XOR<Prisma.PersonCreateWithoutObservedAsBInput, Prisma.PersonUncheckedCreateWithoutObservedAsBInput>
+  where?: Prisma.PersonWhereInput
+}
+
+export type PersonUpdateToOneWithWhereWithoutObservedAsBInput = {
+  where?: Prisma.PersonWhereInput
+  data: Prisma.XOR<Prisma.PersonUpdateWithoutObservedAsBInput, Prisma.PersonUncheckedUpdateWithoutObservedAsBInput>
+}
+
+export type PersonUpdateWithoutObservedAsBInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  createdBy?: Prisma.PersonUpdateOneWithoutCreatedPeopleNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUncheckedUpdateWithoutObservedAsBInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonCreateManyCreatedByInput = {
+  id: string
+  name: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  claimed?: boolean
+  claimToken: string
+  claimTokenExpiresAt?: Date | string | null
+  major?: string | null
+  year?: string | null
+  residence?: string | null
+  hometown?: string | null
+  clubs?: Prisma.PersonCreateclubsInput | string[]
+}
+
+export type PersonUpdateWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUncheckedUpdateWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
+  relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
+  relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
+  proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
+  perspectives?: Prisma.RelationshipPerspectiveUncheckedUpdateManyWithoutPersonNestedInput
+  observations?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutObserverNestedInput
+  observedAsA?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectANestedInput
+  observedAsB?: Prisma.RelationshipObservationUncheckedUpdateManyWithoutSubjectBNestedInput
+  createdPeople?: Prisma.PersonUncheckedUpdateManyWithoutCreatedByNestedInput
+  account?: Prisma.AccountUncheckedUpdateOneWithoutPersonNestedInput
+  sessions?: Prisma.SessionUncheckedUpdateManyWithoutPersonNestedInput
+}
+
+export type PersonUncheckedUpdateManyWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  claimToken?: Prisma.StringFieldUpdateOperationsInput | string
+  claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  clubs?: Prisma.PersonUpdateclubsInput | string[]
 }
 
 
@@ -1069,6 +2132,11 @@ export type PersonCountOutputType = {
   relationshipsAsA: number
   relationshipsAsB: number
   proposedRelationships: number
+  perspectives: number
+  observations: number
+  observedAsA: number
+  observedAsB: number
+  createdPeople: number
   sessions: number
 }
 
@@ -1076,6 +2144,11 @@ export type PersonCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   relationshipsAsA?: boolean | PersonCountOutputTypeCountRelationshipsAsAArgs
   relationshipsAsB?: boolean | PersonCountOutputTypeCountRelationshipsAsBArgs
   proposedRelationships?: boolean | PersonCountOutputTypeCountProposedRelationshipsArgs
+  perspectives?: boolean | PersonCountOutputTypeCountPerspectivesArgs
+  observations?: boolean | PersonCountOutputTypeCountObservationsArgs
+  observedAsA?: boolean | PersonCountOutputTypeCountObservedAsAArgs
+  observedAsB?: boolean | PersonCountOutputTypeCountObservedAsBArgs
+  createdPeople?: boolean | PersonCountOutputTypeCountCreatedPeopleArgs
   sessions?: boolean | PersonCountOutputTypeCountSessionsArgs
 }
 
@@ -1113,6 +2186,41 @@ export type PersonCountOutputTypeCountProposedRelationshipsArgs<ExtArgs extends 
 /**
  * PersonCountOutputType without action
  */
+export type PersonCountOutputTypeCountPerspectivesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RelationshipPerspectiveWhereInput
+}
+
+/**
+ * PersonCountOutputType without action
+ */
+export type PersonCountOutputTypeCountObservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RelationshipObservationWhereInput
+}
+
+/**
+ * PersonCountOutputType without action
+ */
+export type PersonCountOutputTypeCountObservedAsAArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RelationshipObservationWhereInput
+}
+
+/**
+ * PersonCountOutputType without action
+ */
+export type PersonCountOutputTypeCountObservedAsBArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RelationshipObservationWhereInput
+}
+
+/**
+ * PersonCountOutputType without action
+ */
+export type PersonCountOutputTypeCountCreatedPeopleArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PersonWhereInput
+}
+
+/**
+ * PersonCountOutputType without action
+ */
 export type PersonCountOutputTypeCountSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.SessionWhereInput
 }
@@ -1131,9 +2239,16 @@ export type PersonSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   residence?: boolean
   hometown?: boolean
   clubs?: boolean
+  createdByPersonId?: boolean
   relationshipsAsA?: boolean | Prisma.Person$relationshipsAsAArgs<ExtArgs>
   relationshipsAsB?: boolean | Prisma.Person$relationshipsAsBArgs<ExtArgs>
   proposedRelationships?: boolean | Prisma.Person$proposedRelationshipsArgs<ExtArgs>
+  perspectives?: boolean | Prisma.Person$perspectivesArgs<ExtArgs>
+  observations?: boolean | Prisma.Person$observationsArgs<ExtArgs>
+  observedAsA?: boolean | Prisma.Person$observedAsAArgs<ExtArgs>
+  observedAsB?: boolean | Prisma.Person$observedAsBArgs<ExtArgs>
+  createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
+  createdPeople?: boolean | Prisma.Person$createdPeopleArgs<ExtArgs>
   account?: boolean | Prisma.Person$accountArgs<ExtArgs>
   sessions?: boolean | Prisma.Person$sessionsArgs<ExtArgs>
   _count?: boolean | Prisma.PersonCountOutputTypeDefaultArgs<ExtArgs>
@@ -1152,6 +2267,8 @@ export type PersonSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   residence?: boolean
   hometown?: boolean
   clubs?: boolean
+  createdByPersonId?: boolean
+  createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["person"]>
 
 export type PersonSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1167,6 +2284,8 @@ export type PersonSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   residence?: boolean
   hometown?: boolean
   clubs?: boolean
+  createdByPersonId?: boolean
+  createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["person"]>
 
 export type PersonSelectScalar = {
@@ -1182,19 +2301,30 @@ export type PersonSelectScalar = {
   residence?: boolean
   hometown?: boolean
   clubs?: boolean
+  createdByPersonId?: boolean
 }
 
-export type PersonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt" | "claimed" | "claimToken" | "claimTokenExpiresAt" | "major" | "year" | "residence" | "hometown" | "clubs", ExtArgs["result"]["person"]>
+export type PersonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt" | "claimed" | "claimToken" | "claimTokenExpiresAt" | "major" | "year" | "residence" | "hometown" | "clubs" | "createdByPersonId", ExtArgs["result"]["person"]>
 export type PersonInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   relationshipsAsA?: boolean | Prisma.Person$relationshipsAsAArgs<ExtArgs>
   relationshipsAsB?: boolean | Prisma.Person$relationshipsAsBArgs<ExtArgs>
   proposedRelationships?: boolean | Prisma.Person$proposedRelationshipsArgs<ExtArgs>
+  perspectives?: boolean | Prisma.Person$perspectivesArgs<ExtArgs>
+  observations?: boolean | Prisma.Person$observationsArgs<ExtArgs>
+  observedAsA?: boolean | Prisma.Person$observedAsAArgs<ExtArgs>
+  observedAsB?: boolean | Prisma.Person$observedAsBArgs<ExtArgs>
+  createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
+  createdPeople?: boolean | Prisma.Person$createdPeopleArgs<ExtArgs>
   account?: boolean | Prisma.Person$accountArgs<ExtArgs>
   sessions?: boolean | Prisma.Person$sessionsArgs<ExtArgs>
   _count?: boolean | Prisma.PersonCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type PersonIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type PersonIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type PersonIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
+}
+export type PersonIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
+}
 
 export type $PersonPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Person"
@@ -1202,6 +2332,12 @@ export type $PersonPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     relationshipsAsA: Prisma.$RelationshipPayload<ExtArgs>[]
     relationshipsAsB: Prisma.$RelationshipPayload<ExtArgs>[]
     proposedRelationships: Prisma.$RelationshipPayload<ExtArgs>[]
+    perspectives: Prisma.$RelationshipPerspectivePayload<ExtArgs>[]
+    observations: Prisma.$RelationshipObservationPayload<ExtArgs>[]
+    observedAsA: Prisma.$RelationshipObservationPayload<ExtArgs>[]
+    observedAsB: Prisma.$RelationshipObservationPayload<ExtArgs>[]
+    createdBy: Prisma.$PersonPayload<ExtArgs> | null
+    createdPeople: Prisma.$PersonPayload<ExtArgs>[]
     account: Prisma.$AccountPayload<ExtArgs> | null
     sessions: Prisma.$SessionPayload<ExtArgs>[]
   }
@@ -1218,6 +2354,7 @@ export type $PersonPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     residence: string | null
     hometown: string | null
     clubs: string[]
+    createdByPersonId: string | null
   }, ExtArgs["result"]["person"]>
   composites: {}
 }
@@ -1615,6 +2752,12 @@ export interface Prisma__PersonClient<T, Null = never, ExtArgs extends runtime.T
   relationshipsAsA<T extends Prisma.Person$relationshipsAsAArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$relationshipsAsAArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   relationshipsAsB<T extends Prisma.Person$relationshipsAsBArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$relationshipsAsBArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   proposedRelationships<T extends Prisma.Person$proposedRelationshipsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$proposedRelationshipsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  perspectives<T extends Prisma.Person$perspectivesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$perspectivesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipPerspectivePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  observations<T extends Prisma.Person$observationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$observationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipObservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  observedAsA<T extends Prisma.Person$observedAsAArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$observedAsAArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipObservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  observedAsB<T extends Prisma.Person$observedAsBArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$observedAsBArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RelationshipObservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  createdBy<T extends Prisma.Person$createdByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$createdByArgs<ExtArgs>>): Prisma.Prisma__PersonClient<runtime.Types.Result.GetResult<Prisma.$PersonPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  createdPeople<T extends Prisma.Person$createdPeopleArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$createdPeopleArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PersonPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   account<T extends Prisma.Person$accountArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$accountArgs<ExtArgs>>): Prisma.Prisma__AccountClient<runtime.Types.Result.GetResult<Prisma.$AccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   sessions<T extends Prisma.Person$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Person$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -1658,6 +2801,7 @@ export interface PersonFieldRefs {
   readonly residence: Prisma.FieldRef<"Person", 'String'>
   readonly hometown: Prisma.FieldRef<"Person", 'String'>
   readonly clubs: Prisma.FieldRef<"Person", 'String[]'>
+  readonly createdByPersonId: Prisma.FieldRef<"Person", 'String'>
 }
     
 
@@ -1912,6 +3056,10 @@ export type PersonCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensio
    */
   data: Prisma.PersonCreateManyInput | Prisma.PersonCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PersonIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1982,6 +3130,10 @@ export type PersonUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensio
    * Limit how many People to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PersonIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -2120,6 +3272,145 @@ export type Person$proposedRelationshipsArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.RelationshipScalarFieldEnum | Prisma.RelationshipScalarFieldEnum[]
+}
+
+/**
+ * Person.perspectives
+ */
+export type Person$perspectivesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RelationshipPerspective
+   */
+  select?: Prisma.RelationshipPerspectiveSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RelationshipPerspective
+   */
+  omit?: Prisma.RelationshipPerspectiveOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RelationshipPerspectiveInclude<ExtArgs> | null
+  where?: Prisma.RelationshipPerspectiveWhereInput
+  orderBy?: Prisma.RelationshipPerspectiveOrderByWithRelationInput | Prisma.RelationshipPerspectiveOrderByWithRelationInput[]
+  cursor?: Prisma.RelationshipPerspectiveWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RelationshipPerspectiveScalarFieldEnum | Prisma.RelationshipPerspectiveScalarFieldEnum[]
+}
+
+/**
+ * Person.observations
+ */
+export type Person$observationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RelationshipObservation
+   */
+  select?: Prisma.RelationshipObservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RelationshipObservation
+   */
+  omit?: Prisma.RelationshipObservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RelationshipObservationInclude<ExtArgs> | null
+  where?: Prisma.RelationshipObservationWhereInput
+  orderBy?: Prisma.RelationshipObservationOrderByWithRelationInput | Prisma.RelationshipObservationOrderByWithRelationInput[]
+  cursor?: Prisma.RelationshipObservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RelationshipObservationScalarFieldEnum | Prisma.RelationshipObservationScalarFieldEnum[]
+}
+
+/**
+ * Person.observedAsA
+ */
+export type Person$observedAsAArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RelationshipObservation
+   */
+  select?: Prisma.RelationshipObservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RelationshipObservation
+   */
+  omit?: Prisma.RelationshipObservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RelationshipObservationInclude<ExtArgs> | null
+  where?: Prisma.RelationshipObservationWhereInput
+  orderBy?: Prisma.RelationshipObservationOrderByWithRelationInput | Prisma.RelationshipObservationOrderByWithRelationInput[]
+  cursor?: Prisma.RelationshipObservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RelationshipObservationScalarFieldEnum | Prisma.RelationshipObservationScalarFieldEnum[]
+}
+
+/**
+ * Person.observedAsB
+ */
+export type Person$observedAsBArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RelationshipObservation
+   */
+  select?: Prisma.RelationshipObservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RelationshipObservation
+   */
+  omit?: Prisma.RelationshipObservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RelationshipObservationInclude<ExtArgs> | null
+  where?: Prisma.RelationshipObservationWhereInput
+  orderBy?: Prisma.RelationshipObservationOrderByWithRelationInput | Prisma.RelationshipObservationOrderByWithRelationInput[]
+  cursor?: Prisma.RelationshipObservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RelationshipObservationScalarFieldEnum | Prisma.RelationshipObservationScalarFieldEnum[]
+}
+
+/**
+ * Person.createdBy
+ */
+export type Person$createdByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Person
+   */
+  select?: Prisma.PersonSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Person
+   */
+  omit?: Prisma.PersonOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PersonInclude<ExtArgs> | null
+  where?: Prisma.PersonWhereInput
+}
+
+/**
+ * Person.createdPeople
+ */
+export type Person$createdPeopleArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Person
+   */
+  select?: Prisma.PersonSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Person
+   */
+  omit?: Prisma.PersonOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PersonInclude<ExtArgs> | null
+  where?: Prisma.PersonWhereInput
+  orderBy?: Prisma.PersonOrderByWithRelationInput | Prisma.PersonOrderByWithRelationInput[]
+  cursor?: Prisma.PersonWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PersonScalarFieldEnum | Prisma.PersonScalarFieldEnum[]
 }
 
 /**
