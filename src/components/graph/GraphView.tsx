@@ -30,6 +30,8 @@ import {
   INK_FAINT,
   INK_RGB,
   NODE_DIM,
+  PAPER,
+  PENDING,
   SURFACE,
 } from "@/lib/theme";
 
@@ -216,7 +218,8 @@ export default function GraphView({
         top,
         bottom,
         width,
-        height,
+        // Keep the framed nodes clear of the floating header and map controls.
+        height: window.matchMedia("(min-width: 64rem)").matches ? Math.max(height - 144, height / 2) : height,
         labels,
         radius: nodeRadius(width),
       });
@@ -246,6 +249,8 @@ export default function GraphView({
     (endpointId(l.source) === selectedId ||
       endpointId(l.target) === selectedId);
 
+  const canvasReady = size.width > 0;
+
   // Configure d3 forces for an organic, readable layout.
   useEffect(() => {
     const fg = fgRef.current;
@@ -269,7 +274,7 @@ export default function GraphView({
     fg.d3Force("profile-cluster", makeProfileClusterForce() as never);
 
     fg.d3ReheatSimulation();
-  }, [graphData]);
+  }, [graphData, canvasReady]);
 
   // Explicit focus/fit requests reframe the visible view. Data edits do not
   // trigger the old whole-map zoom-out. A focused view is framed once more on
@@ -339,10 +344,11 @@ export default function GraphView({
           nodeLabel={(node) => (node as GraphNode).name}
           linkColor={(link) => {
             const l = link as GraphLink;
+            if (!l.confirmed) return PENDING;
             if (isLinkIncident(l))
               return `rgba(${ACCENT_RGB}, ${Math.min(1, linkOpacity(l.strength) + 0.25)})`;
             // Ink on paper reads stronger than light on dark, so ease it back.
-            const base = linkOpacity(l.strength) * (l.confirmed ? 0.62 : 0.5);
+            const base = linkOpacity(l.strength) * 0.75;
             return `rgba(${INK_RGB}, ${selectedId ? base * 0.3 : base})`;
           }}
           linkWidth={(link) => {
@@ -375,17 +381,19 @@ export default function GraphView({
             const y = n.y ?? 0;
             const anchor = n.id === activeFocusId;
             const hairline = 1 / globalScale;
+            // Small neighborhoods still need recognizable dots at overview zoom.
+            const dotRadius = hitNodes.length <= 32 ? Math.max(radius, 8 * hairline) : radius;
 
             // Selection: a soft accent halo behind the dot.
             if (selected || pending) {
               ctx.beginPath();
-              ctx.arc(x, y, radius + 4.5, 0, Math.PI * 2);
+              ctx.arc(x, y, dotRadius + 4.5, 0, Math.PI * 2);
               ctx.fillStyle = `rgba(${ACCENT_RGB}, 0.16)`;
               ctx.fill();
             }
 
             ctx.beginPath();
-            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
             if (n.claimed) {
               ctx.fillStyle = dim ? NODE_DIM : n.color;
               ctx.fill();
@@ -395,7 +403,7 @@ export default function GraphView({
               ctx.fill();
               ctx.save();
               ctx.setLineDash([1.6, 1.6]);
-              ctx.strokeStyle = dim ? NODE_DIM : INK_FAINT;
+              ctx.strokeStyle = dim ? NODE_DIM : PENDING;
               ctx.lineWidth = Math.max(0.7, hairline);
               ctx.stroke();
               ctx.restore();
@@ -406,7 +414,7 @@ export default function GraphView({
             // a neighborhood's anchor.
             if (me || selected || pending || anchor) {
               ctx.beginPath();
-              ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
+              ctx.arc(x, y, dotRadius + 2, 0, Math.PI * 2);
               ctx.strokeStyle = me || selected || pending ? ACCENT : INK;
               ctx.lineWidth = Math.max(selected || pending ? 1.4 : 1, 1.5 * hairline);
               ctx.stroke();
@@ -418,7 +426,7 @@ export default function GraphView({
               .map((part) => part[0])
               .join("")
               .toUpperCase();
-            ctx.font = `600 ${Math.max(3.2, radius * 0.82)}px ${fontRef.current}`;
+            ctx.font = `600 ${Math.max(3.2, dotRadius * 0.82)}px ${fontRef.current}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = n.claimed ? "#ffffff" : dim ? NODE_DIM : INK_FAINT;
@@ -437,11 +445,11 @@ export default function GraphView({
             ctx.font = `${emphasized ? "600" : "400"} ${fontSize}px ${fontRef.current}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
-            const labelY = y + radius + (me || selected || anchor ? 4.5 : 2.5);
+            const labelY = y + dotRadius + (me || selected || anchor ? 4.5 : 2.5);
             // A paper-colored outline keeps names legible where lines cross them.
             ctx.lineJoin = "round";
             ctx.lineWidth = 3 / globalScale;
-            ctx.strokeStyle = "rgba(245, 242, 234, 0.9)";
+            ctx.strokeStyle = PAPER;
             ctx.strokeText(n.name, x, labelY);
             ctx.fillStyle = dim ? INK_FAINT : INK;
             ctx.fillText(n.name, x, labelY);

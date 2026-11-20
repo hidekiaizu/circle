@@ -6,6 +6,7 @@
 export const INK = "#1c1a15";
 export const INK_RGB = "28, 26, 21";
 export const INK_FAINT = "#a59e8e";
+export const PENDING = "#946410";
 export const PAPER = "#f5f2ea";
 export const SURFACE = "#fffdf8";
 export const ACCENT = "#d5482b";

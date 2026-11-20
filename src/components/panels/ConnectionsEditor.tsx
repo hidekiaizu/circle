@@ -117,7 +117,7 @@ export default function ConnectionsEditor({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="name…"
-                    className="field !min-h-9 w-28 !py-1"
+                    className="field lg:min-h-9 w-28 !py-1"
                   />
                 </label>
               }

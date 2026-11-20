@@ -29,7 +29,7 @@ export default function ClaimProfile({ token }: { token: string }) {
   }, [token]);
 
   const signInLink = (
-    <Link href="/" className="mt-6 block border-t border-line pt-4 text-sm text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink">
+    <Link href="/" className="mt-6 block min-h-11 border-t border-line pt-4 text-sm text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink">
       Already a member? Sign in
     </Link>
   );

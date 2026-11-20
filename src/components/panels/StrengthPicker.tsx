@@ -59,7 +59,7 @@ export default function StrengthPicker({
               onFocus={() => setHint(o.value)}
               onBlur={() => setHint(null)}
               onClick={() => onChange(active ? null : o.value)}
-              className={`min-h-11 px-3 py-2 text-[11px] font-medium transition sm:min-h-0 sm:px-2 sm:py-1 ${
+              className={`min-h-11 min-w-11 px-2 py-2 text-[11px] font-medium transition lg:min-h-0 lg:min-w-0 lg:px-2 lg:py-1 ${
                 active
                   ? "bg-ink text-paper"
                   : "bg-sunken text-ink-2 hover:bg-sunken hover:text-ink"

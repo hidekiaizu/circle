@@ -22,7 +22,7 @@ export default function MapKey({ onClose }: { onClose: () => void }) {
           detail="The same red marks whoever you have selected."
         />
         <KeyRow
-          sample={<span className="h-5 w-5 rounded-full border border-dashed border-ink-3 bg-surface" />}
+          sample={<span className="h-5 w-5 rounded-full border border-dashed border-pending bg-surface" />}
           term="A dashed dot has not joined yet"
           detail="Someone added them. Only the people connected to them can see them, until they claim their profile from an invite link."
         />
@@ -32,7 +32,7 @@ export default function MapKey({ onClose }: { onClose: () => void }) {
           detail="Lines between other people all look the same. How close two people are is never shown."
         />
         <KeyRow
-          sample={<span className="h-px w-7 border-t border-dashed border-ink/60" />}
+          sample={<span className="h-px w-7 border-t border-dashed border-pending" />}
           term="A dashed line is waiting for the other person"
           detail="One person has said they know the other. Only those two can see it until it is confirmed."
         />

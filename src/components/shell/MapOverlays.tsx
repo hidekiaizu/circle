@@ -68,7 +68,7 @@ export default function MapOverlays({
           <button
             type="button"
             onClick={onShowAll}
-            className="ml-2 inline-flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink lg:h-8"
+            className="ml-2 inline-flex h-11 shrink-0 items-center gap-1 rounded-full px-3 text-[13px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink lg:h-8"
           >
             Show everyone
           </button>
@@ -83,7 +83,7 @@ export default function MapOverlays({
               type="button"
               onClick={() => onRemoveChip(chip.key)}
               aria-label={`Remove filter: ${chip.label}`}
-              className="floating inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-[13px] whitespace-nowrap text-ink transition-colors hover:bg-sunken lg:min-h-8"
+              className="floating inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-[13px] whitespace-nowrap text-ink transition-colors hover:bg-sunken lg:min-h-8"
             >
               {chip.label}
               <CloseIcon size={14} className="text-ink-3" />
@@ -93,7 +93,7 @@ export default function MapOverlays({
             <button
               type="button"
               onClick={onClearChips}
-              className="inline-flex min-h-10 shrink-0 items-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-2 hover:text-ink lg:min-h-8"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-2 hover:text-ink lg:min-h-8"
             >
               Clear all
             </button>

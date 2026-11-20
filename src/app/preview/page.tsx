@@ -13,7 +13,7 @@ export default function PreviewPage() {
   return (
     <PreviewGraphStoreProvider>
       <Suspense fallback={null}>
-        <AppShell />
+        <AppShell preview />
       </Suspense>
     </PreviewGraphStoreProvider>
   );

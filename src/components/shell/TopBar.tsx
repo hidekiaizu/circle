@@ -66,8 +66,13 @@ export default function TopBar({
 
   const account = me && (
     <Menu
-      label="Your account"
-      trigger={<Avatar name={me.name} me size="sm" />}
+      label={requestCount ? `Your account, ${requestCount} pending ${requestCount === 1 ? "request" : "requests"}` : "Your account"}
+      trigger={
+        <span className="relative">
+          <Avatar name={me.name} me size="sm" />
+          {requestCount > 0 && <span aria-label={`${requestCount} pending requests`} className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-paper bg-pending lg:hidden" />}
+        </span>
+      }
       triggerClassName="inline-flex h-11 w-11 items-center justify-center rounded-full transition-opacity hover:opacity-80"
     >
       {(close) => (
@@ -77,7 +82,9 @@ export default function TopBar({
             <p className="text-xs text-ink-3">Signed in</p>
           </div>
           <div className="my-1 h-px bg-line" />
-          <MenuItem onClick={() => { close(); onOpenMe(); }}>Your profile and connections</MenuItem>
+          <MenuItem onClick={() => { close(); onOpenMe(); }}>
+            {requestCount ? `Your connections · ${requestCount} pending` : "Your profile and connections"}
+          </MenuItem>
           <MenuItem onClick={() => { close(); onToggleConnectMode(); }}>
             {connectMode ? "Stop connecting on the map" : "Connect by tapping the map"}
           </MenuItem>
@@ -111,19 +118,21 @@ export default function TopBar({
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-1.5 lg:pointer-events-auto lg:gap-2">
-          {requests}
-          {me && (
-            <Button
-              variant="primary"
-              onClick={onAdd}
-              aria-haspopup="dialog"
-              aria-expanded={addOpen}
-              className="hidden shadow-lift lg:inline-flex lg:min-h-11 lg:pr-5 lg:pl-4"
-            >
-              <PlusIcon size={18} />
-              Add someone
-            </Button>
-          )}
+          <div className="hidden items-center gap-2 lg:flex">
+            {requests}
+            {me && (
+              <Button
+                variant="primary"
+                onClick={onAdd}
+                aria-haspopup="dialog"
+                aria-expanded={addOpen}
+                className="shadow-lift lg:min-h-11 lg:pr-5 lg:pl-4"
+              >
+                <PlusIcon size={18} />
+                Add someone
+              </Button>
+            )}
+          </div>
           <div className="lg:floating lg:rounded-full">{account}</div>
         </div>
       </div>

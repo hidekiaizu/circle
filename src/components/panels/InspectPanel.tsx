@@ -93,6 +93,7 @@ export default function InspectPanel({
   return (
     <>
     <PanelSheet
+      mobileHeight="h-[68dvh]"
       labelledBy={titleId}
       onClose={onClose}
       title={
@@ -135,8 +136,10 @@ export default function InspectPanel({
       <div>
         {editing ? (
           <ProfileForm draft={draft} setDraft={setDraft} onSave={saveProfile} onCancel={() => setEditing(false)} />
-        ) : (
+        ) : person.claimed ? (
           <ProfileDetails person={person} />
+        ) : (
+          <p className="text-sm text-ink-2">This person hasn’t claimed their profile yet.</p>
         )}
 
         {!person.claimed && person.canInvite && (
@@ -216,7 +219,7 @@ export default function InspectPanel({
                           {relationship.mine ? (
                             // My own private closeness; nobody else's is ever sent to this browser.
                             <select
-                              aria-label={`How well you know ${other.name} (only you can see this)`}
+                              aria-label={`How well you know ${isOwner ? other.name : person.name} (only you can see this)`}
                               title="Only you can see this"
                               value={myCloseness(relationship) ?? ""}
                               onChange={(event) => {

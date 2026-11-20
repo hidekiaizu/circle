@@ -67,7 +67,7 @@ function markWelcomeSeen(): void {
  * store, "what is open" lives in the explorer reducer, and each visible piece
  * is its own component under shell/, panels/, and dialogs/.
  */
-export default function AppShell() {
+export default function AppShell({ preview = false }: { preview?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
@@ -83,13 +83,6 @@ export default function AppShell() {
   const [colorBy, setColorBy] = useState<ColorBy>("major");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [toast, setToast] = useState<string | null>(null);
-
-  // First visit: offer the introduction. Read after mount so the server and
-  // the first client render agree.
-  useEffect(() => {
-    if (readWelcomeSeen()) return;
-    queueMicrotask(() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } }));
-  }, []);
 
   // Auto-dismiss the confirmation toast after a few seconds.
   useEffect(() => {
@@ -161,9 +154,6 @@ export default function AppShell() {
   const showAdd = panel?.kind === "add";
   const showFilters = panel?.kind === "filters";
   const panelOpen = showPerson || showEdge || showConnections || showAdd || showFilters;
-  // A full-height card sits beside the map on desktop; the canvas makes room
-  // for it so a focused person is centered in what remains visible.
-  const reserveForPanel = showPerson || showEdge || showConnections || showAdd;
   const dialogOpen = state.dialog !== null && (state.dialog.kind !== "welcome" || hydrated);
   // Below lg an open sheet or dialog takes over, so the bars step aside.
   const mobileSurfaceOpen = panelOpen || dialogOpen;
@@ -181,10 +171,10 @@ export default function AppShell() {
   }, []);
 
   const signOut = useCallback(async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    if (!preview) await fetch("/api/auth/logout", { method: "POST" });
     router.push("/");
     router.refresh();
-  }, [router]);
+  }, [router, preview]);
 
   const handleNodeSelect = useCallback((id: string | null) => {
     dispatch(id ? { type: "selectPerson", id } : { type: "clearSelection" });
@@ -222,11 +212,16 @@ export default function AppShell() {
   useEffect(() => {
     if (deepLinkHandled.current || !hydrated) return;
     const personId = searchParams.get("person");
-    if (personId && !data.people.some((person) => person.id === personId)) return; // still loading
+    if (personId && !data.people.some((person) => person.id === personId)) return;
     deepLinkHandled.current = true;
     const panelParam = searchParams.get("panel");
     const dialogParam = searchParams.get("dialog");
-    if (!personId && !panelParam && !dialogParam) return;
+    if (!personId && !panelParam && !dialogParam) {
+      if (!readWelcomeSeen()) {
+        queueMicrotask(() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } }));
+      }
+      return;
+    }
     // Deferred so the effect body itself does not set state.
     queueMicrotask(() => {
       markWelcomeSeen();
@@ -266,7 +261,7 @@ export default function AppShell() {
       />
 
       <div className="relative min-h-0 flex-1">
-        <div className={`h-full ${reserveForPanel ? "lg:mr-[25.5rem]" : ""}`}>
+        <div className={`${showPerson ? "h-[32dvh] lg:h-full" : "h-full"} ${panelOpen ? "lg:mr-[25.5rem]" : ""}`}>
           <GraphCanvas
             data={forceData}
             selectedId={showPerson ? selectedPerson.id : null}
@@ -382,7 +377,7 @@ export default function AppShell() {
           <div
             role="status"
             aria-live="polite"
-            className="pointer-events-none fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-[60] max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-in rounded-full bg-ink px-5 py-2.5 text-center text-sm text-paper shadow-float lg:absolute lg:bottom-6"
+            className="pointer-events-none fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] left-1/2 z-[60] w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 animate-fade-in rounded-full bg-ink px-5 py-2.5 text-center text-sm text-paper shadow-float lg:absolute lg:bottom-6"
           >
             {toast}
           </div>
