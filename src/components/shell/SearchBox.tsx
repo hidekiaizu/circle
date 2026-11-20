@@ -1,7 +1,16 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
+import Avatar from "@/components/ui/Avatar";
+import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import type { Person } from "@/lib/types";
+
+/** A line that tells two people with the same name apart. */
+function describe(person: Person): string {
+  if (!person.claimed) return "Not joined yet";
+  const { major, year, residence } = person.attributes ?? {};
+  return [major, year, residence].filter(Boolean).join(" · ");
+}
 
 interface SearchBoxProps {
   people: Person[];
@@ -26,7 +35,7 @@ export default function SearchBox({
   autoFocus = false,
   onDismiss,
   hideLabel = false,
-  className = "w-full sm:w-56",
+  className = "w-full",
 }: SearchBoxProps) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -96,11 +105,12 @@ export default function SearchBox({
       <label
         id={labelId}
         htmlFor={`${listId}-input`}
-        className={hideLabel ? "sr-only" : "mb-1 block text-xs font-medium text-slate-400"}
+        className={hideLabel ? "sr-only" : "eyebrow mb-1 block"}
       >
         Search people
       </label>
-      <div className="relative">
+      <div className="floating relative flex items-center rounded-full">
+      <SearchIcon className="pointer-events-none absolute left-3.5 text-ink-3" size={18} />
       <input
         ref={inputRef}
         id={`${listId}-input`}
@@ -144,8 +154,8 @@ export default function SearchBox({
         onBlur={() => {
           blurTimer.current = setTimeout(() => setOpen(false), 120);
         }}
-        placeholder="Type a name…"
-        className={`min-h-11 w-full rounded-full bg-white/10 py-1.5 pl-4 text-base text-slate-100 outline-none ring-1 ring-transparent placeholder:text-slate-500 focus:ring-indigo-500/60 sm:min-h-0 sm:text-sm ${query ? "pr-11 sm:pr-9" : "pr-4"}`}
+        placeholder="Find someone"
+        className={`min-h-11 w-full rounded-full bg-transparent pl-10 text-base text-ink placeholder:text-ink-3 lg:text-sm ${query ? "pr-11" : "pr-4"}`}
       />
       {query && (
         <button
@@ -153,9 +163,9 @@ export default function SearchBox({
           onMouseDown={(e) => e.preventDefault()}
           onClick={clear}
           aria-label="Clear search"
-          className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-full text-lg leading-none text-slate-400 hover:text-white sm:w-9"
+          className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-full text-ink-3 hover:text-ink"
         >
-          <span aria-hidden="true">×</span>
+          <CloseIcon size={16} />
         </button>
       )}
       </div>
@@ -164,33 +174,45 @@ export default function SearchBox({
           id={listId}
           role="listbox"
           aria-labelledby={labelId}
-          className="absolute z-30 mt-1 w-full overflow-hidden rounded-lg border border-white/10 bg-slate-900 shadow-xl"
+          className="floating absolute z-30 mt-2 w-full animate-fade-in overflow-hidden rounded-2xl p-1.5"
         >
-          {matches.map((p, i) => (
-            <li
-              key={p.id}
-              id={`${listId}-opt-${i}`}
-              role="option"
-              aria-selected={i === activeIndex}
-            >
-              <button
-                tabIndex={-1}
-                onMouseEnter={() => setActiveIndex(i)}
-                onMouseDown={(e) => {
-                  // onMouseDown fires before blur, keeping the list alive.
-                  e.preventDefault();
-                  if (blurTimer.current) clearTimeout(blurTimer.current);
-                  pick(p);
-                }}
-                className={`block min-h-11 w-full px-4 py-2 text-left text-base sm:min-h-0 sm:text-sm ${
-                  i === activeIndex ? "bg-white/10" : "hover:bg-white/10"
-                }`}
+          {matches.map((p, i) => {
+            const detail = describe(p);
+            return (
+              <li
+                key={p.id}
+                id={`${listId}-opt-${i}`}
+                role="option"
+                aria-selected={i === activeIndex}
               >
-                {p.name}
-              </button>
-            </li>
-          ))}
+                <button
+                  tabIndex={-1}
+                  onMouseEnter={() => setActiveIndex(i)}
+                  onMouseDown={(e) => {
+                    // onMouseDown fires before blur, keeping the list alive.
+                    e.preventDefault();
+                    if (blurTimer.current) clearTimeout(blurTimer.current);
+                    pick(p);
+                  }}
+                  className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left ${
+                    i === activeIndex ? "bg-sunken" : "hover:bg-sunken"
+                  }`}
+                >
+                  <Avatar name={p.name} claimed={p.claimed} size="sm" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-ink">{p.name}</span>
+                    {detail && <span className="block truncate text-xs text-ink-3">{detail}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
+      )}
+      {open && query.trim() && matches.length === 0 && (
+        <p className="floating absolute z-30 mt-2 w-full rounded-2xl px-4 py-3 text-sm text-ink-2">
+          Nobody on your map matches &ldquo;{query.trim()}&rdquo;.
+        </p>
       )}
     </div>
   );

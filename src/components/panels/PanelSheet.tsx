@@ -3,31 +3,32 @@
 import { useEffect, useRef } from "react";
 import { useEscapeToClose } from "@/lib/escape-stack";
 import { useKeyboardVisibleArea } from "@/lib/keyboard-viewport";
+import { IconButton } from "@/components/ui/Button";
+import { CloseIcon } from "@/components/ui/icons";
 
 interface PanelSheetProps {
   /** id of the element that names the surface (used for aria-labelledby). */
   labelledBy: string;
-  /** Title row content; the 44px close button is rendered beside it. */
+  /** Title row content; the close button is rendered beside it. */
   title: React.ReactNode;
   onClose: () => void;
   /** Sticky primary actions. Omit for surfaces without a footer. */
   footer?: React.ReactNode;
   children: React.ReactNode;
   /**
-   * Below lg: `sheet` is a bottom sheet with a drag handle and a dimmed
-   * backdrop; `full` is a full-screen surface.
+   * Below lg: `sheet` is a bottom sheet with a drag handle and a light
+   * scrim; `full` is a full-screen surface.
    */
   mobile?: "sheet" | "full";
   /** Mobile sheet height class, for example `h-[85dvh]` or `max-h-[85dvh]`. */
   mobileHeight?: string;
   /**
-   * At lg and above: `left`/`right` are full-height side panels inside the
-   * graph region (the canvas reserves room with lg:ml-80 / lg:mr-80 / lg:mr-96);
-   * `popover` floats at the top right of the graph region.
+   * At lg and above every panel is a card floating at the right edge of the
+   * map, below the top bar. `card` runs the full height (the canvas reserves
+   * room for it; see PANEL_RESERVE in AppShell); `popover` is only as tall as
+   * its content.
    */
-  desktop: "left" | "right" | "popover";
-  /** Desktop width class, for example `lg:w-80` or `lg:w-96`. */
-  desktopWidth?: string;
+  desktop?: "card" | "popover";
   /** Padding classes for the scrollable content region. */
   contentClassName?: string;
   /** Focus the close button on open. Disable when a field uses autoFocus. */
@@ -39,19 +40,16 @@ interface PanelSheetProps {
   onEscape?: () => void;
 }
 
-const DESKTOP_PLACEMENT: Record<PanelSheetProps["desktop"], string> = {
-  left: "lg:inset-auto lg:left-0 lg:top-0 lg:h-full lg:max-h-none lg:border-t-0 lg:border-r lg:border-white/10 lg:rounded-none lg:shadow-none lg:z-20",
-  right:
-    "lg:inset-auto lg:right-0 lg:top-0 lg:h-full lg:max-h-none lg:border-t-0 lg:border-l lg:border-white/10 lg:rounded-none lg:shadow-none lg:z-20",
-  popover:
-    "lg:inset-auto lg:right-4 lg:top-4 lg:h-auto lg:max-h-[calc(100%-2rem)] lg:rounded-2xl lg:border lg:border-white/10 lg:shadow-2xl lg:z-30",
+const DESKTOP_PLACEMENT: Record<NonNullable<PanelSheetProps["desktop"]>, string> = {
+  card: "lg:bottom-3 lg:h-auto lg:max-h-none",
+  popover: "lg:bottom-auto lg:h-auto lg:max-h-[calc(100%-5.25rem)]",
 };
 
 /**
  * Shared shell for panels: a viewport-level bottom sheet or full-screen
- * surface on phones, and today's side panel (or popover) at lg. Provides a
- * persistent title row with a 44px close button, exactly one scrollable
- * content region, an optional sticky footer padded for the home indicator,
+ * surface on phones, and a floating card beside the map at lg. Provides a
+ * persistent title row with a close button, exactly one scrollable content
+ * region, an optional sticky footer padded for the home indicator,
  * Escape-to-close, and initial focus on the close button.
  */
 export default function PanelSheet({
@@ -62,8 +60,7 @@ export default function PanelSheet({
   children,
   mobile = "sheet",
   mobileHeight = "h-[85dvh]",
-  desktop,
-  desktopWidth = "lg:w-80",
+  desktop = "card",
   contentClassName = "px-5 py-4",
   focusCloseOnOpen = true,
   onEscape,
@@ -92,7 +89,7 @@ export default function PanelSheet({
 
   const isSheet = mobile === "sheet";
   const mobilePlacement = isSheet
-    ? `inset-x-0 bottom-0 ${mobileHeight} rounded-t-2xl border-t border-white/10 shadow-2xl`
+    ? `inset-x-0 bottom-0 ${mobileHeight} rounded-t-3xl border-t border-line shadow-float`
     : "inset-0 pt-[env(safe-area-inset-top)] lg:pt-0";
 
   // A downward swipe on the handle/title area dismisses a mobile sheet.
@@ -116,31 +113,26 @@ export default function PanelSheet({
         <div
           aria-hidden
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+          className="fixed inset-0 z-40 animate-fade-in bg-ink/25 lg:hidden"
         />
       )}
       <div
         role="dialog"
         aria-labelledby={labelledBy}
         style={keyboardStyle}
-        className={`fixed z-40 flex w-full flex-col bg-slate-950 lg:absolute lg:bg-slate-950/95 lg:backdrop-blur ${mobilePlacement} ${DESKTOP_PLACEMENT[desktop]} ${desktopWidth}`}
+        className={`fixed z-40 flex w-full animate-sheet-in flex-col bg-surface lg:absolute lg:inset-auto lg:top-[4.5rem] lg:right-3 lg:z-20 lg:w-[24rem] lg:animate-panel-in lg:rounded-2xl lg:border lg:border-line lg:pt-0 lg:shadow-float ${mobilePlacement} ${DESKTOP_PLACEMENT[desktop]}`}
       >
-        <div className="shrink-0 border-b border-white/10" {...dragHandlers}>
+        <div className="shrink-0 border-b border-line" {...dragHandlers}>
           {isSheet && (
             <div className="flex justify-center pt-2 lg:hidden" aria-hidden>
-              <span className="h-1.5 w-10 rounded-full bg-white/25" />
+              <span className="h-1 w-9 rounded-full bg-line-strong" />
             </div>
           )}
           <div className="flex items-start justify-between gap-2 py-3 pr-2 pl-5">
             <div className="min-w-0 flex-1 pt-1">{title}</div>
-            <button
-              ref={closeRef}
-              onClick={onClose}
-              aria-label="Close panel"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg leading-none text-slate-400 transition hover:bg-white/10 hover:text-white"
-            >
-              ✕
-            </button>
+            <IconButton ref={closeRef} onClick={onClose} aria-label="Close panel">
+              <CloseIcon />
+            </IconButton>
           </div>
         </div>
 
@@ -151,7 +143,7 @@ export default function PanelSheet({
         </div>
 
         {footer ? (
-          <div className="shrink-0 border-t border-white/10 px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3">
+          <div className="shrink-0 border-t border-line px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3">
             {footer}
           </div>
         ) : (

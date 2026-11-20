@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import PanelSheet from "./PanelSheet";
+import PanelSheet from "@/components/panels/PanelSheet";
 import {
   activeFilterCount,
   attributeOptions,
@@ -47,7 +47,7 @@ export default function FilterSheet({
       mobileHeight="max-h-[85dvh]"
       contentClassName="px-5 py-4"
       title={
-        <h2 id={titleId} className="text-lg font-semibold">
+        <h2 id={titleId} className="font-display text-[1.6rem] leading-tight text-ink">
           Filters{count > 0 ? ` · ${count}` : ""}
         </h2>
       }
@@ -58,13 +58,13 @@ export default function FilterSheet({
             disabled={
               count === 0 && filters.minCategory === EMPTY_FILTERS.minCategory
             }
-            className="min-h-11 flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-0"
+            className="min-h-11 flex-1 rounded-full bg-sunken px-3 py-2 text-sm font-medium text-ink transition hover:bg-line disabled:cursor-not-allowed disabled:opacity-50 lg:min-h-9"
           >
             Clear filters
           </button>
           <button
             onClick={onClose}
-            className="min-h-11 flex-1 rounded-lg bg-indigo-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 lg:min-h-0"
+            className="min-h-11 flex-1 rounded-full bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-strong lg:min-h-9"
           >
             Done
           </button>
@@ -72,7 +72,7 @@ export default function FilterSheet({
       }
     >
       <section className="space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+        <h3 className="eyebrow">
           People
         </h3>
         <FilterSelect
@@ -96,7 +96,7 @@ export default function FilterSheet({
       </section>
 
       <fieldset className="mt-6">
-        <legend className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+        <legend className="eyebrow">
           Connections
         </legend>
         <div className="mt-2 space-y-1">
@@ -105,10 +105,10 @@ export default function FilterSheet({
             return (
               <label
                 key={option.value}
-                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm transition lg:min-h-9 ${
+                className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm transition lg:min-h-9 ${
                   checked
-                    ? "bg-indigo-500/20 text-white"
-                    : "text-slate-300 hover:bg-white/5"
+                    ? "bg-sunken text-ink"
+                    : "text-ink-2 hover:bg-sunken"
                 }`}
               >
                 <input
@@ -117,7 +117,7 @@ export default function FilterSheet({
                   value={option.value}
                   checked={checked}
                   onChange={() => update({ minCategory: option.value })}
-                  className="h-4 w-4 accent-indigo-500"
+                  className="h-4 w-4 accent-accent"
                 />
                 {option.label}
               </label>
@@ -127,15 +127,15 @@ export default function FilterSheet({
       </fieldset>
 
       <section className="mt-6">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+        <h3 className="eyebrow">
           Display
         </h3>
-        <label className="mt-3 block text-sm text-slate-300">
+        <label className="mt-3 block text-sm text-ink-2">
           Color by
           <select
             value={colorBy}
             onChange={(event) => onColorByChange(event.target.value as ColorBy)}
-            className="mt-1 min-h-11 w-full rounded-lg bg-white/10 px-3 text-base text-slate-200 lg:min-h-9 lg:text-sm"
+            className="mt-1 field"
           >
             <option value="major">Major</option>
             <option value="year">Year</option>
@@ -160,12 +160,12 @@ function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block text-sm text-slate-300">
+    <label className="block text-sm text-ink-2">
       {label}
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-1 min-h-11 w-full rounded-lg bg-white/10 px-3 text-base text-slate-200 lg:min-h-9 lg:text-sm"
+        className="mt-1 field"
       >
         <option value="">All {label.toLowerCase()}s</option>
         {options.map((option) => (

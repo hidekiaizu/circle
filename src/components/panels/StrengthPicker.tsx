@@ -42,7 +42,7 @@ export default function StrengthPicker({
   return (
     <div className="flex flex-col items-end gap-1">
       <div
-        className="inline-flex overflow-hidden rounded-lg ring-1 ring-white/10"
+        className="inline-flex overflow-hidden rounded-full ring-1 ring-line"
         role="group"
         onMouseLeave={() => setHint(null)}
       >
@@ -59,10 +59,10 @@ export default function StrengthPicker({
               onFocus={() => setHint(o.value)}
               onBlur={() => setHint(null)}
               onClick={() => onChange(active ? null : o.value)}
-              className={`min-h-11 px-3 py-2 text-[11px] font-medium transition sm:min-h-0 sm:px-2 sm:py-1 ${
+              className={`min-h-11 min-w-11 px-2 py-2 text-[11px] font-medium transition lg:min-h-0 lg:min-w-0 lg:px-2 lg:py-1 ${
                 active
-                  ? "bg-indigo-500 text-white"
-                  : "bg-white/5 text-slate-400 hover:bg-white/10 hover:text-slate-200"
+                  ? "bg-ink text-paper"
+                  : "bg-sunken text-ink-2 hover:bg-sunken hover:text-ink"
               }`}
             >
               {SHORT[o.value]}
@@ -71,8 +71,8 @@ export default function StrengthPicker({
         })}
       </div>
       {showHint && shown != null && (
-        <p className="max-w-[16rem] text-right text-[11px] leading-snug text-slate-500">
-          <span className="font-medium text-slate-400">
+        <p className="max-w-[16rem] text-right text-[11px] leading-snug text-ink-3">
+          <span className="font-medium text-ink-2">
             {CATEGORY_LABELS[shown]}:
           </span>{" "}
           {CATEGORY_DEFINITIONS[shown]}

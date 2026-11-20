@@ -4,7 +4,9 @@ import { useId, useMemo, useState } from "react";
 import { useGraphStore } from "@/lib/GraphStore";
 import { findRelationship } from "@/lib/store-core";
 import { hasExactNameMatch, searchConnectCandidates } from "@/lib/connect";
-import PanelSheet from "./PanelSheet";
+import PanelSheet from "@/components/panels/PanelSheet";
+import Avatar from "@/components/ui/Avatar";
+import { BackIcon, PlusIcon } from "@/components/ui/icons";
 import { CATEGORY_LABELS, CATEGORY_OPTIONS, myCloseness, type Category } from "@/lib/types";
 
 interface ManagePanelProps {
@@ -99,23 +101,23 @@ export default function ManagePanel({
 
   const title =
     current === "search" ? (
-      <h2 id={titleId} className="text-lg font-semibold">
-        Add a connection
+      <h2 id={titleId} className="font-display text-[1.6rem] leading-tight text-ink">
+        Add someone you know
       </h2>
     ) : (
       <div className="-mt-1 flex items-center gap-1">
         <button
           onClick={back}
           aria-label="Back to search"
-          className="-ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg text-slate-300 transition hover:bg-white/10 hover:text-white"
+          className="-ml-3 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-sunken hover:text-ink lg:h-9 lg:w-9"
         >
-          ←
+          <BackIcon size={18} />
         </button>
         <div className="min-w-0">
-          <h2 id={titleId} className="truncate text-lg font-semibold">
+          <h2 id={titleId} className="truncate font-display text-[1.6rem] leading-tight text-ink">
             {current === "classify" ? other?.name : "Add someone new"}
           </h2>
-          <p className="text-xs text-slate-400">How well do you know them? Only you can see your answer.</p>
+          <p className="text-xs text-ink-2">How well do you know them? Only you can see your answer.</p>
         </div>
       </div>
     );
@@ -127,7 +129,7 @@ export default function ManagePanel({
         {existing && (
           <button
             onClick={() => saveExisting(null)}
-            className="min-h-11 rounded-lg border border-rose-500/40 px-3 py-2 text-sm font-medium text-rose-300 transition hover:bg-rose-500/10"
+            className="min-h-11 rounded-full border border-danger/35 px-3 py-2 text-sm font-medium text-danger transition hover:bg-danger/5"
           >
             Remove connection
           </button>
@@ -137,7 +139,7 @@ export default function ManagePanel({
           disabled={
             !meId || category === null || (existing != null && category === myCloseness(existing))
           }
-          className="min-h-11 flex-1 rounded-lg bg-indigo-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 flex-1 rounded-full bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
         >
           {existing ? "Update connection" : "Connect"}
         </button>
@@ -149,7 +151,7 @@ export default function ManagePanel({
         type="submit"
         form={formId}
         disabled={!meId || !newName.trim() || category === null}
-        className="min-h-11 w-full rounded-lg bg-indigo-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+        className="min-h-11 w-full rounded-full bg-accent px-3 py-2 text-sm font-medium text-white transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
       >
         Add to my connections
       </button>
@@ -162,7 +164,6 @@ export default function ManagePanel({
       onClose={onClose}
       // Escape in the classify and create steps goes back to search first.
       onEscape={current === "search" ? onClose : back}
-      desktop="left"
       mobileHeight="h-[90dvh]"
       contentClassName="px-5 py-4"
       // The search and name fields autofocus instead.
@@ -183,9 +184,9 @@ export default function ManagePanel({
             placeholder="Search Circle profiles…"
             aria-label="Search Circle profiles"
             autoComplete="off"
-            className="w-full rounded-lg bg-white/10 px-3 py-2.5 text-base outline-none ring-1 ring-transparent focus:ring-indigo-500/60 lg:text-sm"
+            className="field"
           />
-          <p className="mt-4 mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+          <p className="mt-4 mb-1 eyebrow">
             {trimmed ? "Results" : "Suggested"}
           </p>
           <ul className="-mx-2">
@@ -193,18 +194,21 @@ export default function ManagePanel({
               <li key={person.id}>
                 <button
                   onClick={() => pick(person.id)}
-                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/10"
+                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-sunken"
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-slate-100">
-                      {person.name}
-                    </span>
-                    <span className="block text-xs text-slate-400">
-                      {mutualCount} mutual
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Avatar name={person.name} claimed={person.claimed} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-ink">
+                        {person.name}
+                      </span>
+                      <span className="block text-xs text-ink-3">
+                        {mutualCount} mutual
+                      </span>
                     </span>
                   </span>
                   {connected && (
-                    <span className="shrink-0 rounded-full bg-indigo-500/20 px-2 py-0.5 text-xs text-indigo-200">
+                    <span className="shrink-0 rounded-full bg-sunken px-2.5 py-0.5 text-xs text-ink-2">
                       {existingCategory != null ? CATEGORY_LABELS[existingCategory] : "Connected"}
                     </span>
                   )}
@@ -212,19 +216,19 @@ export default function ManagePanel({
               </li>
             ))}
             {results.length === 0 && (
-              <li className="px-2 py-2 text-sm text-slate-400">
+              <li className="px-2 py-2 text-sm text-ink-2">
                 {trimmed
                   ? "No Circle profiles match."
                   : "Type a name to find someone."}
               </li>
             )}
             {showAddNew && (
-              <li className="mt-1 border-t border-white/10 pt-1">
+              <li className="mt-1 border-t border-line pt-1">
                 <button
                   onClick={startCreate}
-                  className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm font-medium text-indigo-300 transition hover:bg-white/10 hover:text-indigo-200"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-xl px-2 py-2 text-left text-sm font-medium text-accent-strong transition hover:bg-sunken hover:text-accent-strong"
                 >
-                  <span aria-hidden>＋</span>
+                  <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-accent/50"><PlusIcon size={16} /></span>
                   <span className="min-w-0 truncate">
                     {trimmed
                       ? `Add someone new: “${trimmed}”`
@@ -249,10 +253,10 @@ export default function ManagePanel({
             onChange={(e) => setNewName(e.target.value)}
             placeholder="Name"
             aria-label="Name"
-            className="w-full rounded-lg bg-white/10 px-3 py-2.5 text-base outline-none ring-1 ring-transparent focus:ring-indigo-500/60 lg:text-sm"
+            className="field"
           />
           <CategoryChoices value={category} onChange={setCategory} />
-          <p className="text-xs leading-relaxed text-slate-500">
+          <p className="text-xs leading-relaxed text-ink-3">
             They get an unclaimed profile, which opens after you add them. Tap
             “Create and copy invite link” there to send them a link to claim
             it and confirm your connection.
@@ -282,15 +286,15 @@ function CategoryChoices({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(o.value)}
-            className={`min-h-11 w-full rounded-lg px-3 py-2 text-left transition ${
+            className={`min-h-11 w-full rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
               selected
-                ? "bg-indigo-500 text-white"
-                : "bg-white/5 text-slate-200 hover:bg-white/10"
+                ? "border-ink bg-ink text-paper"
+                : "border-line text-ink hover:border-line-strong hover:bg-sunken"
             }`}
           >
             <span className="block text-sm font-medium">{o.label}</span>
             <span
-              className={`block text-xs ${selected ? "text-indigo-100" : "text-slate-400"}`}
+              className={`block text-xs ${selected ? "text-paper/75" : "text-ink-2"}`}
             >
               {o.definition}
             </span>

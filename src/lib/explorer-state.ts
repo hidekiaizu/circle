@@ -1,0 +1,162 @@
+/**
+ * What is open on the map screen, as one small state machine.
+ *
+ * The screen has a single panel slot (a side card on desktop, a sheet on
+ * phones) and a single dialog slot, so two panels can never fight for space
+ * and "what is showing" is always one value, not a dozen booleans.
+ * Pure, so every transition can be unit tested.
+ */
+
+export type Panel =
+  | { kind: "person"; id: string }
+  | { kind: "edge"; id: string }
+  | { kind: "add" }
+  | { kind: "connections" }
+  | { kind: "filters" };
+
+export type Dialog =
+  | { kind: "key" }
+  | { kind: "welcome" }
+  /** Connect mode: choosing my closeness with the person just tapped. */
+  | { kind: "closeness"; personId: string };
+
+export interface ExplorerState {
+  panel: Panel | null;
+  dialog: Dialog | null;
+  /** The person whose one-hop neighborhood the map is narrowed to. */
+  focusedId: string | null;
+  /** Tapping people on the map connects them to me instead of opening them. */
+  connectMode: boolean;
+  /** Phone-only search row under the top bar. */
+  searchOpen: boolean;
+  /** Bumped to make the canvas re-center on a person, even the same one twice. */
+  focusRequest: { id: string; nonce: number } | null;
+  /** Bumped to make the canvas frame everything visible. */
+  fitRequest: number;
+  zoomRequest: { direction: 1 | -1; nonce: number } | null;
+}
+
+export type ExplorerAction =
+  | { type: "selectPerson"; id: string }
+  | { type: "selectEdge"; id: string }
+  /** A tap on empty map: put away whatever was being inspected. */
+  | { type: "clearSelection" }
+  | { type: "openPanel"; panel: "add" | "filters" }
+  | { type: "togglePanel"; panel: "add" | "filters" }
+  /** My own connections editor, centered on me. */
+  | { type: "openConnections"; meId: string }
+  | { type: "closePanel" }
+  | { type: "openDialog"; dialog: Dialog }
+  | { type: "closeDialog" }
+  /** Leave a person's neighborhood and frame the whole map. */
+  | { type: "showAll" }
+  | { type: "fit" }
+  | { type: "zoom"; direction: 1 | -1 }
+  | { type: "toggleSearch" }
+  | { type: "closeSearch" }
+  | { type: "toggleConnectMode" }
+  /** Phone "Map" tab: close everything and show the whole map. */
+  | { type: "home" };
+
+export function initialExplorerState(showWelcome: boolean): ExplorerState {
+  return {
+    panel: null,
+    dialog: showWelcome ? { kind: "welcome" } : null,
+    focusedId: null,
+    connectMode: false,
+    searchOpen: false,
+    focusRequest: null,
+    fitRequest: 0,
+    zoomRequest: null,
+  };
+}
+
+const inspecting = (panel: Panel | null) => panel?.kind === "person" || panel?.kind === "edge";
+
+function focusOn(state: ExplorerState, id: string): Pick<ExplorerState, "focusedId" | "focusRequest"> {
+  return { focusedId: id, focusRequest: { id, nonce: (state.focusRequest?.nonce ?? 0) + 1 } };
+}
+
+export function explorerReducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
+  switch (action.type) {
+    case "selectPerson":
+      return {
+        ...state,
+        ...focusOn(state, action.id),
+        panel: { kind: "person", id: action.id },
+        searchOpen: false,
+      };
+    case "selectEdge":
+      return { ...state, panel: { kind: "edge", id: action.id } };
+    case "clearSelection":
+      return inspecting(state.panel) ? { ...state, panel: null } : state;
+    case "openPanel":
+      return { ...state, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
+    case "togglePanel":
+      return state.panel?.kind === action.panel
+        ? { ...state, panel: null }
+        : { ...state, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
+    case "openConnections":
+      return { ...state, ...focusOn(state, action.meId), panel: { kind: "connections" } };
+    case "closePanel":
+      return state.panel ? { ...state, panel: null } : state;
+    case "openDialog":
+      return { ...state, dialog: action.dialog };
+    case "closeDialog":
+      return state.dialog ? { ...state, dialog: null } : state;
+    case "showAll":
+      return {
+        ...state,
+        focusedId: null,
+        focusRequest: null,
+        panel: inspecting(state.panel) ? null : state.panel,
+        fitRequest: state.fitRequest + 1,
+      };
+    case "fit":
+      return { ...state, fitRequest: state.fitRequest + 1 };
+    case "zoom":
+      return {
+        ...state,
+        zoomRequest: { direction: action.direction, nonce: (state.zoomRequest?.nonce ?? 0) + 1 },
+      };
+    case "toggleSearch":
+      return {
+        ...state,
+        searchOpen: !state.searchOpen,
+        panel: state.panel?.kind === "filters" ? null : state.panel,
+      };
+    case "closeSearch":
+      return state.searchOpen ? { ...state, searchOpen: false } : state;
+    case "toggleConnectMode":
+      return {
+        ...state,
+        connectMode: !state.connectMode,
+        panel: null,
+        dialog: null,
+        focusedId: null,
+        focusRequest: null,
+        fitRequest: state.fitRequest + 1,
+      };
+    case "home":
+      return {
+        ...state,
+        panel: null,
+        dialog: null,
+        connectMode: false,
+        searchOpen: false,
+        focusedId: null,
+        focusRequest: null,
+        fitRequest: state.fitRequest + 1,
+      };
+  }
+}
+
+/** The person being inspected, if any. */
+export function selectedPersonId(state: ExplorerState): string | null {
+  return state.panel?.kind === "person" ? state.panel.id : null;
+}
+
+/** The connection being inspected, if any. */
+export function selectedEdgeId(state: ExplorerState): string | null {
+  return state.panel?.kind === "edge" ? state.panel.id : null;
+}

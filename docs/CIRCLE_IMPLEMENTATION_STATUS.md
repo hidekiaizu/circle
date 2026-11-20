@@ -1,8 +1,8 @@
 # Circle — Implementation Status and Roadmap
 
-Last updated: 2026-11-17 · Audit, Phase 0 security fixes, and the Phase 1 relationship-model overhaul (branch `docs/phase-1-audit`, base `f3a8294`, uncommitted)
+Last updated: 2026-11-20 · Phase 2A visual redesign on `feat/phase-2a-redesign` (base `3efbf71`).
 
-> **Read §0a and §0b first.** They record what changed after the audit.
+> **Read §0a, §0b and §0c first.** They record what changed after the audit.
 > Sections 1–3 describe the code as audited; items since fixed are marked
 > **FIXED**.
 
@@ -270,6 +270,70 @@ No row was deleted.
 
 Labels below: **[V]** verified by running or reading the code; **[C]** derived
 from code but not observed at runtime; **[U]** unknown.
+
+## 0c. Phase 2A — visual redesign, 2026-11-20
+
+The map is the home screen. Warm paper, ink lines, Geist controls and Instrument
+Serif headings give it the character of a printed atlas. Vermilion draws the eye
+to the viewer, the selection and the primary action. Ochre and a dashed line
+identify a tie awaiting confirmation. The map key uses the same marks as the
+canvas. Hairline borders and a soft shadow distinguish controls from the map.
+
+### Layout and interaction
+
+- Desktop has floating identity, search and action controls. Opening a panel at
+  1440px leaves a 1032px canvas, a 12px gap, and a 384px card starting 72px
+  below the top edge. The camera fits the visible neighborhood in its own canvas.
+- The phone header keeps the wordmark, counts and account menu. An ochre dot
+  flags a pending request and the menu gives its count. The bottom bar provides
+  Map, Search, Add, Filters and You. The bars step aside for sheets and dialogs.
+- A phone profile uses the lower 68% of the screen. The graph fits the selected
+  neighborhood into the upper 32%. Long sheets scroll between their title and
+  footer. The batch connections editor uses the full phone screen.
+- The welcome dialog and preview links now share one post-hydration decision.
+  A first-time visitor can open a specific person, panel or map key directly.
+
+### Architecture and changed files
+
+| Area | Files and responsibilities |
+|---|---|
+| Routes and theme | `src/app/{page,layout}.tsx`, `graph/page.tsx`, `globals.css`, and `src/lib/theme.ts` define entry points, fonts, paper surfaces and canvas colors. |
+| Shell | `src/components/shell/` contains AppShell, TopBar, MobileNav, SearchBox, MapControls and MapOverlays. These replace GraphExplorer. `src/lib/explorer-state.ts` handles selection, focus and the single panel and dialog slots. |
+| Graph and filtering | `src/components/graph/{GraphCanvas,GraphView}.tsx` load and draw the canvas. `src/lib/selectors.ts` supplies filter chips and visible data. |
+| Surfaces | `src/components/panels/` holds PanelSheet, InspectPanel, EdgeInspector, ManagePanel, FilterSheet, ConnectionsEditor and StrengthPicker. `dialogs/` holds MapKey, Welcome, ClosenessDialog and ConfirmDialog. `ui/` supplies Modal, Menu, buttons, Avatar and icons. |
+| Account and preview | `src/components/auth/` and `src/app/claim/[token]/ClaimProfile.tsx` share the account-page layout. `src/app/preview/` supplies synthetic graph data through the context exported by `src/lib/GraphStore.tsx`. |
+| Tests | `src/lib/explorer-state.test.ts` exercises transitions and `selectors.test.ts` covers the filter behavior. |
+
+### Verification and limits
+
+- All 190 tests in 15 files passed, including graph visibility, authorization,
+  perspective privacy and neutral third-party line strength. ESLint, TypeScript
+  and the Next.js 16 production build passed. An HTTP GET to the built app
+  returned 404 for `/preview`.
+- Chrome screenshots used 1440×900 and touch-emulated 390×844 at 2× pixel
+  density, with a separate 360px header check. Reviewed sign-in, claim ready
+  and unavailable, map, search, account menu, the viewer, another member, an
+  inbound request, a placeholder, add steps, filters, connections, profile
+  editing, deletion confirmation, map key, welcome, closeness and the edge
+  inspector. On the phone, the removal toast cleared the bottom bar by 31px.
+- Inspection covered real components on fixture data. Claim screens used
+  browser-intercepted invitation responses. No account was created or deleted.
+  A source scan found white button text only on accent fills. Graph link forces
+  use one neutral distance and strength. Only the viewer’s own perspective
+  contributes a closeness value to rendering.
+- Dense neighborhoods still require zoom or search on a phone. Nearby nodes
+  share limited hit space, and the hit radius shrinks to avoid stealing taps.
+  Native iOS keyboard and safe-area behavior and layouts at several thousand
+  nodes remain unverified.
+
+### Phase 2B handoff
+
+Use the preview links for visual comparisons. The fixtures include `me`, `leo`,
+`hana` (incoming request) and `jo` (placeholder). The existing add entry points
+and profile-based request actions are available for the next interaction-design
+pass. Reuse the reducer, shared sheets and account-specific graph projection
+when implementing a unified add flow or inbox. Relating and discovery remain
+later roadmap work.
 
 ## 1. Verified current state
 
