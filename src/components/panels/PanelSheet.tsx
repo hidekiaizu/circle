@@ -19,6 +19,7 @@ interface PanelSheetProps {
    * Below lg: `sheet` is a bottom sheet with a drag handle and a light
    * scrim; `full` is a full-screen surface.
    */
+  interactiveMap?: boolean;
   mobile?: "sheet" | "full";
   /** Mobile sheet height class, for example `h-[85dvh]` or `max-h-[85dvh]`. */
   mobileHeight?: string;
@@ -58,6 +59,7 @@ export default function PanelSheet({
   onClose,
   footer,
   children,
+  interactiveMap = false,
   mobile = "sheet",
   mobileHeight = "h-[85dvh]",
   desktop = "card",
@@ -109,7 +111,7 @@ export default function PanelSheet({
 
   return (
     <>
-      {isSheet && (
+      {isSheet && !interactiveMap && (
         <div
           aria-hidden
           onClick={onClose}

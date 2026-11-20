@@ -127,3 +127,16 @@ it("returns from a requester's profile to the inbox and prior neighborhood", () 
   expect(state.panel).toEqual({ kind: "requests" });
   expect(state.focusRequest?.id).toBe("leo");
 });
+
+it("restores the original camera through a second inspection and keeps locate separate from a profile", () => {
+  const camera = { x: 215.125, y: -71.25, zoom: 1.875 };
+  const state = run([
+    { type: "locate", id: "me" },
+    { type: "selectPerson", id: "ann", returnOnClose: true, camera },
+    { type: "selectPerson", id: "leo", returnOnClose: true, camera: { x: 0, y: 0, zoom: 1 } },
+    { type: "closePanel" },
+  ]);
+  expect(state.focusedId).toBe("me");
+  expect(state.panel).toBeNull();
+  expect(state.restoreRequest?.camera).toEqual(camera);
+});

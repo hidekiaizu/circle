@@ -28,8 +28,7 @@ function Control({
 
 /**
  * Controls that act on the map itself, anchored to its bottom edge. Desktop
- * gets zoom, framing, find-me, filters, and the key. Phones pinch to zoom and
- * reach filters from the bottom bar, so they get only framing and find-me.
+ * gets a vertical control strip. Phone zoom buttons also work with one finger.
  */
 export default function MapControls({
   hiddenOnMobile,
@@ -57,14 +56,14 @@ export default function MapControls({
     <div
       className={`${hiddenOnMobile ? "hidden lg:flex" : "flex"} pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-3 z-10 items-end gap-2 lg:right-auto lg:left-3`}
     >
-      <div className="floating pointer-events-auto flex flex-col overflow-hidden rounded-2xl">
-        <Control label="Zoom in" onClick={() => onZoom(1)} className="hidden lg:flex">
+      <div className="floating pointer-events-auto grid grid-cols-2 overflow-hidden rounded-2xl lg:flex lg:flex-col">
+        <Control label="Zoom in" onClick={() => onZoom(1)}>
           <PlusIcon size={18} />
         </Control>
-        <Control label="Zoom out" onClick={() => onZoom(-1)} className="hidden border-b border-line lg:flex">
+        <Control label="Zoom out" onClick={() => onZoom(-1)} className="lg:border-b lg:border-line">
           <MinusIcon size={18} />
         </Control>
-        <Control label="Show the whole map" onClick={onFit}>
+        <Control label="Reset view" onClick={onFit}>
           <FitIcon size={18} />
         </Control>
         {canLocate && (

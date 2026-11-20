@@ -7,6 +7,8 @@
  * Pure, so every transition can be unit tested.
  */
 
+import type { FitResult } from "./graph-view";
+
 export type Panel =
   | { kind: "person"; id: string }
   | { kind: "edge"; id: string }
@@ -23,7 +25,8 @@ export type Dialog =
 
 export interface ExplorerState {
   panel: Panel | null;
-  returnView?: { panel: Panel | null; focusedId: string | null };
+  returnView?: { panel: Panel | null; focusedId: string | null; camera?: FitResult };
+  restoreRequest?: { camera: FitResult };
   dialog: Dialog | null;
   /** The person whose one-hop neighborhood the map is narrowed to. */
   focusedId: string | null;
@@ -39,7 +42,8 @@ export interface ExplorerState {
 }
 
 export type ExplorerAction =
-  | { type: "selectPerson"; id: string; returnOnClose?: boolean }
+  | { type: "selectPerson"; id: string; returnOnClose?: boolean; camera?: FitResult }
+  | { type: "locate"; id: string }
   | { type: "selectEdge"; id: string }
   /** A tap on empty map: put away whatever was being inspected. */
   | { type: "clearSelection" }
@@ -81,30 +85,32 @@ function focusOn(state: ExplorerState, id: string): Pick<ExplorerState, "focused
 
 export function explorerReducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
   switch (action.type) {
+    case "locate":
+      return { ...state, ...focusOn(state, action.id), panel: null, returnView: undefined, searchOpen: false };
     case "selectPerson":
       return {
         ...state,
         ...focusOn(state, action.id),
-        returnView: action.returnOnClose ? { focusedId: state.focusedId, panel: state.panel } : undefined,
+        returnView: action.returnOnClose ? state.returnView ?? { focusedId: state.focusedId, panel: state.panel, camera: action.camera } : undefined,
         panel: { kind: "person", id: action.id },
         searchOpen: false,
       };
     case "selectEdge":
-      return { ...state, panel: { kind: "edge", id: action.id } };
+      return { ...state, returnView: undefined, panel: { kind: "edge", id: action.id } };
     case "clearSelection":
       return inspecting(state.panel) ? { ...state, panel: null } : state;
     case "openPanel":
-      return { ...state, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
+      return { ...state, returnView: undefined, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
     case "togglePanel":
       return state.panel?.kind === action.panel
         ? { ...state, panel: null }
-        : { ...state, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
+        : { ...state, returnView: undefined, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
     case "openConnections":
-      return { ...state, ...focusOn(state, action.meId), panel: { kind: "connections" } };
+      return { ...state, returnView: undefined, ...focusOn(state, action.meId), panel: { kind: "connections" } };
     case "closePanel":
       if (state.panel?.kind === "person" && state.returnView) {
-        const { focusedId, panel } = state.returnView;
-        return { ...state, panel, focusedId, returnView: undefined,
+        const { focusedId, panel, camera } = state.returnView;
+        return { ...state, panel, focusedId, returnView: undefined, restoreRequest: camera ? { camera } : undefined,
           focusRequest: focusedId ? focusOn(state, focusedId).focusRequest : null, fitRequest: state.fitRequest + 1 };
       }
       return state.panel ? { ...state, panel: null } : state;
@@ -117,6 +123,7 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         ...state,
         focusedId: null,
         focusRequest: null,
+        returnView: undefined,
         panel: inspecting(state.panel) ? null : state.panel,
         fitRequest: state.fitRequest + 1,
       };
@@ -143,6 +150,7 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         dialog: null,
         focusedId: null,
         focusRequest: null,
+        returnView: undefined,
         fitRequest: state.fitRequest + 1,
       };
     case "home":
@@ -154,6 +162,7 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         searchOpen: false,
         focusedId: null,
         focusRequest: null,
+        returnView: undefined,
         fitRequest: state.fitRequest + 1,
       };
   }

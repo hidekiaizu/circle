@@ -54,8 +54,12 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
       if (version !== readVersion.current) return;
       setError(null);
       setClaimedPersonId(session.personId);
-      dataRef.current = graph;
-      setData(graph);
+      // The endpoint returns a JSON projection. Skip a render of every open
+      // surface when polling delivers the same projection again.
+      if (JSON.stringify(graph) !== JSON.stringify(dataRef.current)) {
+        dataRef.current = graph;
+        setData(graph);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load Circle.");
     } finally {

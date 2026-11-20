@@ -27,6 +27,7 @@ export interface TopBarProps {
   onAdd: () => void;
   onOpenMe: () => void;
   onToggleConnectMode: () => void;
+  onReorganize: () => void;
   onShowKey: () => void;
   onShowWelcome: () => void;
   onSignOut: () => void;
@@ -53,6 +54,7 @@ export default function TopBar({
   onAdd,
   onOpenMe,
   onToggleConnectMode,
+  onReorganize,
   onShowKey,
   onShowWelcome,
   onSignOut,
@@ -88,6 +90,7 @@ export default function TopBar({
           <MenuItem onClick={() => { close(); onToggleConnectMode(); }}>
             {connectMode ? "Stop connecting on the map" : "Connect by tapping the map"}
           </MenuItem>
+          <MenuItem onClick={() => { close(); onReorganize(); }}>Reorganize layout</MenuItem>
           <MenuItem onClick={() => { close(); onShowKey(); }}>How to read the map</MenuItem>
           <MenuItem onClick={() => { close(); onShowWelcome(); }}>Show the introduction</MenuItem>
           <div className="my-1 h-px bg-line" />
