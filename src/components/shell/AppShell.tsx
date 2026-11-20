@@ -20,7 +20,9 @@ import {
   selectedEdgeId,
   selectedPersonId,
 } from "@/lib/explorer-state";
-import { toForceGraphData, type ForceGraphData } from "@/lib/graph";
+import { reconcileLayout } from "@/lib/graph-layout";
+import type { FitResult } from "@/lib/graph-view";
+import { toForceGraphData } from "@/lib/graph";
 import { useGraphStore } from "@/lib/GraphStore";
 import {
   activeFilterChips,
@@ -92,22 +94,21 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
 
   // ----- Graph data for the canvas -----------------------------------------
   const filteredData = useMemo(() => filterGraphData(data, filters), [data, filters]);
-  const visualSource = useMemo(() => ({ data: filteredData, colorBy }), [filteredData, colorBy]);
-  const [visualGraph, setVisualGraph] = useState(() => ({
-    source: visualSource,
-    graph: toForceGraphData(visualSource.data, undefined, colorBy),
+  const projection = useMemo(() => toForceGraphData(data, undefined, colorBy), [data, colorBy]);
+  const [layoutVersion, setLayoutVersion] = useState(0);
+  const [layout, setLayout] = useState(() => ({
+    projection, version: layoutVersion, graph: reconcileLayout(projection),
   }));
-  // React's conditional state adjustment keeps simulation coordinates while
-  // letting the canvas receive the new graph in the same render as an edit.
-  let currentVisualGraph = visualGraph;
-  if (visualGraph.source !== visualSource) {
-    currentVisualGraph = {
-      source: visualSource,
-      graph: toForceGraphData(visualSource.data, visualGraph.graph, colorBy),
-    };
-    setVisualGraph(currentVisualGraph);
+  let forceData = layout.graph;
+  if (layout.projection !== projection || layout.version !== layoutVersion) {
+    forceData = reconcileLayout(projection, layout.version === layoutVersion ? layout.graph : undefined);
+    setLayout({ projection, version: layoutVersion, graph: forceData });
   }
-  const forceData: ForceGraphData = currentVisualGraph.graph;
+  const readCamera = useRef<(() => FitResult | undefined) | null>(null);
+  const visible = useMemo(() => ({
+    people: new Set(filteredData.people.map(p => p.id)),
+    ties: new Set(filteredData.relationships.map(r => r.id)),
+  }), [filteredData]);
 
   // ----- Derived values ----------------------------------------------------
   const personById = useCallback(
@@ -116,7 +117,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   );
   const me = personById(meId);
   const selectedPerson = personById(selectedPersonId(state));
-  const focusedPerson = personById(state.focusedId);
+  const focusedPerson = state.focusedId && visible.people.has(state.focusedId) ? personById(state.focusedId) : null;
   const selectedRelationship = useMemo(() => {
     const id = selectedEdgeId(state);
     return id ? (data.relationships.find((relationship) => relationship.id === id) ?? null) : null;
@@ -131,7 +132,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const requestCount = incomingRequests(data, meId).length;
   const filterChips = activeFilterChips(filters);
   const summary = hydrated
-    ? `${pluralize(forceData.nodes.length, "person", "people")} · ${pluralize(forceData.links.length, "connection", "connections")}`
+    ? `${pluralize(filteredData.people.length, "person", "people")} · ${pluralize(filteredData.relationships.length, "connection", "connections")}`
     : "Loading…";
 
   // Which panel is actually showing. A panel whose subject has disappeared
@@ -150,12 +151,18 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const mobileSurfaceOpen = panelOpen || dialogOpen;
 
   // ----- Actions -----------------------------------------------------------
-  const selectPerson = useCallback((id: string) => dispatch({ type: "selectPerson", id }), []);
-  const openAdd = useCallback(() => dispatch({ type: "openPanel", panel: "add" }), []);
-  const openMe = useCallback(() => {
-    if (meId) dispatch({ type: "selectPerson", id: meId });
-  }, [meId]);
-
+  const inspectResult = (id: string) => {
+    if (!state.returnView) previousFilters.current = filters;
+    if (!visible.people.has(id)) setFilters(EMPTY_FILTERS);
+    dispatch({ type: "selectPerson", id, returnOnClose: true, camera: readCamera.current?.() });
+  };
+  const openAdd = () => dispatch({ type: "openPanel", panel: "add" });
+  const openMe = () => { if (meId) inspectResult(meId); };
+  const locateMe = () => {
+    if (!meId) return;
+    if (!visible.people.has(meId)) setFilters(EMPTY_FILTERS);
+    dispatch({ type: "locate", id: meId });
+  };
   const closeProfile = () => {
     if (state.returnView) setFilters(previousFilters.current);
     dispatch({ type: "closePanel" });
@@ -172,21 +179,17 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     router.refresh();
   }, [router, preview]);
 
-  const handleNodeSelect = useCallback((id: string | null) => {
-    dispatch(id ? { type: "selectPerson", id } : { type: "clearSelection" });
-  }, []);
+  const handleNodeSelect = (id: string | null) => {
+    if (id) inspectResult(id);
+    else if (showPerson) closeProfile();
+    else dispatch({ type: "clearSelection" });
+  };
 
   // Connect mode: tapping someone else asks how well I know them.
   const editConnection = (id: string) => {
     if (meId && id !== meId) dispatch({ type: "openDialog", dialog: { kind: "contribution", personId: id } });
   };
   const createEntry = (name: string) => dispatch({ type: "openDialog", dialog: { kind: "newPerson", name } });
-  const inspectResult = (id: string) => {
-    previousFilters.current = filters;
-    if (!filteredData.people.some(p => p.id === id)) setFilters(EMPTY_FILTERS);
-    dispatch({ type: "selectPerson", id, returnOnClose: true });
-  };
-
   // Deep links: `?person=<id>` opens someone, `?panel=add|filters` and
   // `?dialog=key` open a surface. Handled once, after the graph has loaded.
   const deepLinkHandled = useRef(false);
@@ -197,6 +200,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     deepLinkHandled.current = true;
     const panelParam = searchParams.get("panel");
     const dialogParam = searchParams.get("dialog");
+    if (!personId && meId) queueMicrotask(() => dispatch({ type: "locate", id: meId }));
     if (!personId && !panelParam && !dialogParam) {
       if (!requestCount && !readWelcomeSeen()) {
         queueMicrotask(() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } }));
@@ -238,6 +242,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onAdd={() => dispatch({ type: "togglePanel", panel: "add" })}
         onOpenMe={openMe}
         onToggleConnectMode={() => dispatch({ type: "toggleConnectMode" })}
+        onReorganize={() => { setLayoutVersion(version => version + 1); dispatch({ type: "fit" }); }}
         onShowKey={() => dispatch({ type: "openDialog", dialog: { kind: "key" } })}
         onShowWelcome={() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } })}
         onSignOut={() => void signOut()}
@@ -247,6 +252,10 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         <div className={`${showPerson ? "h-[32dvh] lg:h-full" : "h-full"} ${panelOpen ? "lg:mr-[25.5rem]" : ""}`}>
           <GraphCanvas
             data={forceData}
+            projection={projection}
+            visible={visible}
+            readCamera={readCamera}
+            restoreRequest={state.restoreRequest}
             selectedId={showPerson ? selectedPerson.id : null}
             meId={meId}
             focusedId={focusedPerson?.id ?? null}
@@ -281,7 +290,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           filterCount={filterChips.length}
           onZoom={(direction) => dispatch({ type: "zoom", direction })}
           onFit={() => dispatch({ type: "fit" })}
-          onLocate={openMe}
+          onLocate={locateMe}
           onFilters={() => dispatch({ type: "togglePanel", panel: "filters" })}
           onKey={() => dispatch({ type: "openDialog", dialog: { kind: "key" } })}
         />
@@ -324,7 +333,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             key={selectedPerson.id}
             person={selectedPerson}
             data={data}
-            onSelectPerson={selectPerson}
+            onSelectPerson={inspectResult}
             onEdit={editConnection}
             onEditConnections={(id) => {
               if (id === meId) dispatch({ type: "openConnections", meId: id });
@@ -341,7 +350,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
               relationship={selectedRelationship}
               personA={personA}
               personB={personB}
-              onSelectPerson={selectPerson}
+              onSelectPerson={inspectResult}
               onEdit={editConnection}
               onClose={() => dispatch({ type: "closePanel" })}
             />

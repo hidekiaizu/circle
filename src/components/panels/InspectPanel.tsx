@@ -94,6 +94,7 @@ export default function InspectPanel({
   return (
     <>
     <PanelSheet
+      interactiveMap
       mobileHeight="h-[68dvh]"
       labelledBy={titleId}
       onClose={onClose}

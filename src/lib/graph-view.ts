@@ -5,7 +5,7 @@
  * APIs so they can be unit tested.
  */
 
-import { mutualNeighbors, type Neighbor } from "./graph";
+import { visibleAdjacency, type Neighbor } from "./graph";
 import { myCloseness, type Category, type GraphData } from "./types";
 
 /** Visible node radius (graph units) on wide screens. */
@@ -228,9 +228,11 @@ export function sortNeighbors(
   mode: NeighborSort,
   data: GraphData,
 ): NeighborRow[] {
+  const adjacency = visibleAdjacency(data.relationships);
+  const direct = adjacency.get(personId);
   const rows: NeighborRow[] = neighbors.map((neighbor) => ({
     ...neighbor,
-    mutualCount: mutualNeighbors(personId, neighbor.person.id, data).length,
+    mutualCount: [...(adjacency.get(neighbor.person.id) ?? [])].filter(id => direct?.has(id)).length,
   }));
   return rows.sort((a, b) => {
     if (mode === "name") return byName(a, b);

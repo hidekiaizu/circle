@@ -136,6 +136,21 @@ export function focusNodeIds(anchorId: string, data: ForceGraphData): Set<string
   return ids;
 }
 
+/** Index only the relationships in the caller's authorized projection. */
+export function visibleAdjacency(relationships: readonly Relationship[]) {
+  const index = new Map<string, Set<string>>();
+  function add(from: string, to: string) {
+    const neighbors = index.get(from);
+    if (neighbors) neighbors.add(to);
+    else index.set(from, new Set([to]));
+  }
+  for (const tie of relationships) {
+    add(tie.personAId, tie.personBId);
+    add(tie.personBId, tie.personAId);
+  }
+  return index;
+}
+
 export interface Neighbor {
   person: Person;
   relationship: Relationship;
@@ -214,7 +229,10 @@ export function rankCandidatesFor(
   anchorId: string,
   data: GraphData,
 ): Candidate[] {
-  const anchorNeighbors = neighborIds(anchorId, data);
+  const adjacency = visibleAdjacency(data.relationships);
+  const anchorNeighbors = adjacency.get(anchorId) ?? new Set<string>();
+  const anchor = data.people.find(person => person.id === anchorId);
+  const anchorClubs = new Set((anchor?.attributes?.clubs ?? []).map(club => club.trim().toLowerCase()));
 
   // Map of otherId -> relationship with the anchor.
   const relationshipByOther = new Map<string, Relationship>();
@@ -226,14 +244,13 @@ export function rankCandidatesFor(
   const candidates: Candidate[] = data.people
     .filter((p) => p.id !== anchorId)
     .map((person) => {
-      const theirNeighbors = neighborIds(person.id, data);
+      const theirNeighbors = adjacency.get(person.id);
       let mutualCount = 0;
       for (const id of anchorNeighbors) {
-        if (id !== person.id && theirNeighbors.has(id)) mutualCount++;
+        if (id !== person.id && theirNeighbors?.has(id)) mutualCount++;
       }
       const reasons: string[] = [];
       if (mutualCount > 0) reasons.push(`${mutualCount} mutual${mutualCount === 1 ? "" : "s"}`);
-      const anchor = data.people.find((candidate) => candidate.id === anchorId);
       const sharedFields = [
         ["major", "same major"],
         ["year", "same year"],
@@ -249,9 +266,6 @@ export function rankCandidatesFor(
           sharedScore += 1;
         }
       }
-      const anchorClubs = new Set(
-        (anchor?.attributes?.clubs ?? []).map((club) => club.trim().toLowerCase()),
-      );
       const sharedClubs = (person.attributes?.clubs ?? []).filter((club) =>
         anchorClubs.has(club.trim().toLowerCase()),
       );

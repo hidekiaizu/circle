@@ -1,8 +1,8 @@
 # Circle — Implementation Status and Roadmap
 
-Updated 2026-11-20 for Phase 2B on `feat/phase-2a-redesign`, from Phase 2A checkpoint `39a6ec8`.
+Updated 2026-11-20 for Phase 2C on `feat/phase-2a-redesign`, from Phase 2B checkpoint `8694e5a`.
 
-> **Read §0a through §0d first.** They record what changed after the audit.
+> **Read §0a through §0e first.** They record what changed after the audit.
 > Sections 1–3 describe the code as audited; items since fixed are marked
 > **FIXED**.
 
@@ -415,6 +415,124 @@ pan and zoom restoration is a remaining camera interaction to evaluate.
 Invitation links still rely on whoever holds the bearer token to claim the
 intended identity, as documented in §0b. Third-party observations remain disabled.
 
+## 0e. Phase 2C — graph interaction and stability, 2026-11-20
+
+### What changed and why
+
+- **Polling moved settled nodes.** In the Phase 2B browser baseline, a
+  100-person fixture settled at 150 engine ticks. An identical second graph
+  response brought the count to 300, and the viewer moved 29.66 graph units
+  horizontally. The shell created a new graph object on every response. The
+  library reheated itself when it received that object, and the canvas also
+  explicitly reheated it. The store now skips identical JSON projections.
+  The simulation also recognizes unchanged node IDs and link endpoints,
+  independently of request order, names, confirmation, colors and private ratings.
+- **Entering and leaving a neighborhood.** Entry and Find me frame the member
+  and their visible one-hop ties, including a single node for an isolated
+  viewer. A labeled ring identifies the viewer. Show everyone opens the wider
+  map. Selecting a person opens their profile in the available canvas space.
+  Closing a search exploration restores the saved graph-space center, zoom,
+  filters and previous surface. A manual pan or zoom takes precedence over
+  automatic resize and settle framing.
+- **Reset view and Reorganize layout.** Reset view fits the visible nodes at
+  their current coordinates. Reorganize layout in the account menu starts a
+  fresh simulation of the current topology. A structural edit seeds a new
+  person near an existing endpoint, releases the changed endpoints and holds
+  unrelated people at their previous coordinates. Dragging a person allows
+  their neighbors to settle around them. Node color remains a profile
+  attribute display choice. Layout uses visible ties and neutral link forces.
+- **Touch and readability.** The previous phone profile backdrop covered the
+  entire map. Its exposed canvas now accepts gestures while the sheet is open.
+  The zoom buttons offer a single-finger alternative to pinching. Neighborhood
+  labels give the viewer, selection and hover priority. Ordinary labels share
+  screen space without stacking. Initials disappear when a dot is too small
+  to read. Reduced motion limits visible simulation ticks and camera navigation
+  applies immediately.
+- **Responsibilities.** `graph-layout.ts` compares topology, anchors landmarks
+  and builds the local grid for pointer hit regions. `GraphView` draws the
+  viewer's authorized projection and resolves taps. `useMapCamera` handles
+  framing and restoration. The explorer reducer owns navigation history.
+  Filters operate on drawing visibility, so a search outside a filter keeps
+  the previous layout. The profile's existing neighbor and candidate lookups
+  use a one-pass adjacency index instead of rebuilding neighbor lists for
+  every candidate. All shared lines continue to use neutral layout forces.
+
+### Browser scale measurements
+
+Chrome on this development machine, 1440×900. Each fixture contained local
+groups, bridges and an isolated person. Larger fixtures also had disconnected
+groups. Each cell shows **sparse / dense**. Measurements are single runs with
+a warm development server and mocked graph/session responses through the
+regular store. First tick is measured from the graph response end and includes
+client initialization. Zoom is the 95th-percentile animation-frame interval
+across 30 wheel-input frames on the whole map. Selection is the time from a
+keyboard Enter to the next frame with the isolated person's profile present.
+
+| People | Ties | First tick (ms) | Zoom p95 (ms) | Selection (ms) |
+|---:|---:|---:|---:|---:|
+| 15 | 16 / 22 | 62 / 63 | 18 / 18 | 29 / 25 |
+| 100 | 102 / 597 | 58 / 62 | 18 / 18 | 33 / 27 |
+| 200 | 206 / 1,201 | 71 / 81 | 17 / 19 | 29 / 30 |
+| 500 | 517 / 3,012 | 96 / 105 | 18 / 18 | 31 / 21 |
+| 2,000 | 2,074 / 12,069 | 144 / 146 | 17 / 18 | 25 / 25 |
+
+The entire dense map is useful as an overview. Picking an individual in the
+tightest groups still calls for zoom, a neighborhood view or name search.
+These timings exclude database query latency, cold production startup and
+physical-phone GPU or memory costs.
+
+### Verification and remaining limits
+
+- **Camera and gestures.** Chrome exercised desktop 1440×900 and touch-emulated
+  360×740 and 390×844 on the 200-person, 1,201-tie fixture. Verified viewer
+  framing, show everyone, selecting a crowded dot, pinch, pan, dragging,
+  one-finger zoom controls, reset and reorganization. Panning the visible map
+  above a phone profile kept the sheet open. An early pan at tick 11 survived
+  the end of the initial simulation. Closing search restored world center and
+  zoom to within 0.00001 units, including a search that temporarily cleared
+  an active filter and returned to the previous filter panel.
+- **Updates.** A natural 15-second poll of the same 100-person graph produced
+  zero additional ticks and identical node coordinates and camera. Separate
+  updates to rating, kind, acknowledgment, color and filters produced zero
+  additional ticks. Adding a person and tie, then deleting the tie, updated
+  the graph while preserving the camera and a distant landmark. The isolated
+  viewer had an add action and the reduced-motion run used one visible tick.
+  The quick-tap check initially missed a dot after refocusing on both phone
+  and desktop. Resolving the pointer against current coordinates fixed both.
+- **Social and privacy regressions.** The existing desktop and phone fixture
+  scenarios passed for requests, private details, context search, same-name
+  results and new entries. All 200 unit and route tests in 16 files passed,
+  including authorization, projection privacy, neutral shared line strength
+  and seven new graph/navigation regressions. ESLint, TypeScript, the default
+  Turbopack production build, the webpack production build and the diff check
+  passed. The default build succeeded with a fresh build cache after its CSS
+  helper had encountered a sandbox port-binding error.
+- **Evidence boundary.** This phase exercised the real client with synthetic
+  graph responses and the in-memory preview. It made no server, schema or auth
+  changes and performed no live account writes. The two-account database-backed
+  evidence is in §0d. No synthetic graph was inserted into Supabase.
+- **Device follow-up.** Physical iOS keyboard and safe-area behavior remain
+  unverified. On an iPhone, pan and pinch, open Search, pick someone, then
+  close the sheet. Check that the keyboard retracts, the home indicator clears
+  the buttons, and the same area of the map returns. The 2,000-person run
+  measured desktop Chrome. Dense phone gesture testing reached 200 people.
+
+Fixture screenshots show the [200-person overview](screenshots/phase-2c/desktop-overview.png),
+[viewer neighborhood on a phone](screenshots/phase-2c/mobile-neighborhood.png)
+and [interactive map above a profile](screenshots/phase-2c/mobile-profile.png).
+
+### Next phase
+
+Compute mutual neighbors and shortest paths from the signed-in member's
+server-authorized projection. For shared paths, build adjacency from mutually
+acknowledged ties, intersect the two endpoint neighbor sets for mutuals, and
+use bounded breadth-first search for an unweighted path. Return ordered node
+and edge IDs to a rendering overlay. Emphasizing those IDs should leave the
+simulation and camera intact until the member explicitly frames the result.
+Test disconnection, cycles, multiple equal-length paths and two viewers with
+different visibility before adding discovery UI. Third-party observations,
+private assessments and shared contexts supply no path edges.
+
 ## 1. Verified current state
 
 ### 1.1 Stack [V]
@@ -774,7 +892,7 @@ Navigator features, light theme.
 
 Phase 2B delivered the requests inbox, unified add flow, private kinds and
 closeness editing, and two-account signed-in verification. See §0d for
-coverage and the graph and mobile checks recommended for Phase 2C.
+coverage. Phase 2C graph checks and the discovery handoff are in §0e.
 
 ### Product decisions still needed
 1. **Leaving Circle.** Proposed: *deactivate* hides the person and all their
@@ -797,6 +915,6 @@ coverage and the graph and mobile checks recommended for Phase 2C.
 - Verified claiming and placeholder merging (design in §0b).
 - `GET /api/graph` still loads both tables and filters in memory. Fine at this
   size; move the visibility rule into the query before the graph grows.
-- Reheat-on-poll and the quadratic client helpers from §3.5 are untouched.
+- Phase 2C addressed reheat-on-poll, pointer hit testing and repeated profile neighbor lookups. See §0e for measured scales and remaining limits.
 - Dead code from §1.7 (`identity.ts`, `claimPerson`, unreachable claim UI).
 - Vision doc still unread (401).
