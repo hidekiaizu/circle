@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  explorerReducer,
+  initialExplorerState,
+  selectedEdgeId,
+  selectedPersonId,
+  type ExplorerAction,
+  type ExplorerState,
+} from "./explorer-state";
+
+const run = (actions: ExplorerAction[], from: ExplorerState = initialExplorerState(false)) =>
+  actions.reduce(explorerReducer, from);
+
+describe("explorer state", () => {
+  it("opens the welcome dialog only on a first visit", () => {
+    expect(initialExplorerState(true).dialog).toEqual({ kind: "welcome" });
+    expect(initialExplorerState(false).dialog).toBeNull();
+  });
+
+  it("selecting a person opens their panel and narrows the map to them", () => {
+    const state = run([{ type: "toggleSearch" }, { type: "selectPerson", id: "ann" }]);
+    expect(selectedPersonId(state)).toBe("ann");
+    expect(state.focusedId).toBe("ann");
+    expect(state.focusRequest).toEqual({ id: "ann", nonce: 1 });
+    expect(state.searchOpen).toBe(false);
+  });
+
+  it("re-centers when the same person is selected again", () => {
+    const state = run([{ type: "selectPerson", id: "ann" }, { type: "selectPerson", id: "ann" }]);
+    expect(state.focusRequest).toEqual({ id: "ann", nonce: 2 });
+  });
+
+  it("holds one panel at a time", () => {
+    const state = run([
+      { type: "selectPerson", id: "ann" },
+      { type: "selectEdge", id: "r1" },
+    ]);
+    expect(selectedPersonId(state)).toBeNull();
+    expect(selectedEdgeId(state)).toBe("r1");
+    expect(run([{ type: "openPanel", panel: "add" }], state).panel).toEqual({ kind: "add" });
+  });
+
+  it("keeps the neighborhood when the person panel is closed", () => {
+    const state = run([{ type: "selectPerson", id: "ann" }, { type: "closePanel" }]);
+    expect(state.panel).toBeNull();
+    expect(state.focusedId).toBe("ann");
+  });
+
+  it("a tap on empty map closes an inspector but not the add or filter panel", () => {
+    expect(run([{ type: "selectPerson", id: "ann" }, { type: "clearSelection" }]).panel).toBeNull();
+    const adding = run([{ type: "openPanel", panel: "add" }]);
+    expect(explorerReducer(adding, { type: "clearSelection" })).toBe(adding);
+  });
+
+  it("toggles the add and filter panels from their buttons", () => {
+    const open = run([{ type: "togglePanel", panel: "filters" }]);
+    expect(open.panel).toEqual({ kind: "filters" });
+    expect(run([{ type: "togglePanel", panel: "filters" }], open).panel).toBeNull();
+    expect(run([{ type: "togglePanel", panel: "add" }], open).panel).toEqual({ kind: "add" });
+  });
+
+  it("opens my connections centered on me", () => {
+    const state = run([{ type: "openConnections", meId: "me" }]);
+    expect(state.panel).toEqual({ kind: "connections" });
+    expect(state.focusedId).toBe("me");
+  });
+
+  it("show all leaves the neighborhood, closes the inspector, and frames the map", () => {
+    const state = run([{ type: "selectPerson", id: "ann" }, { type: "showAll" }]);
+    expect(state).toMatchObject({ panel: null, focusedId: null, focusRequest: null, fitRequest: 1 });
+  });
+
+  it("requests fits and zooms with fresh nonces", () => {
+    const state = run([{ type: "fit" }, { type: "zoom", direction: 1 }, { type: "zoom", direction: -1 }]);
+    expect(state.fitRequest).toBe(1);
+    expect(state.zoomRequest).toEqual({ direction: -1, nonce: 2 });
+  });
+
+  it("connect mode clears everything else and turns off when a panel opens", () => {
+    const on = run([{ type: "selectPerson", id: "ann" }, { type: "toggleConnectMode" }]);
+    expect(on).toMatchObject({ connectMode: true, panel: null, focusedId: null });
+    expect(run([{ type: "openPanel", panel: "add" }], on).connectMode).toBe(false);
+    expect(run([{ type: "toggleConnectMode" }], on).connectMode).toBe(false);
+  });
+
+  it("opens and closes dialogs independently of the panel", () => {
+    const state = run([
+      { type: "selectPerson", id: "ann" },
+      { type: "openDialog", dialog: { kind: "key" } },
+    ]);
+    expect(state.dialog).toEqual({ kind: "key" });
+    expect(selectedPersonId(state)).toBe("ann");
+    expect(run([{ type: "closeDialog" }], state).dialog).toBeNull();
+  });
+
+  it("opening phone search puts the filter sheet away", () => {
+    const state = run([{ type: "openPanel", panel: "filters" }, { type: "toggleSearch" }]);
+    expect(state).toMatchObject({ searchOpen: true, panel: null });
+  });
+
+  it("home returns to the bare map", () => {
+    const state = run([
+      { type: "selectPerson", id: "ann" },
+      { type: "openDialog", dialog: { kind: "key" } },
+      { type: "toggleSearch" },
+      { type: "home" },
+    ]);
+    expect(state).toMatchObject({
+      panel: null, dialog: null, connectMode: false, searchOpen: false, focusedId: null,
+    });
+  });
+
+  it("returns the same state for no-op actions", () => {
+    const state = initialExplorerState(false);
+    expect(explorerReducer(state, { type: "closePanel" })).toBe(state);
+    expect(explorerReducer(state, { type: "closeDialog" })).toBe(state);
+    expect(explorerReducer(state, { type: "closeSearch" })).toBe(state);
+  });
+});

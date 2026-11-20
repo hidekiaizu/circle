@@ -1,18 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MoreIcon } from "./icons";
 
 /**
- * A "⋯" button that opens a small dropdown of secondary toolbar actions,
- * keeping the main toolbar uncluttered. Closes on outside click/tap or Escape.
+ * A button that opens a small dropdown of secondary actions. Closes on
+ * outside click/tap or Escape. Pass `trigger` to replace the default "more"
+ * glyph (for example with the account avatar).
  */
-export default function OverflowMenu({
+export default function Menu({
   children,
   label = "More options",
+  trigger,
+  triggerClassName = "inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-sunken hover:text-ink lg:h-9 lg:w-9",
 }: {
   children: (close: () => void) => React.ReactNode;
   /** Accessible name of the trigger button. */
   label?: string;
+  trigger?: React.ReactNode;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -46,22 +52,38 @@ export default function OverflowMenu({
   return (
     <div ref={ref} className="relative">
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        className="inline-flex h-11 min-w-11 items-center justify-center rounded-full border border-white/15 px-3 text-sm font-semibold text-slate-200 transition hover:bg-white/10 lg:h-auto lg:min-w-0 lg:py-1.5"
+        className={triggerClassName}
       >
-        ⋯
+        {trigger ?? <MoreIcon />}
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-full z-30 mt-2 w-56 overflow-hidden rounded-xl border border-white/10 bg-slate-900 p-1 shadow-2xl"
+          className="floating absolute top-full right-0 z-30 mt-2 w-60 animate-fade-in overflow-hidden rounded-2xl p-1.5"
         >
           {children(() => setOpen(false))}
         </div>
       )}
     </div>
+  );
+}
+
+/** One row in a Menu. */
+export function MenuItem({
+  className = "",
+  ...rest
+}: React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-ink transition-colors hover:bg-sunken lg:min-h-9 ${className}`}
+      {...rest}
+    />
   );
 }

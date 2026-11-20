@@ -10,9 +10,12 @@ import {
   type NeighborSort,
 } from "@/lib/graph-view";
 import { useGraphStore } from "@/lib/GraphStore";
-import OverflowMenu from "./OverflowMenu";
-import PanelSheet from "./PanelSheet";
-import { useEscapeToClose } from "@/lib/escape-stack";
+import OverflowMenu, { MenuItem } from "@/components/ui/Menu";
+import PanelSheet from "@/components/panels/PanelSheet";
+import Avatar from "@/components/ui/Avatar";
+import Button, { buttonClass } from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
+import { ChevronDownIcon, LinkIcon } from "@/components/ui/icons";
 import {
   CATEGORY_OPTIONS,
   isCategory,
@@ -92,33 +95,29 @@ export default function InspectPanel({
     <PanelSheet
       labelledBy={titleId}
       onClose={onClose}
-      desktop="right"
       title={
         <div className="flex items-center gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${person.claimed ? "bg-indigo-400 text-slate-950" : "border border-dashed border-slate-400 bg-slate-800 text-slate-300"}`}>
-              {initials(person.name)}
-            </div>
+            <Avatar name={person.name} claimed={person.claimed} me={isOwner} />
             <div className="min-w-0">
-              <p className="text-xs uppercase tracking-widest text-indigo-400">
-                {person.claimed ? "Claimed profile" : "Unclaimed profile"}
+              <p className="eyebrow">
+                {isOwner ? "You" : person.claimed ? "On Circle" : "Not joined yet"}
               </p>
-              <h2 id={titleId} className="truncate text-xl font-semibold">{person.name}</h2>
+              <h2 id={titleId} className="truncate font-display text-[1.6rem] leading-tight text-ink">{person.name}</h2>
             </div>
           </div>
           {isOwner && (
             <OverflowMenu label="Profile options">
               {(close) => (
-                <button
-                  role="menuitem"
+                <MenuItem
+                  className="!text-danger hover:!bg-danger/5"
                   onClick={() => {
                     close();
                     setConfirmingDelete(true);
                   }}
-                  className="min-h-11 w-full rounded-lg px-3 py-2 text-left text-sm text-rose-300 transition hover:bg-rose-500/10"
                 >
                   Delete profile
-                </button>
+                </MenuItem>
               )}
             </OverflowMenu>
           )}
@@ -127,8 +126,8 @@ export default function InspectPanel({
       footer={
         isOwner ? (
           <div className="flex gap-2">
-            {!editing && <button onClick={() => setEditing(true)} className="min-h-11 flex-1 rounded-lg bg-indigo-500 px-3 py-2 text-sm font-semibold hover:bg-indigo-400">Edit profile</button>}
-            <button onClick={() => onEditConnections(person.id)} className="min-h-11 flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold hover:bg-white/20">Edit connections</button>
+            {!editing && <button onClick={() => setEditing(true)} className={buttonClass({ variant: "quiet", className: "flex-1" })}>Edit profile</button>}
+            <button onClick={() => onEditConnections(person.id)} className={buttonClass({ variant: "solid", className: "flex-1" })}>Edit connections</button>
           </div>
         ) : undefined
       }
@@ -152,8 +151,9 @@ export default function InspectPanel({
                 window.setTimeout(() => setCopied(false), 1800);
               } catch { setCopied(false); }
             }}
-            className="mt-4 w-full rounded-lg border border-indigo-400/30 bg-indigo-500/10 px-3 py-2 text-sm font-medium text-indigo-200 hover:bg-indigo-500/20"
+            className={buttonClass({ variant: "quiet", block: true, className: "mt-4" })}
           >
+            <LinkIcon size={16} />
             {copied ? "Invite link copied" : "Create and copy invite link"}
           </button>
         )}
@@ -161,16 +161,16 @@ export default function InspectPanel({
         <section className="mt-6">
           <div className="flex items-end justify-between gap-2">
             <div className="min-w-0">
-              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">Connections</h3>
-              <p className="mt-1 text-sm text-slate-400">{summary.text}</p>
+              <h3 className="eyebrow">Connections</h3>
+              <p className="mt-1 text-sm text-ink-2">{summary.text}</p>
             </div>
             {neighbors.length > 1 && (
-              <label className="flex shrink-0 items-center gap-1 text-xs text-slate-500">
+              <label className="flex shrink-0 items-center gap-1 text-xs text-ink-3">
                 Sort
                 <select
                   value={sortMode}
                   onChange={(event) => setSortMode(event.target.value as NeighborSort)}
-                  className="min-h-11 rounded-lg bg-white/10 px-2 text-base text-slate-200 sm:text-xs lg:min-h-8"
+                  className="min-h-11 rounded-xl bg-sunken px-2 text-base text-ink sm:text-xs lg:min-h-8"
                 >
                   {NEIGHBOR_SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>{option.label}</option>
@@ -180,9 +180,9 @@ export default function InspectPanel({
             )}
           </div>
           {neighbors.length === 0 ? (
-            <p className="py-4 text-sm text-slate-500">No connections yet.</p>
+            <p className="py-4 text-sm text-ink-3">No connections yet.</p>
           ) : (
-            <ul className="mt-2 divide-y divide-white/5 overflow-hidden rounded-lg bg-white/5">
+            <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
               {rows.map(({ person: other, relationship, mutualCount }) => {
                 const canEditConnection =
                   claimedPersonId === relationship.personAId ||
@@ -198,10 +198,10 @@ export default function InspectPanel({
                     <div className="flex items-center gap-2 pr-1">
                       <button
                         onClick={() => onSelectPerson(other.id)}
-                        className="min-h-11 min-w-0 flex-1 py-2 pl-3 text-left hover:text-indigo-300"
+                        className="min-h-11 min-w-0 flex-1 py-2 pl-3 text-left hover:text-accent-strong"
                       >
                         <span className="block truncate text-sm font-medium">{other.name}</span>
-                        <span className="block text-xs text-slate-500">{mutualCount} mutual</span>
+                        <span className="block text-xs text-ink-3">{mutualCount} mutual</span>
                       </button>
                       <div className="flex shrink-0 flex-col items-end gap-1">
                         <span className="flex items-center gap-1.5">
@@ -210,7 +210,7 @@ export default function InspectPanel({
                               role="img"
                               aria-label="Pending confirmation"
                               title="Pending confirmation"
-                              className="h-2 w-2 rounded-full bg-amber-300/80"
+                              className="h-2 w-2 rounded-full bg-pending"
                             />
                           )}
                           {relationship.mine ? (
@@ -223,7 +223,7 @@ export default function InspectPanel({
                                 const value = Number(event.target.value);
                                 setMyCloseness(relationship.id, event.target.value !== "" && isCategory(value) ? value : null);
                               }}
-                              className="min-h-11 max-w-32 rounded-lg bg-white/10 px-2 text-base sm:text-xs lg:min-h-8"
+                              className="min-h-11 max-w-32 rounded-xl bg-sunken px-2 text-base sm:text-xs lg:min-h-8"
                             >
                               <option value="">Not set</option>
                               {CATEGORY_OPTIONS.map((option) => (
@@ -231,7 +231,7 @@ export default function InspectPanel({
                               ))}
                             </select>
                           ) : (
-                            <span className="text-xs text-slate-300">
+                            <span className="text-xs text-ink-2">
                               {relationship.confirmed ? "Connected" : canConfirm ? "Wants to connect" : "Pending"}
                             </span>
                           )}
@@ -242,9 +242,9 @@ export default function InspectPanel({
                           onClick={() => setExpandedId(expanded ? null : relationship.id)}
                           aria-expanded={expanded}
                           aria-label={`${expanded ? "Hide" : "Show"} actions for ${other.name}`}
-                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-white/10 hover:text-white"
+                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-sunken hover:text-ink"
                         >
-                          <span aria-hidden="true" className={`text-xs transition ${expanded ? "rotate-180" : ""}`}>▾</span>
+                          <ChevronDownIcon size={16} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
                         </button>
                       )}
                     </div>
@@ -253,7 +253,7 @@ export default function InspectPanel({
                         {canConfirm && (
                           <button
                             onClick={() => confirmRelationship(relationship.id)}
-                            className="min-h-11 flex-1 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25 lg:min-h-9"
+                            className="min-h-11 flex-1 rounded-full bg-ink px-3 py-2 text-sm font-medium text-paper hover:bg-ink/85 lg:min-h-9"
                           >
                             Confirm connection
                           </button>
@@ -263,7 +263,7 @@ export default function InspectPanel({
                             setExpandedId(null);
                             removeRelationship(relationship.id);
                           }}
-                          className="min-h-11 flex-1 rounded-lg border border-rose-500/30 px-3 py-2 text-xs text-rose-300 hover:bg-rose-500/10 lg:min-h-9"
+                          className="min-h-11 flex-1 rounded-full border border-danger/35 px-3 py-2 text-xs text-danger hover:bg-danger/5 lg:min-h-9"
                         >
                           Remove
                         </button>
@@ -278,14 +278,14 @@ export default function InspectPanel({
 
         {recommendations.length > 0 && (
           <section className="mt-6">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">People you might know</h3>
+            <h3 className="eyebrow">People you might know</h3>
             <ul className="mt-2 space-y-2">
               {recommendations.map((candidate) => (
                 <li key={candidate.person.id}>
-                  <button onClick={() => onSelectPerson(candidate.person.id)} className="w-full rounded-lg bg-white/5 p-3 text-left hover:bg-white/10">
+                  <button onClick={() => onSelectPerson(candidate.person.id)} className="w-full rounded-xl border border-line p-3 text-left transition-colors hover:border-line-strong hover:bg-sunken">
                     <span className="block text-sm font-medium">{candidate.person.name}</span>
                     <span className="mt-1 flex flex-wrap gap-1">
-                      {candidate.reasons.map((reason) => <span key={reason} className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] text-indigo-200">{reason}</span>)}
+                      {candidate.reasons.map((reason) => <span key={reason} className="rounded-full bg-sunken px-2 py-0.5 text-[11px] text-ink-2">{reason}</span>)}
                     </span>
                   </button>
                 </li>
@@ -317,8 +317,8 @@ function ProfileDetails({ person }: { person: Person }) {
     <dl className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-2 text-sm">
       {fields.map(([label, value]) => (
         <div key={label} className="contents">
-          <dt className="text-slate-500">{label}</dt>
-          <dd className="text-slate-200">{value || "Not set"}</dd>
+          <dt className="text-ink-3">{label}</dt>
+          <dd className="text-ink">{value || "Not set"}</dd>
         </div>
       ))}
     </dl>
@@ -339,14 +339,14 @@ function ProfileForm({
   return (
     <div className="space-y-3">
       {(["name", "major", "year", "residence", "hometown", "clubs"] as const).map((field) => (
-        <label key={field} className="block text-xs capitalize text-slate-400">
+        <label key={field} className="block text-xs capitalize text-ink-2">
           {field === "clubs" ? "Clubs (comma-separated)" : field}
-          <input value={draft[field]} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} className="mt-1 w-full rounded-lg bg-white/10 px-3 py-2 text-base text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 sm:text-sm" />
+          <input value={draft[field]} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} className="mt-1 field" />
         </label>
       ))}
       <div className="flex gap-2">
-        <button onClick={onSave} className="flex-1 rounded-lg bg-indigo-500 px-3 py-2 text-sm font-semibold">Save</button>
-        <button onClick={onCancel} className="rounded-lg bg-white/10 px-3 py-2 text-sm">Cancel</button>
+        <button onClick={onSave} className={buttonClass({ variant: "solid", className: "flex-1" })}>Save</button>
+        <button onClick={onCancel} className={buttonClass({})}>Cancel</button>
       </div>
     </div>
   );
@@ -367,22 +367,26 @@ function DeleteProfileDialog({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const titleId = useId();
-  const messageId = useId();
-  useEscapeToClose(onCancel);
+  const formId = useId();
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-      onClick={onCancel}
+    <Modal
+      alert
+      title="Delete your profile?"
+      onClose={onCancel}
+      width="sm:max-w-sm"
+      focusCloseOnOpen={false}
+      footer={
+        <>
+          <Button className="flex-1" onClick={onCancel}>Cancel</Button>
+          <Button type="submit" form={formId} variant="danger" className="flex-1" disabled={busy || !password}>
+            {busy ? "Deleting…" : "Delete profile"}
+          </Button>
+        </>
+      }
     >
       <form
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={messageId}
-        className="max-h-[85dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
+        id={formId}
         onSubmit={async (event) => {
           event.preventDefault();
           setBusy(true);
@@ -394,15 +398,12 @@ function DeleteProfileDialog({
           }
         }}
       >
-        <h2 id={titleId} className="text-lg font-semibold">
-          Delete your profile?
-        </h2>
-        <p id={messageId} className="mt-2 text-sm text-slate-300">
+        <p className="text-sm leading-relaxed text-ink-2">
           This permanently removes your profile, your account, and every
           connection you are part of, including what the other person recorded
           about it. It cannot be undone.
         </p>
-        <label className="mt-4 block text-sm">
+        <label className="mt-4 block text-sm text-ink-2">
           Password
           <input
             autoFocus
@@ -412,31 +413,11 @@ function DeleteProfileDialog({
             maxLength={128}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="mt-1 min-h-11 w-full rounded-lg bg-white/10 px-3 py-2 text-base"
+            className="field mt-1"
           />
         </label>
-        {error && <p role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
-        <div className="mt-5 flex gap-2">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="min-h-11 flex-1 rounded-lg bg-white/10 px-3 py-2 text-sm font-medium text-slate-200 transition hover:bg-white/20"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={busy || !password}
-            className="min-h-11 flex-1 rounded-lg bg-rose-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-rose-400 disabled:opacity-50"
-          >
-            {busy ? "Deleting…" : "Delete profile"}
-          </button>
-        </div>
+        {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
       </form>
-    </div>
+    </Modal>
   );
-}
-
-function initials(name: string): string {
-  return name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }

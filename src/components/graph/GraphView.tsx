@@ -23,11 +23,22 @@ import {
   shouldShowLabel,
 } from "@/lib/graph-view";
 import { NEUTRAL_STRENGTH } from "@/lib/strength";
+import {
+  ACCENT,
+  ACCENT_RGB,
+  INK,
+  INK_FAINT,
+  INK_RGB,
+  NODE_DIM,
+  SURFACE,
+} from "@/lib/theme";
 
 interface GraphViewProps {
   data: ForceGraphData;
   /** Currently selected person id, or null. */
   selectedId: string | null;
+  /** The signed-in member, ringed so they can always find themselves. */
+  meId: string | null;
   focusedId: string | null;
   onSelect: (id: string | null) => void;
   /**
@@ -36,6 +47,8 @@ interface GraphViewProps {
    */
   focusRequest: { id: string; nonce: number } | null;
   fitRequest: number;
+  /** A zoom step from the on-screen controls; a new nonce repeats it. */
+  zoomRequest: { direction: 1 | -1; nonce: number } | null;
   /** Idea B: when true, clicking two nodes in turn connects them. */
   connectMode: boolean;
   /** The first node picked in connect mode, awaiting a second. */
@@ -45,13 +58,10 @@ interface GraphViewProps {
   onLinkClick: (linkId: string) => void;
 }
 
-const NODE_DIM_COLOR = "#3b3f52";
-const NODE_SELECTED_COLOR = "#f0abfc";
-const NODE_PENDING_COLOR = "#34d399"; // connect-mode source node
-const NODE_LABEL_COLOR = "#e6e9f0";
-const NODE_LABEL_DIM_COLOR = "#6b7280";
-const LINK_RGB = "165, 180, 252";
-const LINK_HIGHLIGHT_RGB = "240, 171, 252";
+const MAX_ZOOM = 3.6;
+const MIN_ZOOM = 0.2;
+const ZOOM_STEP = 1.5;
+const FALLBACK_FONT = "ui-sans-serif, system-ui, sans-serif";
 
 function makeProfileClusterForce() {
   let nodes: GraphNode[] = [];
@@ -88,10 +98,12 @@ function makeProfileClusterForce() {
 export default function GraphView({
   data: graphData,
   selectedId,
+  meId,
   focusedId,
   onSelect,
   focusRequest,
   fitRequest,
+  zoomRequest,
   connectMode,
   pendingSourceId,
   onNodeClickConnect,
@@ -102,6 +114,8 @@ export default function GraphView({
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  // The interface typeface as the browser resolved it, for canvas text.
+  const fontRef = useRef(FALLBACK_FONT);
   // Latest measured canvas size. Delayed frames read this instead of the
   // size captured by the render that scheduled them, so a frame that lands
   // after chrome or a banner changed the canvas height uses the new height.
@@ -137,6 +151,7 @@ export default function GraphView({
       });
     };
 
+    fontRef.current = getComputedStyle(el).fontFamily || FALLBACK_FONT;
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -266,6 +281,15 @@ export default function GraphView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest, fitRequest]);
 
+  // Zoom buttons: step around the current center.
+  useEffect(() => {
+    const fg = fgRef.current;
+    if (!fg || !zoomRequest) return;
+    const next = fg.zoom() * (zoomRequest.direction > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+    fg.zoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next)), 250);
+    viewTouchedRef.current = true;
+  }, [zoomRequest]);
+
   // Width changes (rotation, desktop side panels) reframe. Height-only
   // changes do not once the user has zoomed, panned or tapped the map: on
   // phones they come from the header and bottom bar hiding while a sheet is
@@ -302,8 +326,9 @@ export default function GraphView({
           width={size.width}
           height={size.height}
           graphData={graphData}
-          backgroundColor="#0b0f1a"
-          maxZoom={3.6}
+          backgroundColor="rgba(0,0,0,0)"
+          maxZoom={MAX_ZOOM}
+          minZoom={MIN_ZOOM}
           nodeVisibility={(node) => !focusIds || focusIds.has(node.id)}
           linkVisibility={(link) =>
             !focusIds ||
@@ -311,36 +336,23 @@ export default function GraphView({
               focusIds.has(endpointId(link.target)))
           }
           nodeRelSize={radius}
-          nodeColor={(node) => {
-            const id = (node as GraphNode).id;
-            if (connectMode && id === pendingSourceId)
-              return NODE_PENDING_COLOR;
-            if (id === selectedId) return NODE_SELECTED_COLOR;
-            if (highlightNodeIds && !highlightNodeIds.has(id))
-              return NODE_DIM_COLOR;
-            return (node as GraphNode).claimed
-              ? (node as GraphNode).color
-              : "#64748b";
-          }}
           nodeLabel={(node) => (node as GraphNode).name}
           linkColor={(link) => {
             const l = link as GraphLink;
             if (isLinkIncident(l))
-              return `rgba(${LINK_HIGHLIGHT_RGB}, ${Math.min(
-                1,
-                linkOpacity(l.strength) + 0.2,
-              )})`;
-            const base = linkOpacity(l.strength) * (l.confirmed ? 1 : 0.35);
-            const dim = selectedId ? base * 0.25 : base;
-            return `rgba(${LINK_RGB}, ${dim})`;
+              return `rgba(${ACCENT_RGB}, ${Math.min(1, linkOpacity(l.strength) + 0.25)})`;
+            // Ink on paper reads stronger than light on dark, so ease it back.
+            const base = linkOpacity(l.strength) * (l.confirmed ? 0.62 : 0.5);
+            return `rgba(${INK_RGB}, ${selectedId ? base * 0.3 : base})`;
           }}
           linkWidth={(link) => {
             const l = link as GraphLink;
-            const w = linkWidth(l.strength);
-            return isLinkIncident(l) ? w + 1.2 : w;
+            // Ink lines read heavier than light ones did; draw them finer.
+            const w = linkWidth(l.strength) * 0.5;
+            return isLinkIncident(l) ? w + 0.6 : w;
           }}
           linkLineDash={(link) =>
-            (link as GraphLink).confirmed ? null : [4, 4]
+            (link as GraphLink).confirmed ? null : [3, 3]
           }
           d3VelocityDecay={0.3}
           warmupTicks={60}
@@ -355,79 +367,84 @@ export default function GraphView({
           nodeCanvasObjectMode={() => "replace"}
           nodeCanvasObject={(node, ctx, globalScale) => {
             const n = node as GraphNode;
-            const dim = highlightNodeIds && !highlightNodeIds.has(n.id);
+            const dim = !!highlightNodeIds && !highlightNodeIds.has(n.id);
             const selected = n.id === selectedId;
             const pending = connectMode && n.id === pendingSourceId;
-            const fill = pending
-              ? NODE_PENDING_COLOR
-              : selected
-                ? NODE_SELECTED_COLOR
-                : dim
-                  ? NODE_DIM_COLOR
-                  : n.claimed
-                    ? n.color
-                    : "#475569";
+            const me = n.id === meId;
             const x = n.x ?? 0;
             const y = n.y ?? 0;
             const anchor = n.id === activeFocusId;
+            const hairline = 1 / globalScale;
+
+            // Selection: a soft accent halo behind the dot.
             if (selected || pending) {
-              // Outer glow ring so the selected person stands out on a phone.
               ctx.beginPath();
-              ctx.arc(x, y, radius + 3.5, 0, Math.PI * 2);
-              ctx.fillStyle = pending
-                ? "rgba(52, 211, 153, 0.22)"
-                : "rgba(240, 171, 252, 0.22)";
+              ctx.arc(x, y, radius + 4.5, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(${ACCENT_RGB}, 0.16)`;
               ctx.fill();
-              ctx.beginPath();
-              ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
-              ctx.strokeStyle = pending ? NODE_PENDING_COLOR : NODE_SELECTED_COLOR;
-              ctx.lineWidth = Math.max(1, 1.5 / globalScale);
-              ctx.stroke();
-            } else if (anchor) {
-              ctx.beginPath();
-              ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
-              ctx.strokeStyle = "rgba(165, 180, 252, 0.8)";
-              ctx.lineWidth = Math.max(0.8, 1.2 / globalScale);
-              ctx.stroke();
             }
+
             ctx.beginPath();
             ctx.arc(x, y, radius, 0, Math.PI * 2);
-            ctx.fillStyle = fill;
-            ctx.fill();
-            if (!n.claimed) {
+            if (n.claimed) {
+              ctx.fillStyle = dim ? NODE_DIM : n.color;
+              ctx.fill();
+            } else {
+              // A placeholder: paper inside a dashed outline.
+              ctx.fillStyle = SURFACE;
+              ctx.fill();
               ctx.save();
-              ctx.setLineDash([2, 2]);
-              ctx.strokeStyle = "#cbd5e1";
-              ctx.lineWidth = 0.8;
+              ctx.setLineDash([1.6, 1.6]);
+              ctx.strokeStyle = dim ? NODE_DIM : INK_FAINT;
+              ctx.lineWidth = Math.max(0.7, hairline);
               ctx.stroke();
               ctx.restore();
             }
+
+            // The viewer, the selection, and the focused person get a ring
+            // set off from the dot: accent for me and the selection, ink for
+            // a neighborhood's anchor.
+            if (me || selected || pending || anchor) {
+              ctx.beginPath();
+              ctx.arc(x, y, radius + 2, 0, Math.PI * 2);
+              ctx.strokeStyle = me || selected || pending ? ACCENT : INK;
+              ctx.lineWidth = Math.max(selected || pending ? 1.4 : 1, 1.5 * hairline);
+              ctx.stroke();
+            }
+
             const initials = n.name
               .split(/\s+/)
               .slice(0, 2)
               .map((part) => part[0])
               .join("")
               .toUpperCase();
-            ctx.font = `bold ${Math.max(3.2, radius / globalScale)}px ui-sans-serif, system-ui, sans-serif`;
+            ctx.font = `600 ${Math.max(3.2, radius * 0.82)}px ${fontRef.current}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillStyle = "#0b0f1a";
+            ctx.fillStyle = n.claimed ? "#ffffff" : dim ? NODE_DIM : INK_FAINT;
             ctx.fillText(initials, x, y + 0.2);
+
             const showLabel = shouldShowLabel({
               globalScale,
-              isSelected: selected || pending,
+              isSelected: selected || pending || me,
               isHighlighted: !!highlightNodeIds?.has(n.id),
               isFocusContext: anchor || (!!focusIds && focusIds.has(n.id)),
               nodeCount: graphData.nodes.length,
             });
             if (!showLabel) return;
-            const emphasized = selected || anchor;
+            const emphasized = selected || anchor || me;
             const fontSize = Math.max((emphasized ? 13 : 12) / globalScale, 2.5);
-            ctx.font = `${emphasized ? "600 " : ""}${fontSize}px ui-sans-serif, system-ui, sans-serif`;
+            ctx.font = `${emphasized ? "600" : "400"} ${fontSize}px ${fontRef.current}`;
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
-            ctx.fillStyle = dim ? NODE_LABEL_DIM_COLOR : NODE_LABEL_COLOR;
-            ctx.fillText(n.name, x, y + radius + (emphasized ? 4 : 2));
+            const labelY = y + radius + (me || selected || anchor ? 4.5 : 2.5);
+            // A paper-colored outline keeps names legible where lines cross them.
+            ctx.lineJoin = "round";
+            ctx.lineWidth = 3 / globalScale;
+            ctx.strokeStyle = "rgba(245, 242, 234, 0.9)";
+            ctx.strokeText(n.name, x, labelY);
+            ctx.fillStyle = dim ? INK_FAINT : INK;
+            ctx.fillText(n.name, x, labelY);
           }}
           nodePointerAreaPaint={(node, color, ctx, globalScale) => {
             // Paint a larger hit region onto the offscreen pointer-detection

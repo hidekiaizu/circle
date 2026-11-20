@@ -7,8 +7,8 @@ import type { ForceGraphData } from "@/lib/graph";
 const GraphView = dynamic(() => import("./GraphView"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center text-slate-400">
-      Loading graph…
+    <div className="flex h-full w-full items-center justify-center text-sm text-ink-3">
+      Drawing the map…
     </div>
   ),
 });
@@ -16,10 +16,12 @@ const GraphView = dynamic(() => import("./GraphView"), {
 export default function GraphCanvas({
   data,
   selectedId,
+  meId,
   focusedId,
   onSelect,
   focusRequest,
   fitRequest,
+  zoomRequest,
   connectMode,
   pendingSourceId,
   onNodeClickConnect,
@@ -27,10 +29,12 @@ export default function GraphCanvas({
 }: {
   data: ForceGraphData;
   selectedId: string | null;
+  meId: string | null;
   focusedId: string | null;
   onSelect: (id: string | null) => void;
   focusRequest: { id: string; nonce: number } | null;
   fitRequest: number;
+  zoomRequest: { direction: 1 | -1; nonce: number } | null;
   connectMode: boolean;
   pendingSourceId: string | null;
   onNodeClickConnect: (id: string) => void;
@@ -40,10 +44,12 @@ export default function GraphCanvas({
     <GraphView
       data={data}
       selectedId={selectedId}
+      meId={meId}
       focusedId={focusedId}
       onSelect={onSelect}
       focusRequest={focusRequest}
       fitRequest={fitRequest}
+      zoomRequest={zoomRequest}
       connectMode={connectMode}
       pendingSourceId={pendingSourceId}
       onNodeClickConnect={onNodeClickConnect}

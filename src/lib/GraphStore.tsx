@@ -52,7 +52,8 @@ export interface GraphStoreValue {
   reload: () => Promise<void>;
 }
 
-const GraphStoreContext = createContext<GraphStoreValue | null>(null);
+/** Exported so the design preview can supply the same interface from fixtures. */
+export const GraphStoreContext = createContext<GraphStoreValue | null>(null);
 
 export function GraphStoreProvider({ children }: { children: React.ReactNode }) {
   const repository = useMemo(() => new GraphApiRepository(), []);

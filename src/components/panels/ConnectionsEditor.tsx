@@ -1,8 +1,8 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import PanelSheet from "./PanelSheet";
-import StrengthPicker from "./StrengthPicker";
+import PanelSheet from "@/components/panels/PanelSheet";
+import StrengthPicker from "@/components/panels/StrengthPicker";
 import { useGraphStore } from "@/lib/GraphStore";
 import { rankCandidatesFor, type Candidate } from "@/lib/graph";
 import type { Category, Person } from "@/lib/types";
@@ -69,16 +69,14 @@ export default function ConnectionsEditor({
       labelledBy={titleId}
       onClose={onClose}
       mobile="full"
-      desktop="right"
-      desktopWidth="lg:w-96"
       contentClassName="px-2 py-2"
       title={
         <>
-          <p className="text-xs uppercase tracking-widest text-indigo-400">
+          <p className="eyebrow">
             Connections
           </p>
-          <h2 id={titleId} className="mt-1 truncate text-xl font-semibold">{person.name}</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <h2 id={titleId} className="mt-1 truncate font-display text-[1.6rem] leading-tight text-ink">{person.name}</h2>
+          <p className="mt-1 text-sm text-ink-2">
             Connected to {connected.length} of {data.people.length - 1}
           </p>
         </>
@@ -86,14 +84,14 @@ export default function ConnectionsEditor({
       footer={
         <button
           onClick={onClose}
-          className="min-h-11 w-full rounded-lg bg-indigo-500 px-3 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 lg:min-h-0"
+          className="min-h-11 w-full rounded-full bg-ink px-3 py-2 text-sm font-medium text-paper transition hover:bg-ink/85 lg:min-h-9"
         >
           Done
         </button>
       }
     >
         {data.people.length <= 1 ? (
-          <p className="px-3 py-6 text-center text-sm text-slate-500">
+          <p className="px-3 py-6 text-center text-sm text-ink-3">
             Add more people first, then connect them here.
           </p>
         ) : (
@@ -113,19 +111,19 @@ export default function ConnectionsEditor({
             <Section
               title={connected.length > 0 ? "Add a connection" : "People"}
               action={
-                <label className="flex items-center gap-2 text-xs text-slate-400">
+                <label className="flex items-center gap-2 text-xs text-ink-2">
                   <span>Filter</span>
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="name…"
-                    className="min-h-11 w-28 rounded-md bg-white/10 px-2 py-1 text-base lg:min-h-0 lg:w-24 text-slate-100 outline-none ring-1 ring-transparent placeholder:text-slate-500 focus:ring-indigo-500/60 sm:text-xs"
+                    className="field !min-h-9 w-28 !py-1"
                   />
                 </label>
               }
             >
               {unconnected.length === 0 ? (
-                <p className="px-3 py-4 text-center text-xs text-slate-500">
+                <p className="px-3 py-4 text-center text-xs text-ink-3">
                   {query ? `No matches for “${query}”.` : "Everyone connected."}
                 </p>
               ) : (
@@ -156,7 +154,7 @@ function Section({
   return (
     <section className="mb-2">
       <div className="flex items-center justify-between px-3 py-1.5">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+        <h3 className="eyebrow">
           {title}
         </h3>
         {action}
@@ -175,13 +173,13 @@ function CandidateRow({
 }) {
   const { person, mutualCount } = candidate;
   return (
-    <li className="flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 hover:bg-white/5">
+    <li className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 hover:bg-sunken">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium">
           {person.name}
         </span>
         {mutualCount > 0 && (
-          <span className="text-[11px] text-slate-500">
+          <span className="text-[11px] text-ink-3">
             {mutualCount} mutual
           </span>
         )}

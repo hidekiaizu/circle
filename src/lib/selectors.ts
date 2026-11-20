@@ -1,3 +1,4 @@
+import { NODE_NEUTRAL, NODE_PALETTE } from "./theme";
 import { CATEGORY, myCloseness, type Category, type GraphData, type Person } from "./types";
 
 export type ColorBy = "major" | "year" | "residence" | "claimed";
@@ -95,22 +96,11 @@ export function colorKeyFor(person: Person, colorBy: ColorBy): string {
   return person.attributes?.[colorBy]?.trim() || "Not set";
 }
 
-const PALETTE = [
-  "#a5b4fc",
-  "#67e8f9",
-  "#6ee7b7",
-  "#f9a8d4",
-  "#fde68a",
-  "#c4b5fd",
-  "#fdba74",
-  "#93c5fd",
-];
-
 export function colorForKey(key: string): string {
-  if (key === "Unclaimed" || key === "Not set") return "#64748b";
+  if (key === "Unclaimed" || key === "Not set") return NODE_NEUTRAL;
   let hash = 0;
   for (const character of key) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return PALETTE[hash % PALETTE.length];
+  return NODE_PALETTE[hash % NODE_PALETTE.length];
 }
 
 export function filterGraphData(data: GraphData, filters: GraphFilters): GraphData {

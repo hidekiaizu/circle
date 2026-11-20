@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NODE_NEUTRAL } from "./theme";
 import {
   activeFilterChips,
   activeFilterCount,
@@ -221,6 +222,6 @@ describe("profile graph selectors", () => {
 
   it("assigns deterministic colors", () => {
     expect(colorForKey("Computer Science")).toBe(colorForKey("Computer Science"));
-    expect(colorForKey("Not set")).toBe("#64748b");
+    expect(colorForKey("Not set")).toBe(NODE_NEUTRAL);
   });
 });
