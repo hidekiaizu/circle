@@ -88,7 +88,8 @@ async function reportRelationship(
   db: GraphDb,
   viewer: string,
   relationship: { id: string; personAId: string; personBId: string },
-  closeness: number,
+  closeness: number | null,
+  kinds: ("FAMILY" | "PARTNER")[],
 ): Promise<void> {
   await db.relationship.create({
     data: {
@@ -100,7 +101,7 @@ async function reportRelationship(
     },
   });
   await db.relationshipPerspective.create({
-    data: { relationshipId: relationship.id, personId: viewer, closeness },
+    data: { relationshipId: relationship.id, personId: viewer, closeness, kinds },
   });
 }
 
@@ -131,10 +132,12 @@ export async function applyGraphAction(db: GraphDb, viewer: string, body: unknow
       if (
         !isObject(person) || !isObject(relationship) ||
         !textId(person.id) || !validName(person.name) || !textId(relationship.id) ||
-        !validCloseness(relationship.closeness) ||
+        (relationship.closeness != null && !validCloseness(relationship.closeness)) ||
         !((relationship.personAId === viewer && relationship.personBId === person.id) ||
           (relationship.personBId === viewer && relationship.personAId === person.id))
       ) return bad;
+      const kinds = parseKinds(relationship.kinds === undefined ? [] : relationship.kinds);
+      if (!kinds) return bad;
       await db.person.create({
         data: {
           id: person.id,
@@ -148,7 +151,8 @@ export async function applyGraphAction(db: GraphDb, viewer: string, body: unknow
         db,
         viewer,
         { id: relationship.id, personAId: relationship.personAId as string, personBId: relationship.personBId as string },
-        relationship.closeness,
+        relationship.closeness ?? null,
+        kinds,
       );
       return done;
     }
@@ -202,7 +206,7 @@ export async function applyGraphAction(db: GraphDb, viewer: string, body: unknow
       if (
         !isObject(relationship) ||
         !textId(relationship.id) || !textId(relationship.personAId) || !textId(relationship.personBId) ||
-        relationship.personAId === relationship.personBId || !validCloseness(relationship.closeness) ||
+        relationship.personAId === relationship.personBId || (relationship.closeness != null && !validCloseness(relationship.closeness)) ||
         (relationship.personAId !== viewer && relationship.personBId !== viewer)
       ) return bad;
       // A placeholder belongs to the member who added it; others cannot attach themselves to it.
@@ -212,11 +216,14 @@ export async function applyGraphAction(db: GraphDb, viewer: string, body: unknow
         include: { account: { select: { id: true } } },
       });
       if (!other?.account) return deny;
+      const kinds = parseKinds(relationship.kinds === undefined ? [] : relationship.kinds);
+      if (!kinds) return bad;
       await reportRelationship(
         db,
         viewer,
         { id: relationship.id, personAId: relationship.personAId, personBId: relationship.personBId },
-        relationship.closeness,
+        relationship.closeness ?? null,
+        kinds,
       );
       return done;
     }
@@ -266,7 +273,10 @@ export async function applyGraphAction(db: GraphDb, viewer: string, body: unknow
       const relationship = await db.relationship.findUnique({ where: { id: body.id } });
       if (!relationship || (relationship.personAId !== viewer && relationship.personBId !== viewer)) return deny;
       const otherId = relationship.personAId === viewer ? relationship.personBId : relationship.personAId;
-      await db.relationship.delete({ where: { id: relationship.id } });
+      if (body.pendingOnly === true && relationship.confirmed) {
+        return { ok: false, status: 409, error: "This request has already been acknowledged." };
+      }
+      await db.relationship.delete({ where: { id: relationship.id, ...(body.pendingOnly === true ? { confirmed: false } : {}) } });
       await removeIfOrphanedPlaceholder(db, otherId);
       return done;
     }

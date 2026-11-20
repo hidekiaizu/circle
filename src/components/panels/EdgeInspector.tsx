@@ -3,23 +3,14 @@
 import { useId } from "react";
 import { useGraphStore } from "@/lib/GraphStore";
 import PanelSheet from "@/components/panels/PanelSheet";
-import {
-  CATEGORY_DEFINITIONS,
-  CATEGORY_LABELS,
-  CATEGORY_OPTIONS,
-  isCategory,
-  myCloseness,
-  type Person,
-  type Relationship,
-} from "@/lib/types";
-
+import type { Person, Relationship } from "@/lib/types";
+import Button from "@/components/ui/Button";
 interface EdgeInspectorProps {
   relationship: Relationship;
   personA: Person;
   personB: Person;
   onSelectPerson: (id: string) => void;
-  /** Called after the connection is removed. */
-  onRemoved: (aName: string, bName: string) => void;
+  onEdit: (id: string) => void;
   onClose: () => void;
 }
 
@@ -34,17 +25,11 @@ export default function EdgeInspector({
   personA,
   personB,
   onSelectPerson,
-  onRemoved,
+  onEdit,
   onClose,
 }: EdgeInspectorProps) {
-  const {
-    claimedPersonId,
-    confirmRelationship,
-    setMyCloseness,
-    removeRelationship,
-  } = useGraphStore();
+  const { claimedPersonId } = useGraphStore();
   const titleId = useId();
-  const mine = myCloseness(relationship);
   const isEndpoint =
     claimedPersonId === relationship.personAId ||
     claimedPersonId === relationship.personBId;
@@ -79,20 +64,7 @@ export default function EdgeInspector({
           </h2>
         </>
       }
-      footer={
-        isEndpoint ? (
-          <button
-            onClick={() => {
-              removeRelationship(relationship.id);
-              onRemoved(personA.name, personB.name);
-              onClose();
-            }}
-            className="min-h-11 w-full rounded-full border border-danger/35 px-3 py-2 text-sm font-medium text-danger transition hover:bg-danger/5 lg:min-h-9"
-          >
-            Remove connection
-          </button>
-        ) : undefined
-      }
+      footer={isEndpoint && <Button block variant="primary" onClick={() => onEdit(personA.id === claimedPersonId ? personB.id : personA.id)}>{canConfirm ? "Respond to request" : "Manage your connection"}</Button>}
     >
       <div>
         <div className={`rounded-xl px-3 py-2 text-sm ${relationship.confirmed ? "bg-sunken text-ink" : "bg-pending-soft text-pending"}`}>
@@ -102,46 +74,6 @@ export default function EdgeInspector({
               ? "They say they know you. Only the two of you can see this until you confirm."
               : "Waiting for them to confirm. Only the two of you can see this."}
         </div>
-        {canConfirm && (
-          <button onClick={() => confirmRelationship(relationship.id)} className="mt-3 min-h-11 w-full rounded-full bg-ink px-3 py-2 text-sm font-medium text-paper hover:bg-ink/85">
-            Confirm connection
-          </button>
-        )}
-
-        {relationship.mine && (
-        <>
-        <label htmlFor={`${titleId}-category`} className="mt-5 block text-xs text-ink-2">
-          How well you know them (only you can see this)
-        </label>
-        <select
-          id={`${titleId}-category`}
-          value={mine ?? ""}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            setMyCloseness(relationship.id, e.target.value !== "" && isCategory(v) ? v : null);
-          }}
-          className="mt-1 field"
-        >
-          <option value="">Not set</option>
-          {CATEGORY_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-        {mine !== null && (
-          <p className="mt-2 text-xs leading-snug text-ink-2">
-            {CATEGORY_DEFINITIONS[mine]}
-          </p>
-        )}
-        {mine === null && relationship.legacyCloseness && (
-          <p className="mt-2 text-xs leading-snug text-ink-2">
-            This connection was recorded as &ldquo;{CATEGORY_LABELS[relationship.legacyCloseness]}&rdquo;
-            before closeness became private. Choose your own answer above.
-          </p>
-        )}
-        </>
-        )}
       </div>
     </PanelSheet>
   );

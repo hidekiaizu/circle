@@ -1,11 +1,10 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { neighborsOf, rankCandidatesFor } from "@/lib/graph";
+import { mutualNeighbors, neighborsOf, rankCandidatesFor } from "@/lib/graph";
 import {
   connectionSummary,
   NEIGHBOR_SORT_OPTIONS,
-  SHORT_CATEGORY_LABELS,
   sortNeighbors,
   type NeighborSort,
 } from "@/lib/graph-view";
@@ -15,20 +14,22 @@ import PanelSheet from "@/components/panels/PanelSheet";
 import Avatar from "@/components/ui/Avatar";
 import Button, { buttonClass } from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
-import { ChevronDownIcon, LinkIcon } from "@/components/ui/icons";
+import { LinkIcon } from "@/components/ui/icons";
 import {
-  CATEGORY_OPTIONS,
-  isCategory,
-  myCloseness,
+  CATEGORY_LABELS,
   type GraphData,
   type Person,
   type PersonAttributes,
 } from "@/lib/types";
 
+import { findRelationship } from "@/lib/store-core";
+import { connectionStatus } from "@/lib/contribution";
+
 interface InspectPanelProps {
   person: Person;
   data: GraphData;
   onSelectPerson: (id: string) => void;
+  onEdit: (id: string) => void;
   onEditConnections: (id: string) => void;
   onClose: () => void;
 }
@@ -38,6 +39,7 @@ export default function InspectPanel({
   data,
   onSelectPerson,
   onEditConnections,
+  onEdit,
   onClose,
 }: InspectPanelProps) {
   const {
@@ -45,16 +47,15 @@ export default function InspectPanel({
     renamePerson,
     deleteProfile,
     setAttributes,
-    confirmRelationship,
-    setMyCloseness,
-    removeRelationship,
   } = useGraphStore();
   const isOwner = claimedPersonId === person.id;
   const titleId = useId();
   const [editing, setEditing] = useState(false);
+  const [inviteError, setInviteError] = useState("");
   const [copied, setCopied] = useState(false);
   const [sortMode, setSortMode] = useState<NeighborSort>("closeness");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const direct = findRelationship(data, claimedPersonId ?? "", person.id);
+  const mutual = !isOwner && claimedPersonId ? mutualNeighbors(person.id, claimedPersonId, { ...data, relationships: data.relationships.filter(r => r.confirmed) }) : [];
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [draft, setDraft] = useState(() => ({
     name: person.name,
@@ -128,12 +129,18 @@ export default function InspectPanel({
         isOwner ? (
           <div className="flex gap-2">
             {!editing && <button onClick={() => setEditing(true)} className={buttonClass({ variant: "quiet", className: "flex-1" })}>Edit profile</button>}
-            <button onClick={() => onEditConnections(person.id)} className={buttonClass({ variant: "solid", className: "flex-1" })}>Edit connections</button>
+            <button onClick={() => onEditConnections(person.id)} className={buttonClass({ variant: "solid", className: "flex-1" })}>Your connections</button>
           </div>
-        ) : undefined
+        ) : <Button block variant="primary" onClick={() => onEdit(person.id)}>{direct ? direct.mine ? "Manage your connection" : "Respond to request" : "I know them directly"}</Button>
       }
     >
       <div>
+        {!isOwner && <section className="mb-5 border-b border-line pb-4">
+          <p className="eyebrow">Your connection</p>
+          <p className={direct && !direct.confirmed ? "mt-1 text-pending" : "mt-1 text-ink"}>{connectionStatus(direct)}</p>
+          {direct?.mine && <p className="mt-1 text-sm text-ink-2">Only you see your details · {[direct.mine.closeness ? CATEGORY_LABELS[direct.mine.closeness] : "Closeness unspecified", ...direct.mine.kinds].join(" · ")}</p>}
+          {mutual.length > 0 && <p className="mt-1 text-sm text-ink-2">Both connected to {mutual.slice(0, 2).map(p => p.name).join(" and ")}{mutual.length > 2 ? ` and ${mutual.length - 2} more` : ""}.</p>}
+        </section>}
         {editing ? (
           <ProfileForm draft={draft} setDraft={setDraft} onSave={saveProfile} onCancel={() => setEditing(false)} />
         ) : person.claimed ? (
@@ -145,6 +152,7 @@ export default function InspectPanel({
         {!person.claimed && person.canInvite && (
           <button
             onClick={async () => {
+              setInviteError("");
               try {
                 const response = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personId: person.id }) });
                 if (!response.ok) throw new Error("Could not create invitation.");
@@ -152,7 +160,7 @@ export default function InspectPanel({
                 await navigator.clipboard.writeText(url);
                 setCopied(true);
                 window.setTimeout(() => setCopied(false), 1800);
-              } catch { setCopied(false); }
+              } catch { setCopied(false); setInviteError("Could not copy the invitation. Check your connection and clipboard permission, then try again."); }
             }}
             className={buttonClass({ variant: "quiet", block: true, className: "mt-4" })}
           >
@@ -160,6 +168,8 @@ export default function InspectPanel({
             {copied ? "Invite link copied" : "Create and copy invite link"}
           </button>
         )}
+
+        {inviteError && <p role="alert" className="mt-2 text-sm text-danger">{inviteError}</p>}
 
         <section className="mt-6">
           <div className="flex items-end justify-between gap-2">
@@ -186,95 +196,14 @@ export default function InspectPanel({
             <p className="py-4 text-sm text-ink-3">No connections yet.</p>
           ) : (
             <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
-              {rows.map(({ person: other, relationship, mutualCount }) => {
-                const canEditConnection =
-                  claimedPersonId === relationship.personAId ||
-                  claimedPersonId === relationship.personBId;
-                const canConfirm =
-                  !relationship.confirmed &&
-                  claimedPersonId !== null &&
-                  claimedPersonId !== relationship.proposedByPersonId &&
-                  canEditConnection;
-                const expanded = canEditConnection && expandedId === relationship.id;
-                return (
-                  <li key={relationship.id}>
-                    <div className="flex items-center gap-2 pr-1">
-                      <button
-                        onClick={() => onSelectPerson(other.id)}
-                        className="min-h-11 min-w-0 flex-1 py-2 pl-3 text-left hover:text-accent-strong"
-                      >
-                        <span className="block truncate text-sm font-medium">{other.name}</span>
-                        <span className="block text-xs text-ink-3">{mutualCount} mutual</span>
-                      </button>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="flex items-center gap-1.5">
-                          {!relationship.confirmed && (
-                            <span
-                              role="img"
-                              aria-label="Pending confirmation"
-                              title="Pending confirmation"
-                              className="h-2 w-2 rounded-full bg-pending"
-                            />
-                          )}
-                          {relationship.mine ? (
-                            // My own private closeness; nobody else's is ever sent to this browser.
-                            <select
-                              aria-label={`How well you know ${isOwner ? other.name : person.name} (only you can see this)`}
-                              title="Only you can see this"
-                              value={myCloseness(relationship) ?? ""}
-                              onChange={(event) => {
-                                const value = Number(event.target.value);
-                                setMyCloseness(relationship.id, event.target.value !== "" && isCategory(value) ? value : null);
-                              }}
-                              className="min-h-11 max-w-32 rounded-xl bg-sunken px-2 text-base sm:text-xs lg:min-h-8"
-                            >
-                              <option value="">Not set</option>
-                              {CATEGORY_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>{SHORT_CATEGORY_LABELS[option.value]}</option>
-                              ))}
-                            </select>
-                          ) : (
-                            <span className="text-xs text-ink-2">
-                              {relationship.confirmed ? "Connected" : canConfirm ? "Wants to connect" : "Pending"}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                      {canEditConnection && (
-                        <button
-                          onClick={() => setExpandedId(expanded ? null : relationship.id)}
-                          aria-expanded={expanded}
-                          aria-label={`${expanded ? "Hide" : "Show"} actions for ${other.name}`}
-                          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-2 hover:bg-sunken hover:text-ink"
-                        >
-                          <ChevronDownIcon size={16} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
-                        </button>
-                      )}
-                    </div>
-                    {expanded && (
-                      <div className="flex gap-2 px-3 pb-3">
-                        {canConfirm && (
-                          <button
-                            onClick={() => confirmRelationship(relationship.id)}
-                            className="min-h-11 flex-1 rounded-full bg-ink px-3 py-2 text-sm font-medium text-paper hover:bg-ink/85 lg:min-h-9"
-                          >
-                            Confirm connection
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            setExpandedId(null);
-                            removeRelationship(relationship.id);
-                          }}
-                          className="min-h-11 flex-1 rounded-full border border-danger/35 px-3 py-2 text-xs text-danger hover:bg-danger/5 lg:min-h-9"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
+              {rows.map(({ person: other, relationship }) => (
+                <li key={relationship.id}>
+                  <button onClick={() => onSelectPerson(other.id)} className="flex min-h-12 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-sunken">
+                    <span className="font-medium">{other.name}</span>
+                    <span className={relationship.confirmed ? "text-xs text-ink-2" : "text-xs text-pending"}>{relationship.confirmed ? "Acknowledged" : "Pending"}</span>
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
         </section>

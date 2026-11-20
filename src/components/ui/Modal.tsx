@@ -39,7 +39,9 @@ export default function Modal({
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    const opener = document.activeElement;
     if (focusCloseOnOpen) closeRef.current?.focus({ preventScroll: true });
+    return () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }); };
   }, [focusCloseOnOpen]);
   useEscapeToClose(onClose);
 
@@ -50,6 +52,13 @@ export default function Modal({
     >
       <div
         role={alert ? "alertdialog" : "dialog"}
+        onKeyDown={event => {
+          if (event.key !== "Tab") return;
+          const focusable = [...event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), summary, input:not(:disabled), select:not(:disabled), a[href], textarea:not(:disabled)")].filter(el => el.checkVisibility() && el.tabIndex >= 0);
+          const first = focusable[0], last = focusable.at(-1);
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        }}
         aria-modal="true"
         aria-labelledby={titleId}
         className={`flex max-h-[88dvh] w-full animate-sheet-in flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-float sm:rounded-3xl ${width}`}

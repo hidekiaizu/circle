@@ -75,3 +75,9 @@ export function hasExactNameMatch(
   const q = normalize(query);
   return q !== "" && candidates.some((c) => normalize(c.person.name) === q);
 }
+
+export function personContext(person: Person): string {
+  if (!person.claimed) return "Private unclaimed entry";
+  const { major, year, residence, clubs } = person.attributes ?? {};
+  return [major, year, residence, clubs?.[0]].filter(Boolean).join(" · ") || "Circle member";
+}

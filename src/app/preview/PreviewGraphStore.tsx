@@ -2,17 +2,8 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { GraphStoreContext, type GraphStoreValue } from "@/lib/GraphStore";
-import {
-  addConnectedPerson,
-  addRelationship,
-  confirmRelationship,
-  makeId,
-  removeRelationship,
-  renamePerson,
-  setAttributes,
-  setMyCloseness,
-  setRelationship,
-} from "@/lib/store-core";
+import { renamePerson, setAttributes } from "@/lib/store-core";
+import { applyContribution } from "@/lib/contribution";
 import type { Category, GraphData, Person, Relationship } from "@/lib/types";
 
 const ME = "me";
@@ -82,19 +73,10 @@ export function PreviewGraphStoreProvider({ children }: { children: React.ReactN
       error: null,
       claimedPersonId: ME,
       reload: async () => {},
-      addConnectedPerson: (name, category) => {
-        const id = makeId("p");
-        apply((current) => addConnectedPerson(current, ME, name, category, id));
-        return id;
-      },
+      contribute: async change => apply(current => applyContribution(current, ME, change)),
       renamePerson: (id, name) => apply((current) => renamePerson(current, id, name)),
       deleteProfile: async () => "Deleting is turned off in the design preview.",
       setAttributes: (id, attributes) => apply((current) => setAttributes(current, id, attributes)),
-      addRelationship: (a, b, category) => apply((current) => addRelationship(current, a, b, category, ME)),
-      setMyCloseness: (id, category) => apply((current) => setMyCloseness(current, id, category)),
-      confirmRelationship: (id) => apply((current) => confirmRelationship(current, id, ME)),
-      removeRelationship: (id) => apply((current) => removeRelationship(current, id)),
-      setRelationship: (a, b, category) => apply((current) => setRelationship(current, a, b, category, ME)),
     }),
     [apply, data],
   );

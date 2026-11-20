@@ -39,7 +39,7 @@ export default function MapOverlays({
       {connectMode && (
         <div className="floating pointer-events-auto flex w-full items-center gap-3 rounded-2xl border-accent/40 py-1.5 pr-1.5 pl-4 lg:w-auto">
           <p className="min-w-0 flex-1 text-sm text-ink">
-            Tap someone to connect with them, or one of your lines to remove it.
+            Tap someone to review your connection.
           </p>
           <Button variant="solid" size="sm" onClick={onStopConnecting}>
             Done
