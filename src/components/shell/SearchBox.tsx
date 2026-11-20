@@ -5,15 +5,11 @@ import Avatar from "@/components/ui/Avatar";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import type { Person } from "@/lib/types";
 
-/** A line that tells two people with the same name apart. */
-function describe(person: Person): string {
-  if (!person.claimed) return "Not joined yet";
-  const { major, year, residence } = person.attributes ?? {};
-  return [major, year, residence].filter(Boolean).join(" · ");
-}
+import { personContext } from "@/lib/connect";
 
 interface SearchBoxProps {
   people: Person[];
+  onNewEntry: (name: string) => void;
   onPick: (id: string) => void;
   /** Focus the input on mount (used when search is revealed on mobile). */
   autoFocus?: boolean;
@@ -32,6 +28,7 @@ interface SearchBoxProps {
 export default function SearchBox({
   people,
   onPick,
+  onNewEntry,
   autoFocus = false,
   onDismiss,
   hideLabel = false,
@@ -40,7 +37,6 @@ export default function SearchBox({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
-  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const justFocused = useRef(false);
   const labelId = useId();
@@ -49,7 +45,14 @@ export default function SearchBox({
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    return people.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 8);
+    const byName = people.filter(person => person.name.toLowerCase().includes(q));
+    const byContext = people.filter(person => {
+      const attrs = person.attributes;
+      return attrs && !person.name.toLowerCase().includes(q) &&
+        [attrs.major, attrs.year, attrs.residence, attrs.hometown, ...(attrs.clubs ?? [])]
+          .some(value => value?.toLowerCase().includes(q));
+    });
+    return [...byName, ...byContext].slice(0, 8);
   }, [people, query]);
 
   const pick = (person: Person) => {
@@ -60,7 +63,6 @@ export default function SearchBox({
   };
 
   const clear = () => {
-    if (blurTimer.current) clearTimeout(blurTimer.current);
     setQuery("");
     setActiveIndex(-1);
     setOpen(false);
@@ -79,12 +81,16 @@ export default function SearchBox({
       e.preventDefault();
       setActiveIndex((i) => Math.max(i - 1, 0));
     } else if (e.key === "Enter") {
-      if (activeIndex >= 0 && matches[activeIndex]) {
+      if (open && !matches.length && query.trim()) {
         e.preventDefault();
-        pick(matches[activeIndex]);
+        setOpen(false);
+        onNewEntry(query.trim());
+      } else if (open && matches[Math.max(0, activeIndex)]) {
+        e.preventDefault();
+        pick(matches[Math.max(0, activeIndex)]);
       }
     } else if (e.key === "Escape") {
-      if (open && matches.length > 0) {
+      if (open && query.trim()) {
         // Claim Escape so an open panel behind the search stays open.
         e.preventDefault();
         setOpen(false);
@@ -101,7 +107,9 @@ export default function SearchBox({
   };
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={`relative ${className}`} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}>
       <label
         id={labelId}
         htmlFor={`${listId}-input`}
@@ -151,9 +159,6 @@ export default function SearchBox({
           e.preventDefault();
         }}
         onKeyDown={onKeyDown}
-        onBlur={() => {
-          blurTimer.current = setTimeout(() => setOpen(false), 120);
-        }}
         placeholder="Find someone"
         className={`min-h-11 w-full rounded-full bg-transparent pl-10 text-base text-ink placeholder:text-ink-3 lg:text-sm ${query ? "pr-11" : "pr-4"}`}
       />
@@ -177,7 +182,7 @@ export default function SearchBox({
           className="floating absolute z-30 mt-2 w-full animate-fade-in overflow-hidden rounded-2xl p-1.5"
         >
           {matches.map((p, i) => {
-            const detail = describe(p);
+            const detail = personContext(p);
             return (
               <li
                 key={p.id}
@@ -188,12 +193,8 @@ export default function SearchBox({
                 <button
                   tabIndex={-1}
                   onMouseEnter={() => setActiveIndex(i)}
-                  onMouseDown={(e) => {
-                    // onMouseDown fires before blur, keeping the list alive.
-                    e.preventDefault();
-                    if (blurTimer.current) clearTimeout(blurTimer.current);
-                    pick(p);
-                  }}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => pick(p)}
                   className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left ${
                     i === activeIndex ? "bg-sunken" : "hover:bg-sunken"
                   }`}
@@ -210,9 +211,10 @@ export default function SearchBox({
         </ul>
       )}
       {open && query.trim() && matches.length === 0 && (
-        <p className="floating absolute z-30 mt-2 w-full rounded-2xl px-4 py-3 text-sm text-ink-2">
+        <div className="floating absolute z-30 mt-2 w-full rounded-2xl px-4 py-3 text-sm text-ink-2">
           Nobody on your map matches &ldquo;{query.trim()}&rdquo;.
-        </p>
+          <button type="button" className="block min-h-11 font-medium underline" onMouseDown={e => e.preventDefault()} onClick={() => { setOpen(false); onNewEntry(query.trim()); }}>Add a private entry</button>
+        </div>
       )}
     </div>
   );

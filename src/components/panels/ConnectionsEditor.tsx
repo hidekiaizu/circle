@@ -1,190 +1,72 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import PanelSheet from "@/components/panels/PanelSheet";
-import StrengthPicker from "@/components/panels/StrengthPicker";
+import { useId, useState } from "react";
+import Avatar from "@/components/ui/Avatar";
+import Button from "@/components/ui/Button";
 import { useGraphStore } from "@/lib/GraphStore";
-import { rankCandidatesFor, type Candidate } from "@/lib/graph";
-import type { Category, Person } from "@/lib/types";
+import { connectionStatus, incomingRequests } from "@/lib/contribution";
+import PanelSheet from "./PanelSheet";
 
-interface ConnectionsEditorProps {
-  person: Person;
-  /** Called with a short message whenever a connection changes (for the confirmation toast). */
-  onChanged: (message: string) => void;
+export default function ConnectionsEditor({ inbox, onClose, onProfile, onEdit, onAdd, onChanged }: {
+  inbox: boolean;
   onClose: () => void;
-}
-
-/**
- * Idea A+B+C: batch connections editor for the signed-in member's own
- * connections. The pills set their own private closeness for each one.
- * - Segmented strength pills instead of a dropdown (one click to set/clear).
- * - Candidates ranked by relevance (connected first, then shared ties).
- * - Split into "Connected" (pinned) and "Add a connection" (searchable).
- */
-export default function ConnectionsEditor({
-  person,
-  onChanged,
-  onClose,
-}: ConnectionsEditorProps) {
-  const { data, claimedPersonId, setRelationship } = useGraphStore();
+  onProfile: (id: string) => void;
+  onEdit: (id: string) => void;
+  onAdd: () => void;
+  onChanged: (message: string) => void;
+}) {
+  const { data, claimedPersonId: me, contribute } = useGraphStore();
   const [query, setQuery] = useState("");
-  const titleId = useId();
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const id = useId();
+  const rows = inbox ? incomingRequests(data, me) : data.relationships.filter(r => r.personAId === me || r.personBId === me);
+  const peopleById = new Map(data.people.map(person => [person.id, person]));
+  const visibleRows = rows.flatMap(tie => {
+    const other = peopleById.get(tie.personAId === me ? tie.personBId : tie.personAId);
+    if (!other || (!inbox && !other.name.toLowerCase().includes(query.trim().toLowerCase()))) return [];
+    return [{ tie, other }];
+  });
 
-  const ranked = useMemo(
-    () => rankCandidatesFor(person.id, data),
-    [data, person.id],
-  );
-
-  const connected = useMemo(
-    () => ranked.filter((c) => c.connected),
-    [ranked],
-  );
-
-  const unconnected = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return ranked
-      .filter((c) => !c.connected)
-      .filter((c) => (q ? c.person.name.toLowerCase().includes(q) : true));
-  }, [ranked, query]);
-
-  const apply = (
-    other: Person,
-    category: Category | null,
-    hadCategory: boolean,
-  ) => {
-    setRelationship(person.id, other.id, category);
-    if (category == null && hadCategory) {
-      onChanged(`Disconnected ${person.name} and ${other.name}`);
-    } else if (!hadCategory) {
-      onChanged(`Connected ${person.name} and ${other.name}`);
-    } else {
-      onChanged(`Updated ${person.name} and ${other.name}`);
-    }
-  };
-
-  if (claimedPersonId !== person.id) return null;
-
-  return (
-    <PanelSheet
-      labelledBy={titleId}
-      onClose={onClose}
-      mobile="full"
-      contentClassName="px-2 py-2"
-      title={
-        <>
-          <p className="eyebrow">
-            Connections
-          </p>
-          <h2 id={titleId} className="mt-1 truncate font-display text-[1.6rem] leading-tight text-ink">{person.name}</h2>
-          <p className="mt-1 text-sm text-ink-2">
-            Connected to {connected.length} of {data.people.length - 1}
-          </p>
-        </>
-      }
-      footer={
-        <button
-          onClick={onClose}
-          className="min-h-11 w-full rounded-full bg-ink px-3 py-2 text-sm font-medium text-paper transition hover:bg-ink/85 lg:min-h-9"
-        >
-          Done
+  async function respond(requestId: string, accept: boolean) {
+    setPending(requestId);
+    setError("");
+    try {
+      await contribute(accept ? { action: "updateRelationship", id: requestId, patch: { confirmed: true, closeness: null, kinds: [] } }
+        : { action: "deleteRelationship", id: requestId, pendingOnly: true });
+      onChanged(accept ? "Connection acknowledged" : "Request declined");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update this request."); }
+    finally { setPending(null); }
+  }
+  return <PanelSheet
+    labelledBy={id}
+    onClose={onClose}
+    desktop={inbox ? "popover" : "card"}
+    mobileHeight="max-h-[85dvh]"
+    title={<>
+    <p className="eyebrow">{inbox ? "Awaiting your reply" : "Your map"}</p>
+    <h2 id={id} className="font-display text-3xl">{inbox ? "Connection requests" : "Your connections"}</h2>
+  </>}>
+    {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
+    {inbox && rows.length > 0 && <p className="mb-3 text-sm text-ink-2">Acknowledge to show your connection on the shared map. Declining clears the request. They can ask again.</p>}
+    {!rows.length && <p className="py-3 text-sm text-ink-2">{inbox ? "You’re all caught up. New connection requests will appear here." : "Add someone you know to start your map."}</p>}
+    {!inbox && rows.length > 0 && <label className="mb-2 block text-sm">Find a connection<input className="field mt-1" value={query} onChange={event => setQuery(event.target.value)} /></label>}
+    {!inbox && query && !visibleRows.length && <p className="py-3 text-sm text-ink-2">No matching connections.</p>}
+    <ul className="divide-y divide-line">{visibleRows.map(({ tie: r, other }) => {
+      return <li key={r.id} className="py-3">
+        <button className="flex min-h-11 w-full items-center gap-3 text-left hover:underline" onClick={() => onProfile(other.id)}>
+          <Avatar name={other.name} size="sm" claimed={other.claimed} />
+          <span className="font-display text-2xl">{other.name}</span>
+          <span aria-hidden className="ml-auto text-ink-3">→</span>
         </button>
-      }
-    >
-        {data.people.length <= 1 ? (
-          <p className="px-3 py-6 text-center text-sm text-ink-3">
-            Add more people first, then connect them here.
-          </p>
-        ) : (
-          <>
-            {connected.length > 0 && (
-              <Section title="Connected">
-                {connected.map((c) => (
-                  <CandidateRow
-                    key={c.person.id}
-                    candidate={c}
-                    onChange={(cat) => apply(c.person, cat, true)}
-                  />
-                ))}
-              </Section>
-            )}
-
-            <Section
-              title={connected.length > 0 ? "Add a connection" : "People"}
-              action={
-                <label className="flex items-center gap-2 text-xs text-ink-2">
-                  <span>Filter</span>
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="name…"
-                    className="field lg:min-h-9 w-28 !py-1"
-                  />
-                </label>
-              }
-            >
-              {unconnected.length === 0 ? (
-                <p className="px-3 py-4 text-center text-xs text-ink-3">
-                  {query ? `No matches for “${query}”.` : "Everyone connected."}
-                </p>
-              ) : (
-                unconnected.map((c) => (
-                  <CandidateRow
-                    key={c.person.id}
-                    candidate={c}
-                    onChange={(cat) => apply(c.person, cat, false)}
-                  />
-                ))
-              )}
-            </Section>
-          </>
-        )}
-    </PanelSheet>
-  );
-}
-
-function Section({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mb-2">
-      <div className="flex items-center justify-between px-3 py-1.5">
-        <h3 className="eyebrow">
-          {title}
-        </h3>
-        {action}
-      </div>
-      <ul className="space-y-0.5">{children}</ul>
-    </section>
-  );
-}
-
-function CandidateRow({
-  candidate,
-  onChange,
-}: {
-  candidate: Candidate;
-  onChange: (category: Category | null) => void;
-}) {
-  const { person, mutualCount } = candidate;
-  return (
-    <li className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 hover:bg-sunken">
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium">
-          {person.name}
-        </span>
-        {mutualCount > 0 && (
-          <span className="text-[11px] text-ink-3">
-            {mutualCount} mutual
-          </span>
-        )}
-      </span>
-      <StrengthPicker value={candidate.category} onChange={onChange} />
-    </li>
-  );
+        <p className={r.confirmed ? "mt-1 text-sm text-ink-2" : "mt-1 text-sm text-pending"}>{connectionStatus(r)}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {inbox && <><Button variant="solid" disabled={!!pending} onClick={() => respond(r.id, true)}>{pending === r.id ? "Saving…" : "Yes, I know them"}</Button>
+            <Button disabled={!!pending} onClick={() => respond(r.id, false)}>Decline</Button></>}
+          <Button variant="ghost" disabled={!!pending} onClick={() => onEdit(other.id)}>{inbox ? "Review details" : "Manage connection"}</Button>
+        </div>
+      </li>;
+    })}</ul>
+    {!inbox && <Button className="mt-4" onClick={onAdd}>Add a connection</Button>}
+  </PanelSheet>;
 }

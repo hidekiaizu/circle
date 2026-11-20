@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import GraphCanvas from "@/components/graph/GraphCanvas";
-import ClosenessDialog from "@/components/dialogs/ClosenessDialog";
+import ContributionDialog from "@/components/dialogs/ContributionDialog";
+import { incomingRequests } from "@/lib/contribution";
 import MapKey from "@/components/dialogs/MapKey";
 import Welcome from "@/components/dialogs/Welcome";
 import ConnectionsEditor from "@/components/panels/ConnectionsEditor";
@@ -31,7 +32,6 @@ import {
   type FilterKey,
 } from "@/lib/selectors";
 import { findRelationship } from "@/lib/store-core";
-import { myCloseness } from "@/lib/types";
 import MapControls from "./MapControls";
 import MapOverlays from "./MapOverlays";
 import MobileNav from "./MobileNav";
@@ -76,12 +76,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     loading,
     error,
     claimedPersonId: meId,
-    setRelationship,
-    removeRelationship,
   } = useGraphStore();
   const [state, dispatch] = useReducer(explorerReducer, false, initialExplorerState);
   const [colorBy, setColorBy] = useState<ColorBy>("major");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const previousFilters = useRef(EMPTY_FILTERS);
   const [toast, setToast] = useState<string | null>(null);
 
   // Auto-dismiss the confirmation toast after a few seconds.
@@ -115,8 +114,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     (id: string | null) => (id ? (data.people.find((person) => person.id === id) ?? null) : null),
     [data.people],
   );
-  const nameOf = useCallback((id: string) => personById(id)?.name ?? "someone", [personById]);
-
   const me = personById(meId);
   const selectedPerson = personById(selectedPersonId(state));
   const focusedPerson = personById(state.focusedId);
@@ -131,15 +128,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           relationship.personAId === focusedPerson.id || relationship.personBId === focusedPerson.id,
       ).length
     : 0;
-  const requestCount = meId
-    ? data.relationships.filter(
-        (relationship) =>
-          !relationship.confirmed &&
-          relationship.proposedByPersonId !== null &&
-          relationship.proposedByPersonId !== meId &&
-          (relationship.personAId === meId || relationship.personBId === meId),
-      ).length
-    : 0;
+  const requestCount = incomingRequests(data, meId).length;
   const filterChips = activeFilterChips(filters);
   const summary = hydrated
     ? `${pluralize(forceData.nodes.length, "person", "people")} · ${pluralize(forceData.links.length, "connection", "connections")}`
@@ -150,11 +139,13 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const panel = state.panel;
   const showPerson = panel?.kind === "person" && selectedPerson !== null;
   const showEdge = panel?.kind === "edge" && selectedRelationship !== null;
-  const showConnections = panel?.kind === "connections" && me !== null;
+  const showConnections = (panel?.kind === "connections" || panel?.kind === "requests") && me !== null;
   const showAdd = panel?.kind === "add";
   const showFilters = panel?.kind === "filters";
   const panelOpen = showPerson || showEdge || showConnections || showAdd || showFilters;
-  const dialogOpen = state.dialog !== null && (state.dialog.kind !== "welcome" || hydrated);
+  const dialogOpen = state.dialog !== null &&
+    (state.dialog.kind !== "welcome" || hydrated) &&
+    (state.dialog.kind !== "contribution" || !!personById(state.dialog.personId));
   // Below lg an open sheet or dialog takes over, so the bars step aside.
   const mobileSurfaceOpen = panelOpen || dialogOpen;
 
@@ -164,6 +155,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const openMe = useCallback(() => {
     if (meId) dispatch({ type: "selectPerson", id: meId });
   }, [meId]);
+
+  const closeProfile = () => {
+    if (state.returnView) setFilters(previousFilters.current);
+    dispatch({ type: "closePanel" });
+  };
 
   const dismissWelcome = useCallback(() => {
     markWelcomeSeen();
@@ -181,30 +177,15 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   }, []);
 
   // Connect mode: tapping someone else asks how well I know them.
-  const handleConnectClick = useCallback(
-    (id: string) => {
-      if (!meId || id === meId) return;
-      dispatch({ type: "openDialog", dialog: { kind: "closeness", personId: id } });
-    },
-    [meId],
-  );
-
-  const handleLinkClick = useCallback(
-    (linkId: string) => {
-      const relationship = data.relationships.find((candidate) => candidate.id === linkId);
-      if (!relationship) return;
-      if (!state.connectMode) {
-        dispatch({ type: "selectEdge", id: linkId });
-        return;
-      }
-      // In connect mode, tapping one of my own lines removes it.
-      if (meId !== relationship.personAId && meId !== relationship.personBId) return;
-      const other = relationship.personAId === meId ? relationship.personBId : relationship.personAId;
-      removeRelationship(linkId);
-      setToast(`Removed your connection with ${nameOf(other)}`);
-    },
-    [data.relationships, meId, nameOf, removeRelationship, state.connectMode],
-  );
+  const editConnection = (id: string) => {
+    if (meId && id !== meId) dispatch({ type: "openDialog", dialog: { kind: "contribution", personId: id } });
+  };
+  const createEntry = (name: string) => dispatch({ type: "openDialog", dialog: { kind: "newPerson", name } });
+  const inspectResult = (id: string) => {
+    previousFilters.current = filters;
+    if (!filteredData.people.some(p => p.id === id)) setFilters(EMPTY_FILTERS);
+    dispatch({ type: "selectPerson", id, returnOnClose: true });
+  };
 
   // Deep links: `?person=<id>` opens someone, `?panel=add|filters` and
   // `?dialog=key` open a surface. Handled once, after the graph has loaded.
@@ -217,7 +198,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     const panelParam = searchParams.get("panel");
     const dialogParam = searchParams.get("dialog");
     if (!personId && !panelParam && !dialogParam) {
-      if (!readWelcomeSeen()) {
+      if (!requestCount && !readWelcomeSeen()) {
         queueMicrotask(() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } }));
       }
       return;
@@ -227,17 +208,17 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
       markWelcomeSeen();
       dispatch({ type: "closeDialog" });
       if (personId) dispatch({ type: "selectPerson", id: personId });
-      if (panelParam === "add" || panelParam === "filters") dispatch({ type: "openPanel", panel: panelParam });
+      if (panelParam === "add" || panelParam === "filters" || panelParam === "requests") dispatch({ type: "openPanel", panel: panelParam });
       if (panelParam === "connections" && meId) dispatch({ type: "openConnections", meId });
       if (dialogParam === "key") dispatch({ type: "openDialog", dialog: { kind: "key" } });
       if (dialogParam === "welcome") dispatch({ type: "openDialog", dialog: { kind: "welcome" } });
     });
-  }, [hydrated, searchParams, data.people, meId]);
+  }, [hydrated, searchParams, data.people, meId, requestCount]);
 
-  const closenessTarget = state.dialog?.kind === "closeness" ? personById(state.dialog.personId) : null;
-  const closenessExisting =
-    closenessTarget && meId ? (findRelationship(data, meId, closenessTarget.id) ?? null) : null;
-  const alone = hydrated && !loading && data.people.length <= 1;
+  const dialog = state.dialog;
+  const target = dialog?.kind === "contribution" ? personById(dialog.personId) : null;
+  const ownTie = target && meId ? findRelationship(data, meId, target.id) : undefined;
+  const alone = hydrated && !!meId && !data.relationships.some(r => r.personAId === meId || r.personBId === meId);
 
   return (
     <main className="graph-shell relative flex flex-col bg-paper">
@@ -250,7 +231,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         connectMode={state.connectMode}
         searchOpen={state.searchOpen}
         hiddenOnMobile={mobileSurfaceOpen}
-        onPickPerson={selectPerson}
+        onPickPerson={inspectResult}
+        onNewEntry={createEntry}
+        onRequests={() => dispatch({ type: "openPanel", panel: "requests" })}
         onCloseSearch={() => dispatch({ type: "closeSearch" })}
         onAdd={() => dispatch({ type: "togglePanel", panel: "add" })}
         onOpenMe={openMe}
@@ -273,8 +256,8 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             zoomRequest={state.zoomRequest}
             connectMode={state.connectMode}
             pendingSourceId={state.connectMode ? meId : null}
-            onNodeClickConnect={handleConnectClick}
-            onLinkClick={handleLinkClick}
+            onNodeClickConnect={editConnection}
+            onLinkClick={(id) => dispatch({ type: "selectEdge", id })}
           />
         </div>
 
@@ -322,14 +305,16 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         {showAdd && (
           <ManagePanel
             onClose={() => dispatch({ type: "closePanel" })}
-            onChanged={setToast}
-            onPersonAdded={selectPerson}
-            onPersonConnected={selectPerson}
+            onPick={editConnection}
+            onCreate={createEntry}
           />
         )}
         {showConnections && (
           <ConnectionsEditor
-            person={me}
+            inbox={panel?.kind === "requests"}
+            onProfile={inspectResult}
+            onAdd={openAdd}
+            onEdit={editConnection}
             onChanged={setToast}
             onClose={() => dispatch({ type: "closePanel" })}
           />
@@ -340,10 +325,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             person={selectedPerson}
             data={data}
             onSelectPerson={selectPerson}
+            onEdit={editConnection}
             onEditConnections={(id) => {
               if (id === meId) dispatch({ type: "openConnections", meId: id });
             }}
-            onClose={() => dispatch({ type: "closePanel" })}
+            onClose={closeProfile}
           />
         )}
         {showEdge && (() => {
@@ -356,7 +342,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
               personA={personA}
               personB={personB}
               onSelectPerson={selectPerson}
-              onRemoved={(aName, bName) => setToast(`Removed the connection between ${aName} and ${bName}`)}
+              onEdit={editConnection}
               onClose={() => dispatch({ type: "closePanel" })}
             />
           );
@@ -411,21 +397,19 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           onClose={dismissWelcome}
         />
       )}
-      {closenessTarget && meId && (
-        <ClosenessDialog
-          name={closenessTarget.name}
-          connected={closenessExisting !== null}
-          current={closenessExisting ? myCloseness(closenessExisting) : null}
-          onPick={(category) => {
-            setRelationship(meId, closenessTarget.id, category);
-            if (category === null) setToast(`Removed your connection with ${closenessTarget.name}`);
-            else if (closenessExisting) setToast(`Updated your connection with ${closenessTarget.name}`);
-            else setToast(`You said you know ${closenessTarget.name}`);
-            dispatch({ type: "closeDialog" });
-          }}
-          onCancel={() => dispatch({ type: "closeDialog" })}
-        />
-      )}
+      {(target || dialog?.kind === "newPerson") && <ContributionDialog
+        key={target?.id ?? "new"}
+        person={target ?? undefined}
+        tie={ownTie}
+        initialName={dialog?.kind === "newPerson" ? dialog.name : undefined}
+        onClose={() => dispatch({ type: "closeDialog" })}
+        onSaved={(id, message, removed) => {
+          dispatch({ type: "closeDialog" });
+          setToast(message);
+          if (removed && (showEdge || (showPerson && !target?.claimed))) dispatch({ type: "showAll" });
+          else if (!removed && (showAdd || dialog?.kind === "newPerson")) inspectResult(id);
+        }}
+      />}
     </main>
   );
 }

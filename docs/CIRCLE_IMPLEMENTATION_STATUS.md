@@ -1,8 +1,8 @@
 # Circle — Implementation Status and Roadmap
 
-Last updated: 2026-11-20 · Phase 2A visual redesign on `feat/phase-2a-redesign` (base `3efbf71`).
+Updated 2026-11-20 for Phase 2B on `feat/phase-2a-redesign`, from Phase 2A checkpoint `39a6ec8`.
 
-> **Read §0a, §0b and §0c first.** They record what changed after the audit.
+> **Read §0a through §0d first.** They record what changed after the audit.
 > Sections 1–3 describe the code as audited; items since fixed are marked
 > **FIXED**.
 
@@ -334,6 +334,86 @@ and profile-based request actions are available for the next interaction-design
 pass. Reuse the reducer, shared sheets and account-specific graph projection
 when implementing a unified add flow or inbox. Relating and discovery remain
 later roadmap work.
+
+## 0d. Phase 2B — core relationship interactions, 2026-11-20
+
+### Recording a connection
+
+Add opens a search of people visible to the signed-in member. Choose a person
+or create a private unclaimed entry, then choose **I know them directly**.
+That explicit acknowledgment records a one-sided connection. Opening a profile,
+finding the same club or seeing a shared neighbor creates no relationship.
+The form explains who can see the request. A private entry can be invited
+after saving, and two people with the same name can have separate entries.
+
+The graph, profiles, search and the member's connection list use the same
+editor. Optional private details open on demand during creation and are
+expanded for editing. A member can set or clear closeness and select Family
+or Partner. The editor initializes from `relationship.mine`. Two people can
+acknowledge the same connection and give entirely different answers.
+
+### Requests, profiles and search
+
+- An ochre request count opens the inbox on desktop and phone. The account
+  menu also opens it when the count is zero. Each incoming row names the
+  sender, opens their profile, and lets the recipient acknowledge or decline.
+  An acknowledgment needs no rating. A decline deletes the pending request,
+  and the sender can ask again. We kept this behavior because a persistent
+  refusal would require a decision on duration and how to reverse it.
+- Profiles distinguish incoming, outgoing, mutual and unrecorded connections.
+  They show the viewer's own details and relevant visible neighbors. Withdraw
+  and remove actions explain the effect before saving. Removing a mutual
+  connection deletes the line and its associated details for both people.
+- Search shows visible profile context to distinguish names and supports
+  keyboard selection. Opening a result focuses its node. Closing it returns
+  to the previous panel, neighborhood and filters. A search with no matches
+  offers to start a private entry with the typed name.
+- Empty states offer the first direct connection or show incoming requests.
+  The phone inbox fits short lists and scrolls when it needs more space.
+  Paper, ink, ochre request indicators and the Phase 2A panel layout carry
+  through the new surfaces.
+
+### Implementation
+
+`ContributionDialog` replaces the separate closeness form and strength picker.
+`ManagePanel` selects a person and `ConnectionsEditor` contains the member's
+connections and inbox. `AppShell` and `explorer-state.ts` coordinate search,
+graph focus and return navigation. `contribution.ts`, `GraphStore` and
+`GraphApiRepository` share one mutation interface. The app updates the map
+after the server accepts a contribution. A failed write leaves feedback in
+the form. Other members receive updates on the existing 15-second poll.
+
+`graph-actions.ts` writes optional closeness and validated kinds on the
+reporter's own perspective in the same transaction as a new tie or private
+entry. Decline and withdraw require a still-pending tie at deletion time,
+protecting a connection acknowledged while the form was open. Phase 2B
+required no schema migration, dependency update or change to graph visibility.
+
+### Verification
+
+| Evidence | What passed |
+|---|---|
+| Two signed-in Chrome sessions, production build, existing Supabase database | Used a fresh synthetic originator entry and its operator-issued invitation. A claimed the entry, created an unrated private person and invited B. B claimed it in a second session, saw A in the inbox and acknowledged without a rating. Both API responses showed a mutual connection. |
+| Private edits and search | A saved closeness 5 and Family. B saved 2 and Partner. Each graph response contained only its viewer's assessment. B cleared closeness and A retained theirs. An additional unclaimed entry created by A was absent from B's graph response and search. |
+| Changes across sessions and errors | After removal, A found B and proposed the connection again. B declined, the tie disappeared, and A's stale edit returned HTTP 403 with inline feedback. A could propose again. An already-open inbox received the request on the normal polling cycle. Both temporary accounts were deleted through the account API and cleanup was verified in the database. |
+| Fixture browser review | Reviewed 1440×900 desktop and touch-emulated 390×844 phone. Exercised inbox/profile return, private editing, empty states, keyboard search, creation from no results and two distinct people with the same name. Both sizes passed the horizontal-overflow and browser page-error checks. |
+| Automated checks | `npm test` passed all 193 tests in 15 files. ESLint, TypeScript, the Next.js production build and `git diff --check` passed. The suite covers third-party visibility and neutral shared line strength. Live browser checks used two accounts. |
+
+The screenshots use fixture identities. Compare the phone profile
+[before Phase 2B](screenshots/phase-2b/before-profile-phone.png) and
+[after Phase 2B](screenshots/phase-2b/profile-phone.png). See also the
+[desktop inbox](screenshots/phase-2b/inbox-desktop.png),
+[private editor on a phone](screenshots/phase-2b/private-details-phone.png)
+and [same-name search results](screenshots/phase-2b/same-name-phone.png).
+
+### Phase 2C handoff
+
+Measure dense neighborhoods on a phone, especially node hit targets, fit and
+reheating during polling. Check the software keyboard and safe areas on a
+physical iPhone. Search restores the logical exploration state. Exact manual
+pan and zoom restoration is a remaining camera interaction to evaluate.
+Invitation links still rely on whoever holds the bearer token to claim the
+intended identity, as documented in §0b. Third-party observations remain disabled.
 
 ## 1. Verified current state
 
@@ -690,12 +770,11 @@ Navigator features, light theme.
 
 ## 8. Remaining work and open decisions
 
-### Next phase (make the model usable)
-1. A requests inbox: incoming one-sided ties, accept (with optional closeness)
-   or decline, visible on entry.
-2. One add-a-connection flow; retire the overlapping three.
-3. UI for kinds, and a clear "only you see this" treatment of closeness.
-4. A signed-in browser pass over everything changed in §0b.
+### Next phase
+
+Phase 2B delivered the requests inbox, unified add flow, private kinds and
+closeness editing, and two-account signed-in verification. See §0d for
+coverage and the graph and mobile checks recommended for Phase 2C.
 
 ### Product decisions still needed
 1. **Leaving Circle.** Proposed: *deactivate* hides the person and all their

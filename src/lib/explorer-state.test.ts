@@ -117,3 +117,13 @@ describe("explorer state", () => {
     expect(explorerReducer(state, { type: "closeSearch" })).toBe(state);
   });
 });
+
+it("returns from a requester's profile to the inbox and prior neighborhood", () => {
+  const state = run([
+    { type: "selectPerson", id: "leo" }, { type: "closePanel" },
+    { type: "openPanel", panel: "requests" },
+    { type: "selectPerson", id: "hana", returnOnClose: true }, { type: "closePanel" },
+  ]);
+  expect(state.panel).toEqual({ kind: "requests" });
+  expect(state.focusRequest?.id).toBe("leo");
+});

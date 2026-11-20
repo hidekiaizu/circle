@@ -21,6 +21,8 @@ export interface TopBarProps {
   /** Below lg, the bar steps aside while a sheet covers the screen. */
   hiddenOnMobile: boolean;
   onPickPerson: (id: string) => void;
+  onRequests: () => void;
+  onNewEntry: (name: string) => void;
   onCloseSearch: () => void;
   onAdd: () => void;
   onOpenMe: () => void;
@@ -45,6 +47,8 @@ export default function TopBar({
   searchOpen,
   hiddenOnMobile,
   onPickPerson,
+  onRequests,
+  onNewEntry,
   onCloseSearch,
   onAdd,
   onOpenMe,
@@ -56,7 +60,7 @@ export default function TopBar({
   const requests = requestCount > 0 && (
     <button
       type="button"
-      onClick={onOpenMe}
+      onClick={onRequests}
       className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-pending-soft px-3.5 text-sm font-medium text-pending transition-colors hover:bg-pending-soft/70 lg:min-h-9"
     >
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-pending" />
@@ -66,13 +70,8 @@ export default function TopBar({
 
   const account = me && (
     <Menu
-      label={requestCount ? `Your account, ${requestCount} pending ${requestCount === 1 ? "request" : "requests"}` : "Your account"}
-      trigger={
-        <span className="relative">
-          <Avatar name={me.name} me size="sm" />
-          {requestCount > 0 && <span aria-label={`${requestCount} pending requests`} className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-paper bg-pending lg:hidden" />}
-        </span>
-      }
+      label="Your account"
+      trigger={<Avatar name={me.name} me size="sm" />}
       triggerClassName="inline-flex h-11 w-11 items-center justify-center rounded-full transition-opacity hover:opacity-80"
     >
       {(close) => (
@@ -82,8 +81,9 @@ export default function TopBar({
             <p className="text-xs text-ink-3">Signed in</p>
           </div>
           <div className="my-1 h-px bg-line" />
+          <MenuItem onClick={() => { close(); onRequests(); }}>Connection requests · {requestCount}</MenuItem>
           <MenuItem onClick={() => { close(); onOpenMe(); }}>
-            {requestCount ? `Your connections · ${requestCount} pending` : "Your profile and connections"}
+            Your profile and connections
           </MenuItem>
           <MenuItem onClick={() => { close(); onToggleConnectMode(); }}>
             {connectMode ? "Stop connecting on the map" : "Connect by tapping the map"}
@@ -113,13 +113,13 @@ export default function TopBar({
 
         {/* Search (desktop) */}
         <div className="pointer-events-auto hidden w-80 lg:block xl:w-96">
-          <SearchBox people={people} onPick={onPickPerson} hideLabel />
+          <SearchBox people={people} onNewEntry={onNewEntry} onPick={onPickPerson} hideLabel />
         </div>
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-1.5 lg:pointer-events-auto lg:gap-2">
+          {requests}
           <div className="hidden items-center gap-2 lg:flex">
-            {requests}
             {me && (
               <Button
                 variant="primary"
@@ -139,7 +139,7 @@ export default function TopBar({
 
       {searchOpen && (
         <div className="px-3 pb-3 lg:hidden">
-          <SearchBox people={people} onPick={onPickPerson} onDismiss={onCloseSearch} autoFocus hideLabel />
+          <SearchBox people={people} onNewEntry={onNewEntry} onPick={onPickPerson} onDismiss={onCloseSearch} autoFocus hideLabel />
         </div>
       )}
     </header>

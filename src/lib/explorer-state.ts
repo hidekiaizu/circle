@@ -12,16 +12,18 @@ export type Panel =
   | { kind: "edge"; id: string }
   | { kind: "add" }
   | { kind: "connections" }
-  | { kind: "filters" };
+  | { kind: "filters" }
+  | { kind: "requests" };
 
 export type Dialog =
   | { kind: "key" }
   | { kind: "welcome" }
-  /** Connect mode: choosing my closeness with the person just tapped. */
-  | { kind: "closeness"; personId: string };
+  | { kind: "contribution"; personId: string }
+  | { kind: "newPerson"; name: string };
 
 export interface ExplorerState {
   panel: Panel | null;
+  returnView?: { panel: Panel | null; focusedId: string | null };
   dialog: Dialog | null;
   /** The person whose one-hop neighborhood the map is narrowed to. */
   focusedId: string | null;
@@ -37,12 +39,12 @@ export interface ExplorerState {
 }
 
 export type ExplorerAction =
-  | { type: "selectPerson"; id: string }
+  | { type: "selectPerson"; id: string; returnOnClose?: boolean }
   | { type: "selectEdge"; id: string }
   /** A tap on empty map: put away whatever was being inspected. */
   | { type: "clearSelection" }
-  | { type: "openPanel"; panel: "add" | "filters" }
-  | { type: "togglePanel"; panel: "add" | "filters" }
+  | { type: "openPanel"; panel: "add" | "filters" | "requests" }
+  | { type: "togglePanel"; panel: "add" | "filters" | "requests" }
   /** My own connections editor, centered on me. */
   | { type: "openConnections"; meId: string }
   | { type: "closePanel" }
@@ -83,6 +85,7 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
       return {
         ...state,
         ...focusOn(state, action.id),
+        returnView: action.returnOnClose ? { focusedId: state.focusedId, panel: state.panel } : undefined,
         panel: { kind: "person", id: action.id },
         searchOpen: false,
       };
@@ -99,6 +102,11 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
     case "openConnections":
       return { ...state, ...focusOn(state, action.meId), panel: { kind: "connections" } };
     case "closePanel":
+      if (state.panel?.kind === "person" && state.returnView) {
+        const { focusedId, panel } = state.returnView;
+        return { ...state, panel, focusedId, returnView: undefined,
+          focusRequest: focusedId ? focusOn(state, focusedId).focusRequest : null, fitRequest: state.fitRequest + 1 };
+      }
       return state.panel ? { ...state, panel: null } : state;
     case "openDialog":
       return { ...state, dialog: action.dialog };

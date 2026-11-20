@@ -3,24 +3,8 @@
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 
-const POINTS: { title: string; body: string }[] = [
-  {
-    title: "Everyone here is a dot.",
-    body: "You are the one ringed in red. Tap anyone to see who they know.",
-  },
-  {
-    title: "A line means two people know each other.",
-    body: "It turns solid once both of them have said so.",
-  },
-  {
-    title: "How close you are stays with you.",
-    body: "Your rating of a connection is never shown to the other person or to anyone else.",
-  },
-];
-
 /**
- * First-run introduction, shown once (the caller persists dismissal). Three
- * things to know about the map, then straight into adding a connection.
+ * First-run introduction, shown once (the caller persists dismissal).
  */
 export default function Welcome({
   onStart,
@@ -49,22 +33,11 @@ export default function Welcome({
         </>
       }
     >
-      <ol className="mt-2 space-y-4">
-        {POINTS.map((point, index) => (
-          <li key={point.title} className="flex gap-4">
-            <span
-              aria-hidden
-              className="font-display text-2xl leading-none text-ink-3"
-            >
-              {index + 1}
-            </span>
-            <div>
-              <p className="text-sm font-medium text-ink">{point.title}</p>
-              <p className="mt-0.5 text-sm leading-relaxed text-ink-2">{point.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <p className="mt-2 text-sm leading-relaxed text-ink-2">
+        Find yourself by the red ring. Tap a person to explore their connections,
+        or add someone you know directly. A connection appears on the shared
+        map once you both acknowledge it. Your closeness and relationship kinds stay private.
+      </p>
       <button
         type="button"
         onClick={onShowKey}

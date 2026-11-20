@@ -377,3 +377,23 @@ describe("removing and deleting", () => {
     expect(stored().people.some((person) => person.id === "p-new")).toBe(false);
   });
 });
+
+describe("direct acknowledgment without a rating", () => {
+  it("records kinds and a null rating atomically on a new report", async () => {
+    const relationship = { ...report("alice", "bob", 3).relationship, closeness: null, kinds: ["partner"] };
+    expect(await act("alice", { action: "insertRelationship", relationship })).toBe(200);
+    expect((await tieFor("alice", TIE))?.mine).toEqual({ closeness: null, kinds: ["partner"] });
+    expect((await tieFor("bob", TIE))?.mine).toBeUndefined();
+    expect(await rawGraphFor("bob")).not.toContain("partner");
+    expect(await tieFor("carol", TIE)).toBeUndefined();
+    expect(await act("bob", { action: "updateRelationship", id: TIE, patch: { confirmed: true } })).toBe(200);
+    expect(await act("bob", { action: "deleteRelationship", id: TIE, pendingOnly: true })).toBe(409);
+    expect((await tieFor("alice", TIE))?.confirmed).toBe(true);
+  });
+
+  it("rejects invalid kinds before creating a placeholder", async () => {
+    const relationship = { ...report("alice", "new", 3).relationship, closeness: null, kinds: ["other"] };
+    expect(await act("alice", { action: "addConnectedPerson", person: { id: "new", name: "New" }, relationship })).toBe(400);
+    expect((await graphFor("alice")).people.some(p => p.id === "new")).toBe(false);
+  });
+});
