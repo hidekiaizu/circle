@@ -7,12 +7,13 @@ import { endpointId, focusNodeIds, linkDistance, linkForceStrength, linkOpacity,
 import { anchorLayout, hitSpacing, nearestTap } from "@/lib/graph-layout";
 import { hitRadius, nodeRadius, shouldShowLabel } from "@/lib/graph-view";
 import { NEUTRAL_STRENGTH } from "@/lib/strength";
-import { ACCENT, ACCENT_RGB, INK, INK_FAINT, INK_RGB, PAPER, PENDING, SURFACE } from "@/lib/theme";
+import { ACCENT, ACCENT_RGB, INK, INK_FAINT, INK_RGB, NODE_DIM, PAPER, PENDING, SURFACE } from "@/lib/theme";
 import { MAX_ZOOM, MIN_ZOOM, useMapCamera, type CameraProps } from "./useMapCamera";
 
 interface GraphViewProps extends CameraProps {
   data: ForceGraphData;
   projection: ForceGraphData;
+  overlay: { people: Set<string>; ties: Set<string> } | null;
   visible: { people: Set<string>; ties: Set<string> };
   selectedId: string | null;
   meId: string | null;
@@ -25,7 +26,7 @@ interface GraphViewProps extends CameraProps {
 }
 
 export default function GraphView(props: GraphViewProps) {
-  const { data: graphData, projection, visible, selectedId, meId, focusedId,
+  const { data: graphData, projection, visible, overlay, selectedId, meId, focusedId,
     connectMode, pendingSourceId, onSelect, onNodeClickConnect, onLinkClick } = props;
   const fgRef = useRef<ForceGraphMethods<GraphNode, GraphLink> | undefined>(undefined);
   const container = useRef<HTMLDivElement>(null);
@@ -63,10 +64,12 @@ export default function GraphView(props: GraphViewProps) {
   const visibleLinks = useMemo(() => projection.links.filter(l => visible.ties.has(l.id)), [projection, visible]);
   const focusIds = useMemo(() => focusedId && visible.people.has(focusedId)
     ? focusNodeIds(focusedId, { nodes: [], links: visibleLinks }) : null, [focusedId, visible, visibleLinks]);
-  const nodes = useMemo(() => graphData.nodes.filter(n => visible.people.has(n.id) && (!focusIds || focusIds.has(n.id))),
-    [graphData, visible, focusIds]);
+  const nodes = useMemo(() => graphData.nodes.filter(n => overlay?.people.has(n.id) || (visible.people.has(n.id) && (!focusIds || focusIds.has(n.id)))),
+    [graphData, visible, focusIds, overlay]);
   const drawn = useMemo(() => new Set(nodes.map(n => n.id)), [nodes]);
-  const camera = useMapCamera(fgRef, container, size, nodes, props);
+  const frameNodes = useMemo(() => overlay ? nodes.filter(n => overlay.people.has(n.id)) : nodes, [nodes, overlay]);
+  const frameKey = useMemo(() => overlay ? JSON.stringify([...overlay.people]) : undefined, [overlay]);
+  const camera = useMapCamera(fgRef, container, size, frameNodes, props, frameKey);
   const radius = nodeRadius(size.width);
   const dragId = useRef<string | null>(null);
   const tick = useRef(0);
@@ -85,7 +88,7 @@ export default function GraphView(props: GraphViewProps) {
     const name = people.get(n.id)?.name ?? n.name;
     return n.id === meId ? name + " · You" : name;
   };
-  const important = (id: string) => id === (selectedId ?? focusedId) || id === hovered || id === meId;
+  const important = (id: string) => overlay?.people.has(id) || id === (selectedId ?? focusedId) || id === hovered || id === meId;
   const dotSize = (scale: number) => nodes.length <= 32 ? Math.max(radius, 7 / scale) : radius;
   const incident = (l: GraphLink) => selectedId && (endpointId(l.source) === selectedId || endpointId(l.target) === selectedId);
 
@@ -128,17 +131,21 @@ export default function GraphView(props: GraphViewProps) {
           graphData={graphData}
           backgroundColor="rgba(0,0,0,0)" minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM}
           nodeVisibility={n => drawn.has(n.id)}
-          linkVisibility={l => visible.ties.has(l.id) && drawn.has(endpointId(l.source)) && drawn.has(endpointId(l.target))}
+          linkVisibility={l => overlay?.ties.has(l.id) || (visible.ties.has(l.id) && drawn.has(endpointId(l.source)) && drawn.has(endpointId(l.target)))}
           nodeRelSize={radius}
           nodeLabel={() => ""}
           linkColor={l => {
             const style = ties.get(l.id) ?? l;
+            if (overlay) {
+              if (overlay.ties.has(l.id)) return ACCENT;
+              return style.confirmed ? `rgba(${INK_RGB},0.09)` : PENDING + "42";
+            }
             if (!style.confirmed) return PENDING;
             const alpha = linkOpacity(style.strength);
             return incident(l) ? `rgba(${ACCENT_RGB},${Math.min(1, alpha + 0.25)})` :
               `rgba(${INK_RGB},${alpha * (selectedId ? 0.36 : 0.72)})`;
           }}
-          linkWidth={l => linkWidth((ties.get(l.id) ?? l).strength) * 0.5 + (incident(l) ? 0.6 : 0)}
+          linkWidth={l => overlay ? (overlay.ties.has(l.id) ? 3.5 : 0.7) : linkWidth((ties.get(l.id) ?? l).strength) * 0.5 + (incident(l) ? 0.6 : 0)}
           linkLineDash={l => (ties.get(l.id) ?? l).confirmed ? null : [3, 3]}
           d3AlphaDecay={0.065} d3VelocityDecay={0.32}
           warmupTicks={graphData.nodes.length > 500 ? 18 : 38} cooldownTicks={reducedMotion ? 1 : 55}
@@ -167,11 +174,12 @@ export default function GraphView(props: GraphViewProps) {
           nodeCanvasObject={(n, ctx, scale) => {
             const x = n.x ?? 0, y = n.y ?? 0;
             const style = people.get(n.id) ?? n;
-            const dot = dotSize(scale);
+            const dot = overlay?.people.has(n.id) ? Math.max(radius, 6 / scale) : dotSize(scale);
             const marked = important(n.id) || (connectMode && n.id === pendingSourceId);
+            const muted = overlay && !marked;
             ctx.beginPath();
             ctx.arc(x, y, dot, 0, 2 * Math.PI);
-            ctx.fillStyle = style.claimed ? style.color : SURFACE;
+            ctx.fillStyle = muted ? NODE_DIM : style.claimed ? style.color : SURFACE;
             ctx.fill();
             if (!style.claimed) {
               ctx.save(); ctx.setLineDash([2 / scale, 2 / scale]);
@@ -183,6 +191,7 @@ export default function GraphView(props: GraphViewProps) {
               ctx.strokeStyle = n.id === hovered && n.id !== selectedId && n.id !== meId ? INK : ACCENT;
               ctx.lineWidth = 1.6 / scale; ctx.stroke();
             }
+            if (muted) return;
             if (dot * scale >= 7) {
               ctx.font = `600 ${dot * 0.9}px ${font.current}`;
               ctx.textAlign = "center"; ctx.textBaseline = "middle";

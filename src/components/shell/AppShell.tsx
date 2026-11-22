@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import GraphCanvas from "@/components/graph/GraphCanvas";
+import ConnectionPathPanel from "@/components/panels/ConnectionPathPanel";
+import { confirmedNetwork, connectionOverlay, mutualFriendIds, shortestRoutes } from "@/lib/connection-paths";
 import ContributionDialog from "@/components/dialogs/ContributionDialog";
 import { incomingRequests } from "@/lib/contribution";
 import MapKey from "@/components/dialogs/MapKey";
@@ -82,7 +84,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const [state, dispatch] = useReducer(explorerReducer, false, initialExplorerState);
   const [colorBy, setColorBy] = useState<ColorBy>("major");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const previousFilters = useRef(EMPTY_FILTERS);
   const [toast, setToast] = useState<string | null>(null);
 
   // Auto-dismiss the confirmation toast after a few seconds.
@@ -111,13 +112,32 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   }), [filteredData]);
 
   // ----- Derived values ----------------------------------------------------
-  const personById = useCallback(
-    (id: string | null) => (id ? (data.people.find((person) => person.id === id) ?? null) : null),
-    [data.people],
-  );
+  const people = useMemo(() => new Map(data.people.map(person => [person.id, person])), [data.people]);
+  const personById = (id: string | null) => id ? people.get(id) ?? null : null;
   const me = personById(meId);
   const selectedPerson = personById(selectedPersonId(state));
-  const focusedPerson = state.focusedId && visible.people.has(state.focusedId) ? personById(state.focusedId) : null;
+  const path = state.panel?.kind === "path" ? state.panel : null;
+  const destination = personById(path?.id ?? null);
+  const network = useMemo(() => confirmedNetwork(data), [data]);
+  const mutualSubject = selectedPerson?.id ?? destination?.id;
+  const mutuals = useMemo(() => meId && mutualSubject ? mutualFriendIds(network, meId, mutualSubject) : [], [network, meId, mutualSubject]);
+  const showPath = !!(me && destination && path && !path.inspecting);
+  const result = useMemo(() => showPath && meId && destination
+    ? shortestRoutes(network, meId, destination.id) : null, [showPath, network, meId, destination]);
+  const choice = Math.max(0, Math.min(path?.choice ?? 0, (result?.routes.length ?? 1) - 1));
+  const route = result?.routes[choice];
+  const mode = path?.mode;
+  const overlay = useMemo(() => showPath && meId && destination && mode
+    ? connectionOverlay(network, meId, destination.id, route, mutuals, mode) : null,
+    [showPath, network, meId, destination, route, mutuals, mode]);
+  const outsideFilters = !!overlay && ([...overlay.people].some(id => !visible.people.has(id)) ||
+    [...overlay.ties].some(id => !visible.ties.has(id)));
+  // Temporarily include a route member's neighborhood while inspecting them.
+  // The underlying filter selection is still available on return.
+  const mapVisible = useMemo(() => path?.inspecting ? {
+    people: new Set(people.keys()), ties: new Set(data.relationships.map(r => r.id)),
+  } : visible, [path?.inspecting, people, data.relationships, visible]);
+  const focusedPerson = state.focusedId && mapVisible.people.has(state.focusedId) ? personById(state.focusedId) : null;
   const selectedRelationship = useMemo(() => {
     const id = selectedEdgeId(state);
     return id ? (data.relationships.find((relationship) => relationship.id === id) ?? null) : null;
@@ -138,12 +158,12 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   // Which panel is actually showing. A panel whose subject has disappeared
   // (for example removed by someone else) simply is not rendered.
   const panel = state.panel;
-  const showPerson = panel?.kind === "person" && selectedPerson !== null;
+  const showPerson = (panel?.kind === "person" || !!(path?.inspecting && destination)) && selectedPerson !== null;
   const showEdge = panel?.kind === "edge" && selectedRelationship !== null;
   const showConnections = (panel?.kind === "connections" || panel?.kind === "requests") && me !== null;
   const showAdd = panel?.kind === "add";
   const showFilters = panel?.kind === "filters";
-  const panelOpen = showPerson || showEdge || showConnections || showAdd || showFilters;
+  const panelOpen = showPath || showPerson || showEdge || showConnections || showAdd || showFilters;
   const dialogOpen = state.dialog !== null &&
     (state.dialog.kind !== "welcome" || hydrated) &&
     (state.dialog.kind !== "contribution" || !!personById(state.dialog.personId));
@@ -152,9 +172,8 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
 
   // ----- Actions -----------------------------------------------------------
   const inspectResult = (id: string) => {
-    if (!state.returnView) previousFilters.current = filters;
     if (!visible.people.has(id)) setFilters(EMPTY_FILTERS);
-    dispatch({ type: "selectPerson", id, returnOnClose: true, camera: readCamera.current?.() });
+    dispatch({ type: "selectPerson", id, returnOnClose: true, filters, camera: readCamera.current?.() });
   };
   const openAdd = () => dispatch({ type: "openPanel", panel: "add" });
   const openMe = () => { if (meId) inspectResult(meId); };
@@ -164,9 +183,23 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     dispatch({ type: "locate", id: meId });
   };
   const closeProfile = () => {
-    if (state.returnView) setFilters(previousFilters.current);
+    if (!path && state.returnView?.filters) setFilters(state.returnView.filters);
+    if (showPath) requestAnimationFrame(() => document.getElementById("explore-connection")?.focus({ preventScroll: true }));
     dispatch({ type: "closePanel" });
   };
+
+  const inspectPathPerson = (id: string) => {
+    dispatch({ type: "inspectPathPerson", id, camera: path?.inspecting?.camera ?? readCamera.current?.() });
+  };
+
+  // Reconcile navigation in the same render as a changed authorization
+  // projection, including any filter snapshot belonging to the return view.
+  if (path && (!destination || !me)) {
+    if (!path.origin && state.returnView?.filters) setFilters(state.returnView.filters);
+    dispatch({ type: "pathUnavailable" });
+  } else if (path?.inspecting && !selectedPerson) {
+    dispatch({ type: "closePanel" });
+  }
 
   const dismissWelcome = useCallback(() => {
     markWelcomeSeen();
@@ -180,8 +213,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   }, [router, preview]);
 
   const handleNodeSelect = (id: string | null) => {
-    if (id) inspectResult(id);
-    else if (showPerson) closeProfile();
+    if (id && path) inspectPathPerson(id);
+    else if (id) inspectResult(id);
+    else if (showPerson || showPath) closeProfile();
     else dispatch({ type: "clearSelection" });
   };
 
@@ -249,16 +283,17 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
       />
 
       <div className="relative min-h-0 flex-1">
-        <div className={`${showPerson ? "h-[32dvh] lg:h-full" : "h-full"} ${panelOpen ? "lg:mr-[25.5rem]" : ""}`}>
+        <div className={`${showPath ? "h-[44dvh] lg:h-full" : showPerson ? "h-[32dvh] lg:h-full" : "h-full"} ${panelOpen ? "lg:mr-[25.5rem]" : ""}`}>
           <GraphCanvas
             data={forceData}
             projection={projection}
-            visible={visible}
+            visible={mapVisible}
+            overlay={overlay}
             readCamera={readCamera}
             restoreRequest={state.restoreRequest}
-            selectedId={showPerson ? selectedPerson.id : null}
+            selectedId={showPath ? destination.id : showPerson ? selectedPerson.id : null}
             meId={meId}
-            focusedId={focusedPerson?.id ?? null}
+            focusedId={showPath ? null : focusedPerson?.id ?? null}
             onSelect={handleNodeSelect}
             focusRequest={state.focusRequest}
             fitRequest={state.fitRequest}
@@ -266,7 +301,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             connectMode={state.connectMode}
             pendingSourceId={state.connectMode ? meId : null}
             onNodeClickConnect={editConnection}
-            onLinkClick={(id) => dispatch({ type: "selectEdge", id })}
+            onLinkClick={(id) => { if (!showPath) dispatch({ type: "selectEdge", id }); }}
           />
         </div>
 
@@ -276,9 +311,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           onStopConnecting={() => dispatch({ type: "toggleConnectMode" })}
           error={error}
           loading={loading}
-          focus={focusedPerson ? { name: focusedPerson.name, connections: focusedConnections } : null}
+          focus={!path && focusedPerson ? { name: focusedPerson.name, connections: focusedConnections } : null}
           onShowAll={() => dispatch({ type: "showAll" })}
-          chips={filterChips}
+          chips={path ? [] : filterChips}
           onRemoveChip={(key) => setFilters((current) => clearFilter(current, key as FilterKey))}
           onClearChips={() => setFilters(clearChipFilters)}
         />
@@ -328,12 +363,20 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             onClose={() => dispatch({ type: "closePanel" })}
           />
         )}
+        {showPath && result && <ConnectionPathPanel viewer={me} destination={destination} people={people}
+          mutuals={mutuals} mode={path.mode} routes={result.routes} choice={choice} hasMore={result.hasMore}
+          outsideFilters={outsideFilters} onChange={(mode, choice) => dispatch({ type: "changePath", mode, choice })}
+          onInspect={inspectPathPerson} onClose={closeProfile} />}
         {showPerson && (
           <InspectPanel
             key={selectedPerson.id}
             person={selectedPerson}
             data={data}
-            onSelectPerson={inspectResult}
+            onSelectPerson={path ? inspectPathPerson : inspectResult}
+            network={network}
+            mutualCount={mutuals.length}
+            backToPath={path ? closeProfile : undefined}
+            onExplore={mode => dispatch({ type: "openPath", id: selectedPerson.id, mode, camera: readCamera.current?.() })}
             onEdit={editConnection}
             onEditConnections={(id) => {
               if (id === meId) dispatch({ type: "openConnections", meId: id });

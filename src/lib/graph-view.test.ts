@@ -208,7 +208,7 @@ describe("framePadding / fitView", () => {
 });
 
 describe("sortNeighbors / connectionSummary", () => {
-  // me: bea (Friend, 2 mutual), cal (Close, 0 mutual), ann (Friend, 1 mutual),
+  // me: bea (Friend, 1 mutual), cal (Close, 0 mutual), ann (Friend, 1 mutual),
   // dan (Close, 1 mutual, pending).
   const data: GraphData = {
     people: [
@@ -235,18 +235,18 @@ describe("sortNeighbors / connectionSummary", () => {
     const rows = sortNeighbors("me", neighbors, "name", data);
     expect(Object.fromEntries(rows.map((r) => [r.person.id, r.mutualCount]))).toEqual({
       ann: 1,
-      bea: 2,
+      bea: 1,
       cal: 0,
       dan: 1,
     });
   });
 
   it("sorts by closeness, then mutual, then name", () => {
-    expect(names("closeness")).toEqual(["dan", "cal", "bea", "ann"]);
+    expect(names("closeness")).toEqual(["dan", "cal", "ann", "bea"]);
   });
 
   it("sorts by mutual, then closeness, then name", () => {
-    expect(names("mutual")).toEqual(["bea", "dan", "ann", "cal"]);
+    expect(names("mutual")).toEqual(["dan", "ann", "bea", "cal"]);
   });
 
   it("sorts by name case-insensitively", () => {

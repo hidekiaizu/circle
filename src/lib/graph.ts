@@ -1,3 +1,4 @@
+import { confirmedNetwork, mutualFriendIds } from "./connection-paths";
 import { visualStrength } from "./strength";
 import { colorForKey, colorKeyFor, type ColorBy } from "./selectors";
 import {
@@ -136,21 +137,6 @@ export function focusNodeIds(anchorId: string, data: ForceGraphData): Set<string
   return ids;
 }
 
-/** Index only the relationships in the caller's authorized projection. */
-export function visibleAdjacency(relationships: readonly Relationship[]) {
-  const index = new Map<string, Set<string>>();
-  function add(from: string, to: string) {
-    const neighbors = index.get(from);
-    if (neighbors) neighbors.add(to);
-    else index.set(from, new Set([to]));
-  }
-  for (const tie of relationships) {
-    add(tie.personAId, tie.personBId);
-    add(tie.personBId, tie.personAId);
-  }
-  return index;
-}
-
 export interface Neighbor {
   person: Person;
   relationship: Relationship;
@@ -194,17 +180,8 @@ export function mutualNeighbors(
   bId: string,
   data: GraphData,
 ): Person[] {
-  const aNeighbors = neighborIds(aId, data);
-  const bNeighbors = neighborIds(bId, data);
-  const peopleById = new Map(data.people.map((p) => [p.id, p]));
-  const mutuals: Person[] = [];
-  for (const id of aNeighbors) {
-    if (bNeighbors.has(id)) {
-      const p = peopleById.get(id);
-      if (p) mutuals.push(p);
-    }
-  }
-  return mutuals;
+  const ids = new Set(mutualFriendIds(confirmedNetwork(data), aId, bId));
+  return data.people.filter(person => ids.has(person.id));
 }
 
 export interface Candidate {
@@ -228,9 +205,8 @@ export interface Candidate {
 export function rankCandidatesFor(
   anchorId: string,
   data: GraphData,
+  adjacency = confirmedNetwork(data),
 ): Candidate[] {
-  const adjacency = visibleAdjacency(data.relationships);
-  const anchorNeighbors = adjacency.get(anchorId) ?? new Set<string>();
   const anchor = data.people.find(person => person.id === anchorId);
   const anchorClubs = new Set((anchor?.attributes?.clubs ?? []).map(club => club.trim().toLowerCase()));
 
@@ -244,11 +220,7 @@ export function rankCandidatesFor(
   const candidates: Candidate[] = data.people
     .filter((p) => p.id !== anchorId)
     .map((person) => {
-      const theirNeighbors = adjacency.get(person.id);
-      let mutualCount = 0;
-      for (const id of anchorNeighbors) {
-        if (id !== person.id && theirNeighbors?.has(id)) mutualCount++;
-      }
+      const mutualCount = mutualFriendIds(adjacency, anchorId, person.id).length;
       const reasons: string[] = [];
       if (mutualCount > 0) reasons.push(`${mutualCount} mutual${mutualCount === 1 ? "" : "s"}`);
       const sharedFields = [

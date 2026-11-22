@@ -1,8 +1,8 @@
 # Circle — Implementation Status and Roadmap
 
-Updated 2026-11-20 for Phase 2C on `feat/phase-2a-redesign`, from Phase 2B checkpoint `8694e5a`.
+Updated 2026-11-21 for Phase 3A on `feat/phase-2a-redesign`, from Phase 2C checkpoint `e635ad9`.
 
-> **Read §0a through §0e first.** They record what changed after the audit.
+> **Read §0a through §0f first.** They record what changed after the audit.
 > Sections 1–3 describe the code as audited; items since fixed are marked
 > **FIXED**.
 
@@ -533,6 +533,110 @@ Test disconnection, cycles, multiple equal-length paths and two viewers with
 different visibility before adding discovery UI. Third-party observations,
 private assessments and shared contexts supply no path edges.
 
+## 0f. Phase 3A — mutual friends and connection paths, 2026-11-21
+
+### Exploring a connection
+
+Choose **How are we connected?** on another person's profile. Circle frames
+the shortest confirmed path from you, highlights its people and ties in
+vermilion, and lists the names in order. Select a name or a highlighted dot
+to open that profile. **Back to connection** returns to the same route.
+**Next path** cycles through up to three equally short routes. The mutual
+friends tab highlights both ties through each friend, even when you and the
+destination already know one another directly.
+
+The desktop card sits beside the map. The phone sheet reserves 44% of the
+viewport for the interactive canvas. During review, the first version put
+the connecting person's name below the fold on a 390px phone. The revised
+sheet puts the ordered names above the explanation and keeps the route
+switcher in its footer. A person who uses a keyboard can follow the same
+route through the list. Closing the path returns focus to the profile action.
+[Desktop path](screenshots/phase-3a/path-1440.png) ·
+[Phone path](screenshots/phase-3a/path-390.png) ·
+[Phone mutual friends](screenshots/phase-3a/mutuals-390.png)
+
+### Trust and implementation
+
+- The existing authenticated graph response is the only source. The server
+  applies person and tie visibility before the browser receives any rows.
+  `src/lib/connection-paths.ts` indexes joined people and mutually
+  acknowledged ties with both endpoints in that projection. A pending report
+  can still appear in its participant's profile. It cannot supply a path or
+  a mutual friend. The index reads no observations, profile attributes,
+  ratings, or relationship kinds. No path endpoint or migration was needed.
+- A mutual friend belongs to the intersection of the two confirmed neighbor
+  sets. Existing mutual counts used in profile sorting and suggestion text
+  now follow the same rule. An unclaimed entry, isolated person, or
+  disconnected destination gets the explanation **No confirmed path is
+  visible to you**.
+- Breadth-first search from the destination assigns distances. An iterative
+  walk follows neighbors one step closer until it reaches the destination.
+  Stable person-ID ordering resolves ties, and duplicate edges between a pair
+  use one canonical edge ID. Enumeration stops when a fourth route establishes
+  that more exist. Longer paths and private assessments do not affect the
+  three choices.
+- `ConnectionPathPanel`, the explorer reducer, `GraphView`, and
+  `useMapCamera` share the existing panel, selection, and camera lifecycle.
+  The overlay draws at the simulation's current coordinates. Map filters can
+  temporarily admit a route member, with a note in the panel. Back restores
+  the previous filters, panel, center, and zoom, including after a second
+  destination search. The active route is derived from the latest authorized
+  data. A lost tie replaces or clears it when the update arrives. A lost
+  destination closes its exploration. Remote changes have the existing
+  15-second polling cadence.
+
+### Measurements
+
+Each cell shows sparse / dense. The algorithm times are local Node medians of
+batched calls on deterministic synthetic graphs. The last column is one
+desktop Chrome run per fixture with a warm development server. It measures
+from activating the profile action to the next animation frame after the
+highlight became available. It excludes network and database latency.
+
+| People | Confirmed ties | Index build (ms) | Shortest paths, varying destination (ms) | Open and frame path (ms) |
+|---:|---:|---:|---:|---:|
+| 15 | 16 / 26 | 0.010 / 0.008 | 0.003 / 0.003 | 21 / 22 |
+| 100 | 104 / 488 | 0.044 / 0.080 | 0.002 / 0.010 | 20 / 20 |
+| 200 | 211 / 988 | 0.032 / 0.139 | 0.002 / 0.004 | 23 / 19 |
+| 500 | 529 / 2,513 | 0.080 / 0.373 | 0.003 / 0.007 | 30 / 23 |
+| 2,000 | 2,123 / 10,115 | 0.318 / 1.495 | 0.006 / 0.018 | 25 / 28 |
+
+Indexed mutual lookup measured under 0.001 ms for the sampled pair at each
+scale. Exhausting the connected component for an unreachable viewer took
+0.170 ms on the largest dense fixture. At every size, the browser check
+found all route nodes inside the canvas and no additional simulation ticks
+from opening the route.
+
+### Verification and limits
+
+- All **211 tests in 17 files** passed, including the existing authorization
+  and projection regressions. New tests cover direct and multi-person routes,
+  deterministic alternatives, cycles, duplicates, self, disconnected and
+  unclaimed people, a 2,000-person chain, private data independence, two
+  viewers' visibility projections, invalidated highlights, and nested
+  navigation and camera restoration. Lint, TypeScript, the default Next.js
+  production build, and the diff check passed.
+- Chrome at 1440×900 and touch-emulated 390×844 and 360×740 exercised search,
+  alternate routes, mutuals, selecting an intermediate on the canvas and by
+  name, and returning. Saved camera values were compared to within 0.00001
+  and settled node coordinates stayed fixed. Synthetic refreshes withdrew
+  a route, withdrew its alternative, restored a confirmed tie, and removed
+  the destination. The displayed paths, counts, and highlights followed
+  those changes. The preview inbox also acknowledged a request and the
+  resulting direct path was immediately available.
+- Browser evidence used synthetic responses through the regular client and
+  the in-memory preview. Phase 3A did not change authentication or database
+  access. The two-account database-backed checks are recorded in §0d.
+  Physical iPhone behavior and large-network performance on phone hardware
+  remain unverified.
+
+### Next phase
+
+For overlapping circles, first decide which group memberships a member may
+discover. Use the authorized graph overlay for exploration and keep shared
+membership distinct from a confirmed personal relationship. Test a member
+with limited visibility before exposing overlap counts or group labels.
+
 ## 1. Verified current state
 
 ### 1.1 Stack [V]
@@ -892,7 +996,8 @@ Navigator features, light theme.
 
 Phase 2B delivered the requests inbox, unified add flow, private kinds and
 closeness editing, and two-account signed-in verification. See §0d for
-coverage. Phase 2C graph checks and the discovery handoff are in §0e.
+coverage. Phase 2C graph checks are in §0e. Phase 3A delivered confirmed
+paths and mutual friends. See §0f for the overlap and community handoff.
 
 ### Product decisions still needed
 1. **Leaving Circle.** Proposed: *deactivate* hides the person and all their

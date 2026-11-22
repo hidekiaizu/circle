@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { mutualNeighbors, neighborsOf, rankCandidatesFor } from "@/lib/graph";
+import { neighborsOf, rankCandidatesFor } from "@/lib/graph";
 import {
   connectionSummary,
   NEIGHBOR_SORT_OPTIONS,
@@ -23,12 +23,17 @@ import {
 } from "@/lib/types";
 
 import { findRelationship } from "@/lib/store-core";
+import type { ConnectionMode, ConfirmedNetwork } from "@/lib/connection-paths";
 import { connectionStatus } from "@/lib/contribution";
 
 interface InspectPanelProps {
   person: Person;
   data: GraphData;
   onSelectPerson: (id: string) => void;
+  mutualCount: number;
+  network: ConfirmedNetwork;
+  onExplore: (mode: ConnectionMode) => void;
+  backToPath?: () => void;
   onEdit: (id: string) => void;
   onEditConnections: (id: string) => void;
   onClose: () => void;
@@ -38,7 +43,7 @@ export default function InspectPanel({
   person,
   data,
   onSelectPerson,
-  onEditConnections,
+  onEditConnections, mutualCount, network, onExplore, backToPath,
   onEdit,
   onClose,
 }: InspectPanelProps) {
@@ -55,7 +60,6 @@ export default function InspectPanel({
   const [copied, setCopied] = useState(false);
   const [sortMode, setSortMode] = useState<NeighborSort>("closeness");
   const direct = findRelationship(data, claimedPersonId ?? "", person.id);
-  const mutual = !isOwner && claimedPersonId ? mutualNeighbors(person.id, claimedPersonId, { ...data, relationships: data.relationships.filter(r => r.confirmed) }) : [];
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [draft, setDraft] = useState(() => ({
     name: person.name,
@@ -67,14 +71,14 @@ export default function InspectPanel({
   }));
 
   const neighbors = neighborsOf(person.id, data);
-  const rows = sortNeighbors(person.id, neighbors, sortMode, data);
+  const rows = sortNeighbors(person.id, neighbors, sortMode, data, network);
   const summary = connectionSummary(neighbors);
   const recommendations = useMemo(
     () =>
-      rankCandidatesFor(person.id, data)
+      rankCandidatesFor(person.id, data, network)
         .filter((candidate) => !candidate.connected && candidate.score > 0)
         .slice(0, 5),
-    [data, person.id],
+    [data, person.id, network],
   );
 
   const saveProfile = () => {
@@ -136,11 +140,19 @@ export default function InspectPanel({
       }
     >
       <div>
+        {backToPath && <Button variant="ghost" className="mb-2" onClick={backToPath}>← Back to connection</Button>}
         {!isOwner && <section className="mb-5 border-b border-line pb-4">
           <p className="eyebrow">Your connection</p>
           <p className={direct && !direct.confirmed ? "mt-1 text-pending" : "mt-1 text-ink"}>{connectionStatus(direct)}</p>
           {direct?.mine && <p className="mt-1 text-sm text-ink-2">Only you see your details · {[direct.mine.closeness ? CATEGORY_LABELS[direct.mine.closeness] : "Closeness unspecified", ...direct.mine.kinds].join(" · ")}</p>}
-          {mutual.length > 0 && <p className="mt-1 text-sm text-ink-2">Both connected to {mutual.slice(0, 2).map(p => p.name).join(" and ")}{mutual.length > 2 ? ` and ${mutual.length - 2} more` : ""}.</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-x-2">
+            <Button id="explore-connection" variant="solid" onClick={() => onExplore("path")}>
+              <LinkIcon size={15} /> How are we connected?
+            </Button>
+            {mutualCount > 0 && <Button variant="ghost" size="sm" onClick={() => onExplore("mutuals")}>
+              {mutualCount} mutual {mutualCount === 1 ? "friend" : "friends"}
+            </Button>}
+          </div>
         </section>}
         {editing ? (
           <ProfileForm draft={draft} setDraft={setDraft} onSave={saveProfile} onCancel={() => setEditing(false)} />
