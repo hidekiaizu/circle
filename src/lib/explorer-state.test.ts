@@ -140,3 +140,40 @@ it("restores the original camera through a second inspection and keeps locate se
   expect(state.panel).toBeNull();
   expect(state.restoreRequest?.camera).toEqual(camera);
 });
+
+it("returns from an intermediate profile to the chosen path, destination, then the pre-search camera", () => {
+  const original = { x: -12, y: 19, zoom: 1.7 };
+  const profile = { x: 80, y: 48, zoom: 2 };
+  const route = { x: 22, y: -45, zoom: 0.62 };
+  const open = run([{ type: "locate", id: "me" }, { type: "selectPerson", id: "d", returnOnClose: true, camera: original },
+    { type: "openPath", id: "d", mode: "path", camera: profile }, { type: "changePath", mode: "path", choice: 1 },
+    { type: "inspectPathPerson", id: "b", camera: route }]);
+  expect(selectedPersonId(open)).toBe("b");
+  const back = explorerReducer(open, { type: "closePanel" });
+  expect(back.panel).toMatchObject({ kind: "path", id: "d", choice: 1, inspecting: undefined });
+  expect(back.restoreRequest?.camera).toEqual(route);
+  const destination = explorerReducer(back, { type: "closePanel" });
+  expect(selectedPersonId(destination)).toBe("d");
+  expect(destination.restoreRequest?.camera).toEqual(profile);
+  const closed = explorerReducer(destination, { type: "closePanel" });
+  expect(closed).toMatchObject({ panel: null, focusedId: "me", restoreRequest: { camera: original } });
+});
+
+it("drops an unavailable path destination and returns directly to the saved view", () => {
+  const state = run([{ type: "openPanel", panel: "requests" }, { type: "selectPerson", id: "lost", returnOnClose: true },
+    { type: "openPath", id: "lost", mode: "mutuals" }, { type: "pathUnavailable" }]);
+  expect(state.panel).toEqual({ kind: "requests" });
+  expect(state.returnView).toBeUndefined();
+});
+
+it("can switch destinations from a path member or desktop search and retrace the exploration", () => {
+  const atPath = run([{ type: "locate", id: "me" }, { type: "selectPerson", id: "d", returnOnClose: true },
+    { type: "openPath", id: "d", mode: "mutuals" }]);
+  const viaMember = run([{ type: "inspectPathPerson", id: "b" }, { type: "openPath", id: "b", mode: "path" },
+    { type: "closePanel" }], atPath);
+  expect(selectedPersonId(viaMember)).toBe("b");
+  expect(explorerReducer(viaMember, { type: "closePanel" }).panel).toMatchObject({ kind: "path", id: "d", mode: "mutuals" });
+  const viaSearch = run([{ type: "selectPerson", id: "x", returnOnClose: true }, { type: "closePanel" }], atPath);
+  expect(viaSearch.panel).toEqual(atPath.panel);
+  expect(viaSearch.returnView).toEqual(atPath.returnView);
+});
