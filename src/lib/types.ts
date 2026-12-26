@@ -30,7 +30,7 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 
 /**
  * Behavioral definitions so classifications are consistent rather than
- * guessed. Surfaced in the Key and inline at classification time.
+ * guessed. Shown under the picker when choosing one.
  */
 export const CATEGORY_DEFINITIONS: Record<Category, string> = {
   1: "You recognize each other and might nod or say hi, but haven't really talked.",
@@ -40,7 +40,7 @@ export const CATEGORY_DEFINITIONS: Record<Category, string> = {
   5: "One of the people you rely on most; frequent contact and deep trust.",
 };
 
-/** Ordered list of categories for building menus and legends. */
+/** Ordered list of categories for building menus. */
 export const CATEGORY_OPTIONS: {
   value: Category;
   label: string;

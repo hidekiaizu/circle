@@ -77,9 +77,9 @@ describe("explorer state", () => {
   it("opens and closes dialogs independently of the panel", () => {
     const state = run([
       { type: "selectPerson", id: "ann" },
-      { type: "openDialog", dialog: { kind: "key" } },
+      { type: "openDialog", dialog: { kind: "welcome" } },
     ]);
-    expect(state.dialog).toEqual({ kind: "key" });
+    expect(state.dialog).toEqual({ kind: "welcome" });
     expect(selectedPersonId(state)).toBe("ann");
     expect(run([{ type: "closeDialog" }], state).dialog).toBeNull();
   });
@@ -87,7 +87,7 @@ describe("explorer state", () => {
   it("home returns to the bare map", () => {
     const state = run([
       { type: "selectPerson", id: "ann" },
-      { type: "openDialog", dialog: { kind: "key" } },
+      { type: "openDialog", dialog: { kind: "welcome" } },
       { type: "toggleSearch" },
       { type: "home" },
     ]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { FitIcon, KeyIcon, LocateIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
+import { FitIcon, LocateIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
 
 function Control({
   label,
@@ -36,7 +36,6 @@ export default function MapControls({
   onZoom,
   onFit,
   onLocate,
-  onKey,
 }: {
   hiddenOnMobile: boolean;
   /** Whether "find me" has someone to find. */
@@ -44,7 +43,6 @@ export default function MapControls({
   onZoom: (direction: 1 | -1) => void;
   onFit: () => void;
   onLocate: () => void;
-  onKey: () => void;
 }) {
   return (
     <div
@@ -65,18 +63,6 @@ export default function MapControls({
             <LocateIcon size={18} />
           </Control>
         )}
-      </div>
-
-      <div className="floating pointer-events-auto hidden h-10 items-center overflow-hidden rounded-full lg:flex">
-        <button
-          type="button"
-          onClick={onKey}
-          aria-haspopup="dialog"
-          className="flex h-full items-center gap-2 pr-4 pl-3.5 text-[13px] font-medium text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
-        >
-          <KeyIcon size={16} />
-          Map key
-        </button>
       </div>
     </div>
   );

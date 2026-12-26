@@ -16,7 +16,6 @@ export type Panel =
   | { kind: "requests" };
 
 export type Dialog =
-  | { kind: "key" }
   | { kind: "welcome" }
   | { kind: "contribution"; personId: string }
   | { kind: "newPerson"; name: string };

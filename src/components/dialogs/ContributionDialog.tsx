@@ -7,7 +7,7 @@ import { connectionStatus, type Contribution } from "@/lib/contribution";
 import { useGraphStore } from "@/lib/GraphStore";
 import { personContext } from "@/lib/connect";
 import { makeId } from "@/lib/store-core";
-import { CATEGORY_OPTIONS, type Category, type Person, type Relationship } from "@/lib/types";
+import { CATEGORY_DEFINITIONS, CATEGORY_OPTIONS, type Category, type Person, type Relationship } from "@/lib/types";
 
 export default function ContributionDialog({ person, initialName, tie, onClose, onSaved }: {
   person?: Person;
@@ -78,6 +78,7 @@ export default function ContributionDialog({ person, initialName, tie, onClose, 
           <label className="block text-sm">How close do you feel?<select className="field mt-1" value={closeness ?? ""} onChange={e => setCloseness(e.target.value ? Number(e.target.value) as Category : null)}>
             <option value="">Unspecified</option>{CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select></label>
+          {closeness && <p className="text-sm text-ink-2">{CATEGORY_DEFINITIONS[closeness]}</p>}
         </fieldset>
       </details>
       {tie && <Button variant="ghost" className="mt-3 text-danger" disabled={busy} onClick={() => setRemoving(true)}>{removeLabel}</Button>}

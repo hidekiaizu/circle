@@ -46,9 +46,6 @@ export const LocateIcon = (p: IconProps) => (
 export const MapIcon = (p: IconProps) => (
   <Svg {...p}><circle cx="7" cy="8" r="2.2" /><circle cx="17" cy="7" r="2.2" /><circle cx="13" cy="17" r="2.2" /><path d="m9 8.4 5.9-.9M8.2 9.9l3.6 5.3M16 9l-2 6" /></Svg>
 );
-export const KeyIcon = (p: IconProps) => (
-  <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M9.8 9.6a2.3 2.3 0 1 1 3.4 2c-.8.5-1.2 1-1.2 1.9" /><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke="none" /></Svg>
-);
 export const UserIcon = (p: IconProps) => (
   <Svg {...p}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5c1.2-3.2 3.8-4.8 7-4.8s5.8 1.6 7 4.8" /></Svg>
 );

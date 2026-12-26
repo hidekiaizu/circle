@@ -8,12 +8,10 @@ import Modal from "@/components/ui/Modal";
  */
 export default function Welcome({
   onStart,
-  onShowKey,
   onClose,
 }: {
   /** Primary action: add a first connection. */
   onStart: () => void;
-  onShowKey: () => void;
   onClose: () => void;
 }) {
   return (
@@ -36,15 +34,8 @@ export default function Welcome({
       <p className="mt-2 text-sm leading-relaxed text-ink-2">
         Find yourself by the red ring. Tap a person to explore their connections,
         or add someone you know directly. A connection appears on the shared
-        map once you both acknowledge it. The closeness you choose stays private.
+        map once you both acknowledge it. Until then its line is dashed. The closeness you choose stays private.
       </p>
-      <button
-        type="button"
-        onClick={onShowKey}
-        className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-      >
-        See the full map key
-      </button>
     </Modal>
   );
 }

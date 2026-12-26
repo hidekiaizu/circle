@@ -25,7 +25,6 @@ export interface TopBarProps {
   onCloseSearch: () => void;
   onAdd: () => void;
   onOpenMe: () => void;
-  onShowKey: () => void;
   onShowWelcome: () => void;
   onSignOut: () => void;
 }
@@ -49,7 +48,6 @@ export default function TopBar({
   onCloseSearch,
   onAdd,
   onOpenMe,
-  onShowKey,
   onShowWelcome,
   onSignOut,
 }: TopBarProps) {
@@ -81,7 +79,6 @@ export default function TopBar({
           <MenuItem onClick={() => { close(); onOpenMe(); }}>
             Your profile and connections
           </MenuItem>
-          <MenuItem onClick={() => { close(); onShowKey(); }}>How to read the map</MenuItem>
           <MenuItem onClick={() => { close(); onShowWelcome(); }}>Show the introduction</MenuItem>
           <div className="my-1 h-px bg-line" />
           <MenuItem onClick={() => { close(); onSignOut(); }}>Sign out</MenuItem>

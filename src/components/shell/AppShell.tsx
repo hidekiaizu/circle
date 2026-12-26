@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import GraphCanvas from "@/components/graph/GraphCanvas";
 import ContributionDialog from "@/components/dialogs/ContributionDialog";
 import { incomingRequests } from "@/lib/contribution";
-import MapKey from "@/components/dialogs/MapKey";
 import Welcome from "@/components/dialogs/Welcome";
 import ConnectionsEditor from "@/components/panels/ConnectionsEditor";
 import InspectPanel from "@/components/panels/InspectPanel";
@@ -151,7 +150,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   };
   const createEntry = (name: string) => dispatch({ type: "openDialog", dialog: { kind: "newPerson", name } });
   // Deep links: `?person=<id>` opens someone, `?panel=add|requests` and
-  // `?dialog=key` open a surface. Handled once, after the graph has loaded.
+  // `?dialog=welcome` open a surface. Handled once, after the graph has loaded.
   const deepLinkHandled = useRef(false);
   useEffect(() => {
     if (deepLinkHandled.current || !hydrated) return;
@@ -174,7 +173,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
       if (personId) dispatch({ type: "selectPerson", id: personId });
       if (panelParam === "add" || panelParam === "requests") dispatch({ type: "openPanel", panel: panelParam });
       if (panelParam === "connections" && meId) dispatch({ type: "openConnections", meId });
-      if (dialogParam === "key") dispatch({ type: "openDialog", dialog: { kind: "key" } });
       if (dialogParam === "welcome") dispatch({ type: "openDialog", dialog: { kind: "welcome" } });
     });
   }, [hydrated, searchParams, data.people, meId, requestCount]);
@@ -200,7 +198,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onCloseSearch={() => dispatch({ type: "closeSearch" })}
         onAdd={() => dispatch({ type: "togglePanel", panel: "add" })}
         onOpenMe={openMe}
-        onShowKey={() => dispatch({ type: "openDialog", dialog: { kind: "key" } })}
         onShowWelcome={() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } })}
         onSignOut={() => void signOut()}
       />
@@ -236,7 +233,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           onZoom={(direction) => dispatch({ type: "zoom", direction })}
           onFit={() => dispatch({ type: "fit" })}
           onLocate={locateMe}
-          onKey={() => dispatch({ type: "openDialog", dialog: { kind: "key" } })}
         />
 
         {alone && !panelOpen && !dialogOpen && (
@@ -307,16 +303,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onMe={openMe}
       />
 
-      {state.dialog?.kind === "key" && <MapKey onClose={() => dispatch({ type: "closeDialog" })} />}
       {state.dialog?.kind === "welcome" && hydrated && (
         <Welcome
           onStart={() => {
             dismissWelcome();
             openAdd();
-          }}
-          onShowKey={() => {
-            markWelcomeSeen();
-            dispatch({ type: "openDialog", dialog: { kind: "key" } });
           }}
           onClose={dismissWelcome}
         />
