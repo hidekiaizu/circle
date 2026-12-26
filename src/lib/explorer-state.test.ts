@@ -1,127 +1,68 @@
 import { describe, expect, it } from "vitest";
-import {
-  explorerReducer,
-  initialExplorerState,
-  selectedPersonId,
-  type ExplorerAction,
-  type ExplorerState,
-} from "./explorer-state";
+import { explorerReducer, initialExplorerState, openedByLink, type ExplorerAction, type ExplorerState } from "./explorer-state";
 
-const run = (actions: ExplorerAction[], from: ExplorerState = initialExplorerState()) =>
-  actions.reduce(explorerReducer, from);
+const run = (actions: ExplorerAction[], from: ExplorerState = initialExplorerState) => actions.reduce(explorerReducer, from);
+const camera = { x: 215.125, y: -71.25, zoom: 1.875 };
 
-describe("explorer state", () => {
-  it("selecting a person opens their panel and narrows the map to them", () => {
-    const state = run([{ type: "toggleSearch" }, { type: "selectPerson", id: "ann" }]);
-    expect(selectedPersonId(state)).toBe("ann");
-    expect(state.focusedId).toBe("ann");
-    expect(state.focusRequest).toEqual({ id: "ann", nonce: 1 });
-    expect(state.searchOpen).toBe(false);
+describe("opening a profile", () => {
+  it("moves the map to them, and closing it returns to what was there before", () => {
+    const open = run([{ type: "inspect", id: "ann" }]);
+    expect(open).toMatchObject({ panel: { kind: "person", id: "ann" }, view: { show: "person", id: "ann" } });
+    expect(run([{ type: "close" }], open)).toEqual(initialExplorerState);
   });
 
-  it("re-centers when the same person is selected again", () => {
-    const state = run([{ type: "selectPerson", id: "ann" }, { type: "selectPerson", id: "ann" }]);
-    expect(state.focusRequest).toEqual({ id: "ann", nonce: 2 });
-  });
-
-  it("holds one panel at a time", () => {
+  it("restores a map that had been moved by hand, exactly, however many were opened since", () => {
     const state = run([
-      { type: "selectPerson", id: "ann" },
-      { type: "openPanel", panel: "add" },
+      { type: "inspect", id: "ann", camera },
+      { type: "inspect", id: "leo", camera: { x: 0, y: 0, zoom: 1 } },
+      { type: "close" },
     ]);
-    expect(selectedPersonId(state)).toBeNull();
-    expect(state.panel).toEqual({ kind: "add" });
+    expect(state).toEqual({ panel: null, view: { show: "camera", camera }, back: null });
   });
 
-  it("keeps the neighborhood when the person panel is closed", () => {
-    const state = run([{ type: "selectPerson", id: "ann" }, { type: "closePanel" }]);
-    expect(state.panel).toBeNull();
-    expect(state.focusedId).toBe("ann");
-  });
-
-  it("a tap on empty map closes an inspector but not the add panel", () => {
-    expect(run([{ type: "selectPerson", id: "ann" }, { type: "clearSelection" }]).panel).toBeNull();
-    const adding = run([{ type: "openPanel", panel: "add" }]);
-    expect(explorerReducer(adding, { type: "clearSelection" })).toBe(adding);
-  });
-
-  it("toggles panels from their buttons", () => {
-    const open = run([{ type: "togglePanel", panel: "requests" }]);
-    expect(open.panel).toEqual({ kind: "requests" });
-    expect(run([{ type: "togglePanel", panel: "requests" }], open).panel).toBeNull();
-    expect(run([{ type: "togglePanel", panel: "add" }], open).panel).toEqual({ kind: "add" });
-  });
-
-  it("show all leaves the neighborhood, closes the inspector, and frames the map", () => {
-    const state = run([{ type: "selectPerson", id: "ann" }, { type: "showAll" }]);
-    expect(state).toMatchObject({ panel: null, focusedId: null, focusRequest: null, fitRequest: 1 });
-  });
-
-  it("requests fits and zooms with fresh nonces", () => {
-    const state = run([{ type: "fit" }, { type: "zoom", direction: 1 }, { type: "zoom", direction: -1 }]);
-    expect(state.fitRequest).toBe(1);
-    expect(state.zoomRequest).toEqual({ direction: -1, nonce: 2 });
-  });
-
-  it("opens and closes dialogs independently of the panel", () => {
-    const state = run([
-      { type: "selectPerson", id: "ann" },
-      { type: "openDialog", dialog: { kind: "newPerson", name: "Sam" } },
-    ]);
-    expect(state.dialog).toEqual({ kind: "newPerson", name: "Sam" });
-    expect(selectedPersonId(state)).toBe("ann");
-    expect(run([{ type: "closeDialog" }], state).dialog).toBeNull();
-  });
-
-  it("home returns to the bare map", () => {
-    const state = run([
-      { type: "selectPerson", id: "ann" },
-      { type: "openDialog", dialog: { kind: "newPerson", name: "Sam" } },
-      { type: "toggleSearch" },
-      { type: "home" },
-    ]);
-    expect(state).toMatchObject({
-      panel: null, dialog: null, searchOpen: false, focusedId: null,
-    });
-  });
-
-  it("returns the same state for no-op actions", () => {
-    const state = initialExplorerState();
-    expect(explorerReducer(state, { type: "closePanel" })).toBe(state);
-    expect(explorerReducer(state, { type: "closeDialog" })).toBe(state);
-    expect(explorerReducer(state, { type: "closeSearch" })).toBe(state);
+  it("goes back to the list it was opened from", () => {
+    const fromRequests = run([{ type: "open", panel: { kind: "requests" } }, { type: "inspect", id: "hana" }, { type: "close" }]);
+    expect(fromRequests.panel).toEqual({ kind: "requests" });
+    const fromSearch = run([{ type: "open", panel: { kind: "add", name: "jo" } }, { type: "inspect", id: "jo" }, { type: "close" }]);
+    expect(fromSearch.panel).toEqual({ kind: "add", name: "jo" });
   });
 });
 
-it("returns from a requester's profile to the inbox and prior neighborhood", () => {
-  const state = run([
-    { type: "selectPerson", id: "leo" }, { type: "closePanel" },
-    { type: "openPanel", panel: "requests" },
-    { type: "selectPerson", id: "hana", returnOnClose: true }, { type: "closePanel" },
-  ]);
-  expect(state.panel).toEqual({ kind: "requests" });
-  expect(state.focusRequest?.id).toBe("leo");
+describe("the one panel", () => {
+  it("shows either a list or a profile, and a list puts the map back", () => {
+    const state = run([{ type: "inspect", id: "ann", camera }, { type: "open", panel: { kind: "add" } }]);
+    expect(state).toEqual({ panel: { kind: "add" }, view: { show: "camera", camera }, back: null });
+  });
+
+  it("closes without moving the map, and changes nothing when there is nothing to close", () => {
+    const adding = run([{ type: "open", panel: { kind: "add" } }]);
+    expect(run([{ type: "close" }], adding).view).toBe(adding.view);
+    expect(run([{ type: "close" }])).toBe(initialExplorerState);
+  });
 });
 
-it("restores the original camera through a second inspection and keeps locate separate from a profile", () => {
-  const camera = { x: 215.125, y: -71.25, zoom: 1.875 };
-  const state = run([
-    { type: "locate", id: "me" },
-    { type: "selectPerson", id: "ann", returnOnClose: true, camera },
-    { type: "selectPerson", id: "leo", returnOnClose: true, camera: { x: 0, y: 0, zoom: 1 } },
-    { type: "closePanel" },
-  ]);
-  expect(state.focusedId).toBe("me");
-  expect(state.panel).toBeNull();
-  expect(state.restoreRequest?.camera).toEqual(camera);
+describe("moving the map from its buttons", () => {
+  it("closes a profile but leaves a list open", () => {
+    for (const action of [{ type: "showEveryone" }, { type: "locate", id: "me" }] as ExplorerAction[]) {
+      expect(run([{ type: "inspect", id: "ann" }, action])).toMatchObject({ panel: null, back: null });
+      expect(run([{ type: "open", panel: { kind: "add" } }, action]).panel).toEqual({ kind: "add" });
+    }
+    expect(run([{ type: "locate", id: "me" }]).view).toEqual({ show: "person", id: "me" });
+  });
+
+  it("is a new request every time, even for the same view", () => {
+    expect(run([{ type: "showEveryone" }]).view).not.toBe(initialExplorerState.view);
+    const back = run([{ type: "inspect", id: "ann" }, { type: "close" }]);
+    expect(back.view).not.toBe(initialExplorerState.view);
+  });
 });
 
-it("lands with everyone in view, centered on me, until another view is asked for", () => {
-  const landed = run([{ type: "land", id: "me" }]);
-  expect(landed).toMatchObject({ focusedId: null, panel: null, focusRequest: { id: "me", everyone: true } });
-  expect(run([{ type: "fit" }], landed).focusRequest).toBeNull();
-  const located = run([{ type: "locate", id: "me" }], landed);
-  expect(located.focusedId).toBe("me");
-  expect(located.focusRequest?.everyone).toBeUndefined();
-  expect(run([{ type: "fit" }], located).focusRequest?.id).toBe("me");
+it("opens what a link asks for", () => {
+  const opened = (query: string) => openedByLink(new URLSearchParams(query));
+  expect(opened("")).toBe(initialExplorerState);
+  expect(opened("person=leo")).toMatchObject({ panel: { kind: "person", id: "leo" }, view: { show: "person", id: "leo" } });
+  expect(run([{ type: "close" }], opened("person=leo"))).toEqual(initialExplorerState);
+  expect(opened("panel=requests").panel).toEqual({ kind: "requests" });
+  expect(opened("panel=add").panel).toEqual({ kind: "add" });
+  expect(opened("panel=anything")).toBe(initialExplorerState);
 });

@@ -1,13 +1,15 @@
 /**
- * Colors the map canvas draws with. A canvas cannot read CSS custom
- * properties cheaply per frame, so the values it needs are mirrored here from
- * the tokens in src/app/globals.css. Keep the two in step.
+ * The map is a canvas, which cannot use CSS classes, so it reads the same
+ * color variables as the rest of the interface. They are all defined in one
+ * place: src/app/globals.css.
  */
-export const INK = "#0f2430";
-export const INK_RGB = "15, 36, 48";
-export const INK_FAINT = "#50636f";
-export const PENDING = "#c2185b";
-export const PAPER = "#e4edf2";
-export const SURFACE = "#ffffff";
-export const ACCENT = "#c2185b";
-export const ACCENT_RGB = "194, 24, 91";
+const MAP_COLORS = ["map", "ink", "muted", "dot", "accent", "accent-strong"] as const;
+
+export type MapColors = Record<(typeof MAP_COLORS)[number], string>;
+
+export function readMapColors(element: Element): MapColors {
+  const style = getComputedStyle(element);
+  return Object.fromEntries(
+    MAP_COLORS.map((name) => [name, style.getPropertyValue(`--color-${name}`).trim()]),
+  ) as MapColors;
+}

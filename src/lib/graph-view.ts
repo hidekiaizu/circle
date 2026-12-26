@@ -1,212 +1,154 @@
 /**
- * Pure helpers for how the graph canvas and the profile connection list are
- * drawn: node sizes, tap targets, label visibility, fit framing, and the
- * summary of a person's connections. Kept free of React and canvas
- * APIs so they can be unit tested.
+ * Where things go on the map, as pure functions: how large dots and their tap
+ * targets are, which names fit, and which camera shows a group of people.
+ * Kept free of React and canvas APIs so they can be unit tested.
  */
 
-import type { Neighbor } from "./graph";
-
-/** Visible node radius (graph units) on wide screens. */
-export const NODE_RADIUS = 5;
-/** Slightly larger visible radius used on narrow (phone) screens. */
-export const NODE_RADIUS_NARROW = 6.5;
-/** Viewport width below which the narrow radius applies (Tailwind `sm`). */
-export const NARROW_BREAKPOINT_PX = 640;
-
-/** Visible node radius for a given canvas width. */
-export function nodeRadius(viewportWidth: number): number {
-  return viewportWidth < NARROW_BREAKPOINT_PX ? NODE_RADIUS_NARROW : NODE_RADIUS;
-}
-
-/**
- * Pointer hit radius in graph units. Aims for `minScreenPx` screen pixels
- * (22 px radius ≈ 44 px tap target) regardless of zoom, but is capped at half
- * the distance to the nearest visible node (graph units) so neighboring
- * targets do not overlap and a tap selects the dot under the finger. Never
- * smaller than the visible dot plus a small margin.
- */
-export function hitRadius(
-  globalScale: number,
-  minScreenPx = 22,
-  visibleRadius = NODE_RADIUS,
-  nearestDistance = Infinity,
-): number {
-  const scale = globalScale > 0 && Number.isFinite(globalScale) ? globalScale : 1;
-  const spacingCap = nearestDistance >= 0 ? nearestDistance / 2 : Infinity;
-  return Math.max(visibleRadius + 2, Math.min(minScreenPx / scale, spacingCap));
-}
-
-/** Distance (graph units) from `id` at (x, y) to the closest other point. */
-export function nearestDistance(
-  id: string,
-  x: number,
-  y: number,
-  points: readonly { id: string; x?: number; y?: number }[],
-): number {
-  let best = Infinity;
-  for (const p of points) {
-    if (p.id === id || p.x == null || p.y == null) continue;
-    const d = Math.hypot(p.x - x, p.y - y);
-    if (d < best) best = d;
-  }
-  return best;
-}
-
-/** Zoom level below which non-essential labels are hidden. */
-export const LABEL_MIN_ZOOM = 1.1;
-/** Graphs this small always show every label. */
-export const LABEL_ALWAYS_MAX_NODES = 12;
-
-export interface LabelVisibilityInput {
-  globalScale: number;
-  isSelected: boolean;
-  isHighlighted: boolean;
-  isFocusContext: boolean;
-  nodeCount: number;
-}
-
-/**
- * Whether a node's name label should be drawn. The selected node, its
- * highlighted neighbors, and nodes in an active focus set always get labels;
- * other labels only appear once the user zooms in, unless the graph is small.
- */
-export function shouldShowLabel({
-  globalScale,
-  isSelected,
-  isHighlighted,
-  isFocusContext,
-  nodeCount,
-}: LabelVisibilityInput): boolean {
-  if (isSelected || isHighlighted || isFocusContext) return true;
-  if (nodeCount <= LABEL_ALWAYS_MAX_NODES) return true;
-  return globalScale >= LABEL_MIN_ZOOM;
-}
-
-/** Approximate rendered width of one label character at the 12px label font. */
-export const LABEL_PX_PER_CHAR = 7;
-/** Longest label width (screen px) reserved when framing. */
-export const LABEL_MAX_PX = 180;
-/** Base screen-px margin kept around the framed graph. */
-export const FRAME_MARGIN_PX = 20;
-/** Screen px reserved under the lowest node for its name label. */
-export const LABEL_HEIGHT_PX = 22;
-
-export interface FramePadding {
-  x: number;
-  top: number;
-  bottom: number;
-}
-
-/**
- * Screen-pixel padding to keep around the graph so names drawn beside and
- * below nodes stay inside the canvas. Labels are centered on their node, so
- * half of the widest label is reserved on each side.
- */
-export function framePadding(maxLabelChars: number): FramePadding {
-  const labelPx = Math.min(Math.max(0, maxLabelChars) * LABEL_PX_PER_CHAR, LABEL_MAX_PX);
-  return {
-    x: FRAME_MARGIN_PX + labelPx / 2,
-    top: FRAME_MARGIN_PX,
-    bottom: FRAME_MARGIN_PX + LABEL_HEIGHT_PX,
-  };
-}
-
-export interface FitLabel {
-  /** Node center x in graph units. */
-  x: number;
-  /** Characters in the node's name label. */
-  chars: number;
-}
-
-export interface FitInput {
-  /** Node-center bounds in graph units. */
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-  /** Canvas size in screen px. */
-  width: number;
-  height: number;
-  /**
-   * Framed nodes and their label lengths. Only a label's overhang past the
-   * canvas edge matters, so a long name near the middle costs nothing while
-   * one at the left or right edge pulls the zoom in.
-   */
-  labels: readonly FitLabel[];
-  /** Visible node radius in graph units. */
-  radius: number;
-  minZoom?: number;
-  maxZoom?: number;
-  /** Keep this point in the middle instead of the middle of the bounds. */
-  center?: { x: number; y: number };
-}
-
-export interface FitResult {
+/** What the map is centered on, and how far in it is zoomed. */
+export interface Camera {
   x: number;
   y: number;
   zoom: number;
 }
 
+export const MIN_ZOOM = 0.05;
+export const MAX_ZOOM = 4;
+
+/** Dot radii in screen px at zoom 1. */
+export const DOT = { me: 10, known: 7.5, other: 6 } as const;
+
+/** Dots grow with the map but more slowly, so zooming in makes room for names. */
+export function dotRadius(base: number, zoom: number): number {
+  return base * Math.sqrt(Math.min(2, Math.max(0.35, zoom)));
+}
+
 /**
- * Center and zoom that fit the node bounds plus their labels into the canvas.
- * Each node's centered label must fit between its node and the nearer canvas
- * edge, so padding depends on the names at the edges, not the longest name.
+ * Radius of a dot's pointer target, in map units: 22 screen px (a 44px
+ * target), but no more than half way to the nearest dot, so a tap picks the
+ * dot under the finger. Never smaller than the dot itself.
  */
-export function fitView({
-  left,
-  right,
-  top,
-  bottom,
-  width,
-  height,
-  labels,
-  radius,
-  minZoom = 0.1,
-  maxZoom = 3.6,
-  center,
-}: FitInput): FitResult {
-  if (center) {
-    // Widen the bounds evenly around the center so nobody falls outside.
-    const dx = Math.max(center.x - left, right - center.x), dy = Math.max(center.y - top, bottom - center.y);
-    left = center.x - dx;
-    right = center.x + dx;
-    top = center.y - dy;
-    bottom = center.y + dy;
-  }
-  const pad = framePadding(0);
-  const cx = (left + right) / 2;
-  const halfWidth = width / 2;
-  // Keep at least a quarter of the width usable on tiny canvases.
-  const minRoom = width * 0.125;
-  const dotRoom = Math.max(halfWidth - FRAME_MARGIN_PX, minRoom);
-  let zoomX = dotRoom / (Math.max(right - left, 1) / 2 + radius);
-  for (const label of labels) {
-    const dx = Math.abs(label.x - cx);
-    if (dx < 1e-6) continue;
-    const labelHalf = framePadding(label.chars).x - FRAME_MARGIN_PX;
-    const room = Math.max(halfWidth - FRAME_MARGIN_PX - labelHalf, minRoom);
-    zoomX = Math.min(zoomX, room / dx);
-  }
-  const spanY = Math.max(bottom - top, 1) + radius * 2;
-  const availY = Math.max(height - pad.top - pad.bottom, height * 0.25);
-  const zoom = Math.max(minZoom, Math.min(maxZoom, zoomX, availY / spanY));
-  // The label hangs below the lowest node, so shift the view center down by
-  // half the extra bottom padding (converted to graph units).
-  const y = (top + bottom) / 2 + (pad.bottom - pad.top) / 2 / zoom;
-  return { x: cx, y, zoom };
+export function hitRadius(zoom: number, dotPx: number, nearestDistance = Infinity): number {
+  return Math.max((dotPx + 2) / zoom, Math.min(22 / zoom, nearestDistance / 2));
 }
 
-export interface ConnectionSummary {
-  total: number;
-  pending: number;
-  text: string;
+/** Screen px a name takes below or above its dot. */
+export const NAME_HEIGHT = 17;
+const NAME_GAP = 3;
+
+/** A dot on screen, and the name that goes with it. */
+export interface NamedDot {
+  /** Center and radius in px. */
+  x: number;
+  y: number;
+  r: number;
+  /** Width of the name in px. */
+  width: number;
+  /** A name may cover dots of a lower rank, but never one of its own or higher. */
+  rank: number;
+  /** Show the name even where something is in the way. */
+  always?: boolean;
 }
 
-/** One-line summary such as `9 connections · 3 pending`. */
-export function connectionSummary(neighbors: readonly Neighbor[]): ConnectionSummary {
-  const total = neighbors.length;
-  const pending = neighbors.filter((n) => !n.relationship.confirmed).length;
-  const base = `${total} ${total === 1 ? "connection" : "connections"}`;
-  return { total, pending, text: pending > 0 ? `${base} · ${pending} pending` : base };
+export type Box = readonly [left: number, top: number, right: number, bottom: number];
+
+/** Boxes filed by the squares they touch, so each is only compared to its neighbors. */
+function boxIndex(cell = 64) {
+  const filed = new Map<string, Box[]>();
+  const squares = ([left, top, right, bottom]: Box) => {
+    const keys: string[] = [];
+    for (let col = Math.floor(left / cell); col * cell < right; col++) {
+      for (let row = Math.floor(top / cell); row * cell < bottom; row++) keys.push(`${col}:${row}`);
+    }
+    return keys;
+  };
+  return {
+    add(box: Box) {
+      for (const key of squares(box)) {
+        const list = filed.get(key);
+        if (list) list.push(box);
+        else filed.set(key, [box]);
+      }
+    },
+    overlaps(box: Box) {
+      const [left, top, right, bottom] = box;
+      return squares(box).some((key) => filed.get(key)?.some(
+        ([l, t, r, b]) => left < r && right > l && top < b && bottom > t,
+      ));
+    },
+  };
+}
+
+/** The space a name takes under (1) or above (-1) its dot. */
+export function nameBox({ x, y, r, width }: NamedDot, side: 1 | -1): Box {
+  const top = side === 1 ? y + r + NAME_GAP : y - r - NAME_GAP - NAME_HEIGHT;
+  return [x - width / 2, top, x + width / 2, top + NAME_HEIGHT];
+}
+
+/**
+ * Which names fit: under the dot (1), above it (-1), or not shown (0). Takes
+ * dots in order of importance, highest rank first. Names never overlap,
+ * except for those that must always show.
+ */
+export function placeNames(dots: readonly NamedDot[]): (1 | -1 | 0)[] {
+  const taken = boxIndex();
+  let reserved = 0;
+  return dots.map((dot) => {
+    for (; reserved < dots.length && dots[reserved].rank >= dot.rank; reserved++) {
+      const { x, y, r } = dots[reserved];
+      taken.add([x - r, y - r, x + r, y + r]);
+    }
+    const side = !taken.overlaps(nameBox(dot, 1)) ? 1 : !taken.overlaps(nameBox(dot, -1)) ? -1 : dot.always ? 1 : 0;
+    if (side) taken.add(nameBox(dot, side));
+    return side;
+  });
+}
+
+/** Screen px kept clear around a framed group. */
+const MARGIN = 20;
+
+export interface FitInput {
+  /** People to keep in view, with the width in px of the name under each. */
+  people: readonly { x: number; y: number; width: number }[];
+  /** Size in px of the area to fit them into. */
+  width: number;
+  height: number;
+  /** Keep this point in the middle instead of the middle of the group. */
+  center?: { x: number; y: number };
+  maxZoom?: number;
+}
+
+/** The closest camera that shows every person in the group, names included. */
+export function fitView({ people, width, height, center, maxZoom = MAX_ZOOM }: FitInput): Camera {
+  let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  for (const { x, y } of people) {
+    left = Math.min(left, x);
+    right = Math.max(right, x);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y);
+  }
+  const x = center?.x ?? (people.length ? (left + right) / 2 : 0);
+  const y = center?.y ?? (people.length ? (top + bottom) / 2 : 0);
+
+  // On a very small area, keep at least a quarter of it usable.
+  const room = (size: number, beside: number) => Math.max(size / 2 - MARGIN - beside, size / 8);
+  const roomY = room(height, NAME_HEIGHT + DOT.known);
+  let zoom = maxZoom;
+  for (const person of people) {
+    zoom = Math.min(zoom,
+      room(width, Math.max(person.width / 2, DOT.known)) / Math.abs(person.x - x),
+      roomY / Math.abs(person.y - y));
+  }
+  return { x, y, zoom: Math.max(MIN_ZOOM, zoom) };
+}
+
+/**
+ * The camera part of the way (`t`, 0 to 1) from one view to another. Zoom
+ * changes by a constant ratio, and the center moves so that whatever both
+ * views show glides in a straight line instead of swinging past.
+ */
+export function viewBetween(from: Camera, to: Camera, t: number): Camera {
+  const zoom = from.zoom * (to.zoom / from.zoom) ** t;
+  const span = 1 / to.zoom - 1 / from.zoom;
+  const s = Math.abs(span) * from.zoom < 1e-3 ? t : (1 / zoom - 1 / from.zoom) / span;
+  return { x: from.x + (to.x - from.x) * s, y: from.y + (to.y - from.y) * s, zoom };
 }

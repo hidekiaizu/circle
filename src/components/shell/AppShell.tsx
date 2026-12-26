@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import GraphCanvas from "@/components/graph/GraphCanvas";
+import type { MapHandle } from "@/components/graph/useMapCamera";
 import ContributionDialog from "@/components/dialogs/ContributionDialog";
 import { firstRequest, incomingRequests } from "@/lib/contribution";
 import InspectPanel from "@/components/panels/InspectPanel";
@@ -10,14 +11,8 @@ import ManagePanel from "@/components/panels/ManagePanel";
 import RequestsPanel from "@/components/panels/RequestsPanel";
 import Button from "@/components/ui/Button";
 import { PlusIcon } from "@/components/ui/icons";
-import {
-  explorerReducer,
-  initialExplorerState,
-  selectedPersonId,
-} from "@/lib/explorer-state";
-import { reconcileLayout } from "@/lib/graph-layout";
-import type { FitResult } from "@/lib/graph-view";
-import { toForceGraphData } from "@/lib/graph";
+import { countOf } from "@/lib/count";
+import { explorerReducer, openedByLink, type Panel } from "@/lib/explorer-state";
 import { useGraphStore } from "@/lib/GraphStore";
 import { findRelationship } from "@/lib/store-core";
 import FirstRequestCard from "./FirstRequestCard";
@@ -26,21 +21,18 @@ import MapOverlays from "./MapOverlays";
 import MobileNav from "./MobileNav";
 import TopBar from "./TopBar";
 
-function pluralize(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
+/** Adding or changing a connection: with someone on the map, or with someone new. */
+type Dialog = { personId: string } | { name: string };
 
 /**
  * The map screen. The canvas fills the viewport; everything else floats over
  * it or slides in beside it.
  *
- * This component only wires things together: graph data comes from the
- * store, "what is open" lives in the explorer reducer, and each visible piece
- * is its own component under shell/, panels/, and dialogs/.
+ * This component only connects the pieces: people and connections come from
+ * the store, and what is open is kept by the explorer reducer.
  */
 export default function AppShell({ preview = false }: { preview?: boolean }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const {
     data,
     hydrated,
@@ -48,7 +40,12 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     retry,
     claimedPersonId: meId,
   } = useGraphStore();
-  const [state, dispatch] = useReducer(explorerReducer, undefined, initialExplorerState);
+  const [{ panel, view }, dispatch] = useReducer(explorerReducer, useSearchParams(), openedByLink);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const map = useRef<MapHandle>(null);
+  const clearArea = useRef<HTMLDivElement>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // Auto-dismiss the confirmation toast after a few seconds.
@@ -58,55 +55,37 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // ----- Graph data for the canvas -----------------------------------------
-  const projection = useMemo(() => toForceGraphData(data), [data]);
-  const [layout, setLayout] = useState(() => ({ projection, graph: reconcileLayout(projection) }));
-  let forceData = layout.graph;
-  if (layout.projection !== projection) {
-    forceData = reconcileLayout(projection, layout.graph);
-    setLayout({ projection, graph: forceData });
-  }
-  const readCamera = useRef<(() => FitResult | undefined) | null>(null);
-
   // ----- Derived values ----------------------------------------------------
   const people = useMemo(() => new Map(data.people.map(person => [person.id, person])), [data.people]);
   const personById = (id: string | null) => id ? people.get(id) ?? null : null;
   const me = personById(meId);
-  const selectedPerson = personById(selectedPersonId(state));
-  const focusedPerson = personById(state.focusedId);
-  const focusedConnections = focusedPerson
-    ? data.relationships.filter(
-        (relationship) =>
-          relationship.personAId === focusedPerson.id || relationship.personBId === focusedPerson.id,
-      ).length
-    : 0;
+  // Someone may leave Circle while their profile is open here.
+  const person = personById(panel?.kind === "person" ? panel.id : null);
   const requestCount = incomingRequests(data, meId).length;
   const summary = hydrated
-    ? `${pluralize(data.people.length, "person", "people")} · ${pluralize(data.relationships.length, "connection", "connections")}`
+    ? `${countOf(data.people.length, "person", "people")} · ${countOf(data.relationships.length, "connection")}`
     : "Loading…";
 
-  // Which panel is actually showing. A panel whose subject has disappeared
-  // (for example removed by someone else) simply is not rendered.
-  const panel = state.panel;
-  const showPerson = panel?.kind === "person" && selectedPerson !== null;
   const showRequests = panel?.kind === "requests" && me !== null;
-  const showAdd = panel?.kind === "add";
-  const panelOpen = showPerson || showRequests || showAdd;
-  const dialogOpen = state.dialog !== null &&
-    (state.dialog.kind !== "contribution" || !!personById(state.dialog.personId));
+  const showAdd = panel?.kind === "add" && me !== null;
+  const panelOpen = !!person || showRequests || showAdd;
+  const target = personById(dialog && "personId" in dialog ? dialog.personId : null);
+  const newName = dialog && "name" in dialog ? dialog.name : undefined;
+  const dialogOpen = !!target || newName !== undefined;
   // Below lg an open sheet or dialog takes over, so the bars step aside.
   const mobileSurfaceOpen = panelOpen || dialogOpen;
 
   // ----- Actions -----------------------------------------------------------
-  const inspectResult = (id: string) => {
-    dispatch({ type: "selectPerson", id, returnOnClose: true, camera: readCamera.current?.() });
+  const inspect = (id: string) => {
+    setSearchOpen(false);
+    dispatch({ type: "inspect", id, camera: map.current?.moved() });
   };
-  const openAdd = () => dispatch({ type: "openPanel", panel: "add" });
-  const openMe = () => { if (meId) inspectResult(meId); };
-  const locateMe = () => {
-    if (meId) dispatch({ type: "locate", id: meId });
+  const open = (kind: Exclude<Panel["kind"], "person">) => {
+    setSearchOpen(false);
+    dispatch({ type: "open", panel: { kind } });
   };
-  const closeProfile = () => dispatch({ type: "closePanel" });
+  const close = () => dispatch({ type: "close" });
+  const openMe = () => { if (meId) inspect(meId); };
 
   const signOut = useCallback(async () => {
     if (!preview) await fetch("/api/auth/logout", { method: "POST" });
@@ -114,36 +93,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     router.refresh();
   }, [router, preview]);
 
-  const handleNodeSelect = (id: string | null) => {
-    if (id) inspectResult(id);
-    else if (showPerson) closeProfile();
-    else dispatch({ type: "clearSelection" });
-  };
-
   // Add, answer, or change my connection to someone.
   const editConnection = (id: string) => {
-    if (meId && id !== meId) dispatch({ type: "openDialog", dialog: { kind: "contribution", personId: id } });
+    if (meId && id !== meId) setDialog({ personId: id });
   };
-  const createEntry = (name: string) => dispatch({ type: "openDialog", dialog: { kind: "newPerson", name } });
-  // Deep links: `?person=<id>` opens someone and `?panel=add|requests` opens a
-  // panel. Handled once, after the graph has loaded.
-  const deepLinkHandled = useRef(false);
-  useEffect(() => {
-    if (deepLinkHandled.current || !hydrated) return;
-    const personId = searchParams.get("person");
-    if (personId && !data.people.some((person) => person.id === personId)) return;
-    deepLinkHandled.current = true;
-    const panel = searchParams.get("panel");
-    // Deferred so the effect body itself does not set state.
-    queueMicrotask(() => {
-      if (personId) dispatch({ type: "selectPerson", id: personId });
-      else if (meId) dispatch({ type: "land", id: meId });
-      if (panel === "add" || panel === "requests") dispatch({ type: "openPanel", panel });
-    });
-  }, [hydrated, searchParams, data.people, meId]);
-
-  const dialog = state.dialog;
-  const target = dialog?.kind === "contribution" ? personById(dialog.personId) : null;
+  const createEntry = (name: string) => setDialog({ name });
   const ownTie = target && meId ? findRelationship(data, meId, target.id) : undefined;
   const alone = hydrated && !!meId && !data.relationships.some(r => r.personAId === meId || r.personBId === meId);
 
@@ -157,49 +111,46 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         summary={summary}
         requestCount={requestCount}
         addOpen={showAdd}
-        searchOpen={state.searchOpen}
+        searchOpen={searchOpen}
         hiddenOnMobile={mobileSurfaceOpen}
-        onPickPerson={inspectResult}
+        onPickPerson={inspect}
         onNewEntry={createEntry}
-        onRequests={() => dispatch({ type: "openPanel", panel: "requests" })}
-        onCloseSearch={() => dispatch({ type: "closeSearch" })}
-        onAdd={() => dispatch({ type: "togglePanel", panel: "add" })}
+        onRequests={() => open("requests")}
+        onCloseSearch={() => setSearchOpen(false)}
+        onAdd={() => (showAdd ? close() : open("add"))}
         onOpenMe={openMe}
         onSignOut={() => void signOut()}
       />
 
       <div className="relative min-h-0 flex-1">
-        <div className={`${showPerson ? "h-[32dvh] lg:h-full" : "h-full"} ${panelOpen ? "lg:mr-[25.5rem]" : ""}`}>
+        <div className={`relative ${person ? "h-[32dvh] lg:h-full" : "h-full"} ${panelOpen ? "lg:mr-[25.5rem]" : ""}`}>
           <GraphCanvas
-            data={forceData}
-            projection={projection}
-            readCamera={readCamera}
-            restoreRequest={state.restoreRequest}
-            selectedId={showPerson ? selectedPerson.id : null}
+            data={data}
             meId={meId}
-            focusedId={focusedPerson?.id ?? null}
-            onSelect={handleNodeSelect}
-            focusRequest={state.focusRequest}
-            fitRequest={state.fitRequest}
-            zoomRequest={state.zoomRequest}
+            selectedId={person?.id ?? null}
+            view={view}
+            clearArea={clearArea}
+            handle={map}
+            onSelect={(id) => { if (id) inspect(id); else if (person) close(); }}
+            onReady={() => setDrawn(true)}
           />
+          {/* The part of the map that the bars leave free. */}
+          <div ref={clearArea} aria-hidden className="pointer-events-none absolute inset-0 lg:top-[4.5rem]" />
         </div>
 
         <MapOverlays
           hiddenOnMobile={mobileSurfaceOpen}
           error={error}
-          loading={!hydrated && !error}
-          focus={focusedPerson ? { name: focusedPerson.name, connections: focusedConnections } : null}
-          onShowAll={() => dispatch({ type: "showAll" })}
+          loading={!drawn && !error}
           onRetry={retry}
         />
 
         <MapControls
           hiddenOnMobile={mobileSurfaceOpen}
           canLocate={me !== null}
-          onZoom={(direction) => dispatch({ type: "zoom", direction })}
-          onFit={() => dispatch({ type: "fit" })}
-          onLocate={locateMe}
+          onZoom={(direction) => map.current?.zoomBy(direction > 0 ? 1.6 : 1 / 1.6)}
+          onFit={() => dispatch({ type: "showEveryone" })}
+          onLocate={() => { if (meId) dispatch({ type: "locate", id: meId }); }}
         />
 
         {request && requester && !panelOpen && !dialogOpen && (
@@ -223,7 +174,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
                 Add the people you know. Each one appears here, and the map
                 fills in as they add theirs.
               </p>
-              <Button variant="primary" className="mt-4" onClick={openAdd}>
+              <Button variant="primary" className="mt-4" onClick={() => open("add")}>
                 <PlusIcon size={18} />
                 Add someone you know
               </Button>
@@ -233,27 +184,27 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
 
         {showAdd && (
           <ManagePanel
-            onClose={() => dispatch({ type: "closePanel" })}
+            onClose={close}
             onPick={editConnection}
             onCreate={createEntry}
           />
         )}
         {showRequests && (
           <RequestsPanel
-            onProfile={inspectResult}
+            onProfile={inspect}
             onEdit={editConnection}
             onChanged={setToast}
-            onClose={() => dispatch({ type: "closePanel" })}
+            onClose={close}
           />
         )}
-        {showPerson && (
+        {person && (
           <InspectPanel
-            key={selectedPerson.id}
-            person={selectedPerson}
+            key={person.id}
+            person={person}
             data={data}
-            onSelectPerson={inspectResult}
+            onSelectPerson={inspect}
             onEdit={editConnection}
-            onClose={closeProfile}
+            onClose={close}
           />
         )}
         {/* Confirmation toast: above the phone bottom bar and sheet footers. */}
@@ -271,24 +222,24 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
       <MobileNav
         hidden={mobileSurfaceOpen}
         canAdd={me !== null}
-        searchOpen={state.searchOpen}
-        onHome={() => dispatch({ type: "home" })}
-        onToggleSearch={() => dispatch({ type: "toggleSearch" })}
-        onAdd={openAdd}
+        searchOpen={searchOpen}
+        onHome={() => { setSearchOpen(false); dispatch({ type: "showEveryone" }); }}
+        onToggleSearch={() => setSearchOpen(!searchOpen)}
+        onAdd={() => open("add")}
         onMe={openMe}
       />
 
-      {(target || dialog?.kind === "newPerson") && <ContributionDialog
+      {dialogOpen && <ContributionDialog
         key={target?.id ?? "new"}
         person={target ?? undefined}
         tie={ownTie}
-        initialName={dialog?.kind === "newPerson" ? dialog.name : undefined}
-        onClose={() => dispatch({ type: "closeDialog" })}
+        initialName={newName}
+        onClose={() => setDialog(null)}
         onSaved={(id, message, removed) => {
-          dispatch({ type: "closeDialog" });
+          setDialog(null);
           setToast(message);
-          if (removed && showPerson && !target?.claimed) dispatch({ type: "showAll" });
-          else if (!removed && (showAdd || dialog?.kind === "newPerson")) inspectResult(id);
+          if (removed && person && !target?.claimed) close(); // They are gone from the map.
+          else if (!removed && (showAdd || !target)) inspect(id);
         }}
       />}
     </main>

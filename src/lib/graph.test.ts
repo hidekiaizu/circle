@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ME, mine, person, tie } from "@/app/preview/fixtures";
-import { focusNodeIds, neighborsOf, tiesOf, toForceGraphData } from "./graph";
-import { NEUTRAL_STRENGTH } from "./strength";
-import type { GraphData } from "./types";
+import { focusNodeIds, lineWidth, neighborsOf, tiesOf, toForceGraphData } from "./graph";
+import { NEUTRAL_STRENGTH, strengthFromCategory } from "./strength";
+import type { Category, GraphData } from "./types";
 
 const data: GraphData = {
   people: [person(ME, "Alice"), person("bob", "Bob"), person("cara", "Cara"), person("devon", "Devon")],
@@ -39,6 +39,10 @@ it("focuses on someone and the people directly around them", () => {
   expect([...focusNodeIds(ME, graph)].sort()).toEqual(["bob", "cara", ME]);
   graph.links[0].source = graph.nodes[0]; // As the simulation leaves them.
   expect([...focusNodeIds("bob", graph)].sort()).toEqual(["bob", "cara", ME]);
+});
+
+it("gives each level of closeness a line of its own, in whole pixels", () => {
+  expect(([1, 2, 3, 4, 5] as Category[]).map((level) => lineWidth(strengthFromCategory(level)))).toEqual([1, 2, 3, 4, 5]);
 });
 
 describe("toForceGraphData", () => {

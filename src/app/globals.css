@@ -8,8 +8,8 @@
  *   and the main action on a screen. Nothing else uses it.
  * - Whatever isn't settled yet is dashed: a request, someone still to join.
  *
- * The map is a canvas and can't read these, so src/lib/theme.ts repeats the
- * ones it needs. Keep the two in step.
+ * The map is a canvas and reads these same variables, so this is the only
+ * place a color is defined.
  */
 @theme static {
   --color-map: #e4edf2;

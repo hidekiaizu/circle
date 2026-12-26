@@ -1,10 +1,12 @@
 import { endpointId, type ForceGraphData, type GraphNode } from "./graph";
 
 /**
- * The simulation owns coordinates. Names, private assessment and
- * selection live in the rendering projection and never require a new simulation.
+ * The simulation owns coordinates. Names, private closeness, and selection
+ * live in the drawn graph and never need a new simulation, so the previous
+ * layout is returned unless people or lines came or went. The viewer holds
+ * the middle; everyone else settles around them.
  */
-export function reconcileLayout(next: ForceGraphData, previous?: ForceGraphData): ForceGraphData {
+export function reconcileLayout(next: ForceGraphData, previous?: ForceGraphData, meId?: string | null): ForceGraphData {
   const oldNodes = new Map(previous?.nodes.map(node => [node.id, node]));
   const oldLinks = new Map(previous?.links.map(link => [link.id, link]));
   const changed = new Set<string>();
@@ -33,15 +35,32 @@ export function reconcileLayout(next: ForceGraphData, previous?: ForceGraphData)
     const old = oldNodes.get(node.id);
     if (old) {
       const { x, y } = old;
-      return { ...node, x, y, vx: 0, vy: 0,
-        fx: changed.has(node.id) ? undefined : x, fy: changed.has(node.id) ? undefined : y };
+      const free = changed.has(node.id) && node.id !== meId;
+      return { ...node, x, y, vx: 0, vy: 0, fx: free ? undefined : x, fy: free ? undefined : y };
     }
+    if (node.id === meId) return { ...node, x: 0, y: 0, fx: 0, fy: 0 };
     const anchor = attachment.get(node.id);
     if (!anchor) return { ...node };
     const angle = index * 2.4;
     return { ...node, x: (anchor.x ?? 0) + 48 * Math.cos(angle), y: (anchor.y ?? 0) + 48 * Math.sin(angle) };
   });
   return { nodes, links: next.links.map(link => ({ ...link, source: endpointId(link.source), target: endpointId(link.target) })) };
+}
+
+/**
+ * Pulls everyone toward the middle, so people with few connections (or none)
+ * stay on the map. A stronger pull along one axis flattens the map that way.
+ */
+export function gravity(pullX: number, pullY: number) {
+  let nodes: GraphNode[] = [];
+  const force = (alpha: number) => {
+    for (const node of nodes) {
+      node.vx = (node.vx ?? 0) - (node.x ?? 0) * pullX * alpha;
+      node.vy = (node.vy ?? 0) - (node.y ?? 0) * pullY * alpha;
+    }
+  };
+  force.initialize = (all: GraphNode[]) => { nodes = all; };
+  return force;
 }
 
 /** Freeze settled landmarks. During a drag only the neighbors need to settle. */

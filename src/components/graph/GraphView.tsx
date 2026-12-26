@@ -1,209 +1,235 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import ForceGraph2D, { type ForceGraphMethods } from "react-force-graph-2d";
-import { endpointId, focusNodeIds, linkDistance, linkForceStrength, linkOpacity, linkWidth,
-  type ForceGraphData, type GraphLink, type GraphNode } from "@/lib/graph";
-import { anchorLayout, hitSpacing, nearestTap } from "@/lib/graph-layout";
-import { hitRadius, nodeRadius, shouldShowLabel } from "@/lib/graph-view";
-import { NEUTRAL_STRENGTH } from "@/lib/strength";
-import { ACCENT, ACCENT_RGB, INK, INK_FAINT, INK_RGB, PAPER, PENDING, SURFACE } from "@/lib/theme";
-import { MAX_ZOOM, MIN_ZOOM, useMapCamera, type CameraProps } from "./useMapCamera";
+import type { View } from "@/lib/explorer-state";
+import { focusNodeIds, toForceGraphData, type GraphLink, type GraphNode } from "@/lib/graph";
+import { anchorLayout, gravity, hitSpacing, nearestTap, reconcileLayout } from "@/lib/graph-layout";
+import { DOT, dotRadius, hitRadius, MAX_ZOOM, MIN_ZOOM } from "@/lib/graph-view";
+import type { GraphData } from "@/lib/types";
+import { useMedia } from "@/lib/useMedia";
+import { buildScene, drawMap, readLook, type Look, type NameBoxes } from "./draw-map";
+import { useMapCamera, type MapHandle } from "./useMapCamera";
 
-interface GraphViewProps extends CameraProps {
-  data: ForceGraphData;
-  projection: ForceGraphData;
-  selectedId: string | null;
+interface GraphViewProps {
+  data: GraphData;
   meId: string | null;
-  focusedId: string | null;
+  /** Whose profile is open, if any. The map fades back to them and the people they know. */
+  selectedId: string | null;
+  view: View;
+  clearArea: RefObject<HTMLElement | null>;
+  handle: RefObject<MapHandle | null>;
+  /** Someone was picked, or null for a tap on empty map. */
   onSelect: (id: string | null) => void;
+  /** The map has been drawn for the first time. */
+  onReady: () => void;
 }
 
-export default function GraphView(props: GraphViewProps) {
-  const { data: graphData, projection, selectedId, meId, focusedId, onSelect } = props;
+const nothing = () => "";
+
+/**
+ * The map. The graph library runs the simulation and handles panning,
+ * pinching, and dragging; what people see is drawn by draw-map.ts, and where
+ * the camera goes is decided by useMapCamera.ts.
+ */
+export default function GraphView({ data, meId, selectedId, view, clearArea, handle, onSelect, onReady }: GraphViewProps) {
   const fgRef = useRef<ForceGraphMethods<GraphNode, GraphLink> | undefined>(undefined);
   const container = useRef<HTMLDivElement>(null);
+  const look = useRef<Look | null>(null);
+  const nameBoxes = useRef<NameBoxes>(new Map());
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const font = useRef("system-ui, sans-serif");
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
+  const touchScreen = useMedia("(pointer: coarse)");
+  const [ready, setReady] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  // ----- Who is where -------------------------------------------------------
+  // The simulation owns positions, so they are kept apart from names and
+  // closeness, which can change without anyone moving.
+  const graph = useMemo(() => toForceGraphData(data), [data]);
+  const [layout, setLayout] = useState(() => ({ graph, placed: reconcileLayout(graph, undefined, meId) }));
+  let { placed } = layout;
+  if (layout.graph !== graph) {
+    placed = reconcileLayout(graph, placed.nodes.length ? placed : undefined, meId);
+    setLayout({ graph, placed });
+  }
+  const mounted = size.width > 0 && placed.nodes.length > 0;
+
+  const scene = useMemo(() => buildScene(graph, placed, meId, selectedId, hoveredId),
+    [graph, placed, meId, selectedId, hoveredId]);
+  const latestScene = useRef(scene);
+
+  const redraw = () => {
+    // The library only paints when its camera or simulation moves.
+    const center = fgRef.current?.centerAt();
+    if (center) fgRef.current?.centerAt(center.x, center.y);
+  };
+  useLayoutEffect(() => {
+    latestScene.current = scene;
+    redraw();
+  }, [scene]);
+
   useEffect(() => {
     const el = container.current;
     if (!el) return;
-    font.current = getComputedStyle(el).fontFamily;
-    const resize = new ResizeObserver(() => {
+    const resized = new ResizeObserver(() => {
       const width = el.clientWidth, height = el.clientHeight;
-      setSize(prev => prev.width === width && prev.height === height ? prev : { width, height });
+      setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
     });
-    resize.observe(el);
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(motion.matches);
-    update();
-    motion.addEventListener("change", update);
-    return () => { resize.disconnect(); motion.removeEventListener("change", update); };
+    resized.observe(el);
+    return () => resized.disconnect();
   }, []);
 
-  const ready = size.width > 0;
+  // A canvas doesn't repaint when a font arrives, and one file of ours doesn't
+  // cover every alphabet. So ask for what these names need, then paint again.
+  const names = useMemo(() => data.people.map((person) => person.name).join(""), [data.people]);
   useEffect(() => {
+    const el = container.current;
+    if (!el) return;
+    const read = () => { look.current = readLook(el); redraw(); };
+    read();
+    // This rejects if any font in the list is missing, even one that only stands
+    // in for ours, so wait for the ones still on their way either way.
+    void document.fonts.load(`600 13px ${look.current!.family}`, names)
+      .catch(() => {}).then(() => document.fonts.ready).then(read);
+  }, [names]);
+
+  // Before the library's first ticks: links pull, people push each other away,
+  // and everyone leans toward the middle, more firmly across the screen's
+  // shorter side so the map takes the shape of the screen.
+  const shape = useRef(size);
+  useLayoutEffect(() => { shape.current = size; }, [size]);
+  useLayoutEffect(() => {
     const fg = fgRef.current;
-    if (!fg) return;
-    fg.d3Force("charge")?.strength(-240).distanceMax(400);
-    fg.d3Force("link")?.distance(linkDistance(NEUTRAL_STRENGTH)).strength(linkForceStrength(NEUTRAL_STRENGTH));
-    fg.d3Force("center")?.strength(0.03);
-  }, [ready]);
+    if (!mounted || !fg) return;
+    const { width, height } = shape.current;
+    fg.d3Force("center", null);
+    fg.d3Force("charge")?.strength(-900).distanceMax(900);
+    fg.d3Force("link")?.distance(90);
+    fg.d3Force("gravity", gravity(0.15 * Math.min(1, height / width) ** 1.5, 0.15 * Math.min(1, width / height) ** 1.5));
+  }, [mounted]);
 
-  const people = useMemo(() => new Map(projection.nodes.map(n => [n.id, n])), [projection]);
-  const ties = useMemo(() => new Map(projection.links.map(l => [l.id, l])), [projection]);
-  const focusIds = useMemo(() => focusedId && people.has(focusedId)
-    ? focusNodeIds(focusedId, projection) : null, [focusedId, people, projection]);
-  const nodes = useMemo(() => graphData.nodes.filter(n => people.has(n.id) && (!focusIds || focusIds.has(n.id))),
-    [graphData, people, focusIds]);
-  const drawn = useMemo(() => new Set(nodes.map(n => n.id)), [nodes]);
-  const camera = useMapCamera(fgRef, container, size, nodes, props);
-  const radius = nodeRadius(size.width);
-  const dragId = useRef<string | null>(null);
-  const tick = useRef(0);
-  const spacing = useRef<{ tick: number; nodes: GraphNode[]; scale: number; gap: ReturnType<typeof hitSpacing> } | null>(null);
-  // Screen-space bins prevent ordinary labels from painting over one another.
-  const occupied = useRef(new Set<string>());
-  const labelCells = (x: number, y: number, name: string, scale: number) => {
-    const half = (name.length * 7 + 8) / 2;
-    const cells = [];
-    for (let col = Math.floor((x * scale - half) / 36); col <= Math.floor((x * scale + half) / 36); col++) {
-      for (let row = Math.floor(y * scale / 16); row <= Math.floor((y * scale + 14) / 16); row++) cells.push(col + ":" + row);
-    }
-    return cells;
-  };
-  const nameFor = (n: GraphNode) => {
-    const name = people.get(n.id)?.name ?? n.name;
-    return n.id === meId ? name + " · You" : name;
-  };
-  const important = (id: string) => id === (selectedId ?? focusedId) || id === hovered || id === meId;
-  const dotSize = (scale: number) => nodes.length <= 32 ? Math.max(radius, 7 / scale) : radius;
-  const incident = (l: GraphLink) => selectedId && (endpointId(l.source) === selectedId || endpointId(l.target) === selectedId);
+  // ----- Camera ---------------------------------------------------------------
+  const camera = useMapCamera({
+    fgRef, container, clearArea, handle, view, ready, reducedMotion,
+    groupFor(asked) {
+      const near = asked.show === "person" && placed.nodes.some((node) => node.id === asked.id)
+        ? focusNodeIds(asked.id, graph) : null;
+      const me = near ? undefined : placed.nodes.find((node) => node.id === meId);
+      return {
+        people: scene.dots.flatMap((dot) => near && !near.has(dot.id) ? [] : [{
+          x: dot.at.x ?? 0, y: dot.at.y ?? 0, width: look.current?.nameWidth(dot) ?? 0,
+        }]),
+        center: me && { x: me.x ?? 0, y: me.y ?? 0 },
+      };
+    },
+  });
 
-  // A quick click or tap may finish before the library's throttled hover
-  // canvas repaints after a zoom. Resolve the target from the current pointer coordinates.
+  // ----- Pointer --------------------------------------------------------------
+  // Picking is worked out from the pointer's own position: the library's hover
+  // target can lag behind the map by most of a second after a zoom.
   const press = useRef<{ id: number; x: number; y: number } | null>(null);
-  const handledPress = useRef(false);
-  return <div ref={container} className="h-full w-full touch-none" role="region"
-    onPointerDownCapture={e => {
-      if (e.button !== 0) return;
-      handledPress.current = !e.isPrimary;
-      press.current = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
-    }}
-    onPointerMoveCapture={e => {
-      const start = press.current;
-      if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > (e.pointerType === "mouse" ? 4 : 7)) {
+  const usingMouse = useRef(false);
+  const personAt = (x: number, y: number) => {
+    const fg = fgRef.current;
+    if (!fg) return undefined;
+    const zoom = fg.zoom();
+    const point = fg.screen2GraphCoords(x, y);
+    const dot = nearestTap(placed.nodes, point.x, point.y, hitRadius(zoom, dotRadius(DOT.known, zoom)));
+    if (dot) return dot.id;
+    for (const [id, [left, top, right, bottom]] of nameBoxes.current) {
+      const px = point.x * zoom, py = point.y * zoom;
+      if (px > left && px < right && py > top && py < bottom) return id;
+    }
+  };
+
+  const dragged = useRef<string | null>(null);
+  const tick = useRef(0);
+  const spacing = useRef<{ tick: number; nodes: GraphNode[]; zoom: number; gap: (node: GraphNode) => number } | null>(null);
+
+  return (
+    <div
+      ref={container}
+      role="region"
+      aria-label="Map of people. Use the Find someone field to reach anyone with a keyboard."
+      className={`h-full w-full touch-none transition-opacity duration-500 ${ready ? "" : "opacity-0"} ${
+        hoveredId ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}
+      onPointerDownCapture={(event) => {
+        usingMouse.current = event.pointerType === "mouse";
+        if (event.button !== 0) return;
+        camera.hold();
+        if (!event.isPrimary) camera.steer(); // A second finger: this is a pinch.
+        press.current = event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+      }}
+      onPointerMoveCapture={(event) => {
+        usingMouse.current = event.pointerType === "mouse";
+        const start = press.current;
+        if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > (usingMouse.current ? 4 : 7)) {
+          press.current = null;
+          camera.steer();
+        }
+      }}
+      onPointerCancelCapture={() => { press.current = null; }}
+      onPointerUpCapture={(event) => {
+        const start = press.current;
         press.current = null;
-        handledPress.current = true;
-      }
-    }}
-    onPointerCancelCapture={() => { press.current = null; handledPress.current = true; }}
-    onPointerUpCapture={e => {
-      const start = press.current;
-      press.current = null;
-      const fg = fgRef.current;
-      if (!start || start.id !== e.pointerId || !fg) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const point = fg.screen2GraphCoords(e.clientX - rect.left, e.clientY - rect.top);
-      const target = nearestTap(nodes, point.x, point.y, hitRadius(fg.zoom(), 22, radius));
-      if (target) {
-        handledPress.current = true;
-        onSelect(target.id);
-      }
-    }}
-    aria-label="Social map. Search people to explore profiles with a keyboard.">
-    {ready && <ForceGraph2D
+        if (!start || start.id !== event.pointerId) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        onSelect(personAt(event.clientX - rect.left, event.clientY - rect.top) ?? null);
+      }}
+      onWheelCapture={camera.steer}
+    >
+      {mounted && (
+        <ForceGraph2D
           ref={fgRef}
-          width={size.width} height={size.height}
-          graphData={graphData}
-          backgroundColor="rgba(0,0,0,0)" minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM}
-          nodeVisibility={n => drawn.has(n.id)}
-          linkVisibility={l => ties.has(l.id) && drawn.has(endpointId(l.source)) && drawn.has(endpointId(l.target))}
-          nodeRelSize={radius}
-          nodeLabel={() => ""}
-          linkColor={l => {
-            const style = ties.get(l.id) ?? l;
-            if (!style.confirmed) return PENDING;
-            const alpha = linkOpacity(style.strength);
-            return incident(l) ? `rgba(${ACCENT_RGB},${Math.min(1, alpha + 0.25)})` :
-              `rgba(${INK_RGB},${alpha * (selectedId ? 0.36 : 0.72)})`;
+          width={size.width}
+          height={size.height}
+          graphData={placed}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
+          // Settle unseen the first time. After that, glide to make room for changes.
+          warmupTicks={!ready ? Math.min(300, Math.round(60_000 / placed.nodes.length)) : reducedMotion ? 120 : 0}
+          cooldownTicks={reducedMotion ? 1 : 120}
+          d3AlphaDecay={ready ? 0.045 : 0.0228}
+          onEngineTick={() => {
+            tick.current++;
+            if (!ready) { setReady(true); onReady(); }
+            else if (tick.current % 15 === 0) camera.follow();
           }}
-          linkWidth={l => linkWidth((ties.get(l.id) ?? l).strength) * 0.5 + (incident(l) ? 0.6 : 0)}
-          linkLineDash={l => (ties.get(l.id) ?? l).confirmed ? null : [3, 3]}
-          d3AlphaDecay={0.065} d3VelocityDecay={0.32}
-          warmupTicks={graphData.nodes.length > 500 ? 18 : 38} cooldownTicks={reducedMotion ? 1 : 55}
-          onEngineTick={() => { tick.current++; }}
-          onEngineStop={() => { anchorLayout(graphData.nodes); camera.settled(); }}
-          onNodeDrag={n => {
-            if (dragId.current === n.id) return;
-            dragId.current = n.id;
-            const neighbors = focusNodeIds(n.id, graphData);
-            neighbors.delete(n.id);
-            anchorLayout(graphData.nodes, neighbors);
+          onEngineStop={() => { anchorLayout(placed.nodes); camera.follow(); }}
+          // Fingers always move or zoom the map, even when they land on someone.
+          enableNodeDrag={!touchScreen}
+          onNodeDrag={(node) => {
+            if (dragged.current === node.id) return;
+            dragged.current = node.id;
+            const neighbors = focusNodeIds(node.id, placed);
+            neighbors.delete(node.id);
+            anchorLayout(placed.nodes, neighbors);
           }}
-          onNodeDragEnd={n => { n.fx = n.x; n.fy = n.y; dragId.current = null; }}
-          onNodeHover={n => setHovered(n?.id ?? null)}
-          onNodeClick={n => { if (!handledPress.current) onSelect(n.id); }}
-          // Lines are not targets, so a tap on one counts as empty map.
-          linkPointerAreaPaint={() => {}}
-          onBackgroundClick={() => { if (!handledPress.current) onSelect(null); }}
-          onRenderFramePre={(_, scale) => {
-            occupied.current.clear();
-            for (const n of nodes) {
-              if (important(n.id)) for (const cell of labelCells(n.x ?? 0, (n.y ?? 0) + dotSize(scale) + 4 / scale, nameFor(n), scale)) occupied.current.add(cell);
+          onNodeDragEnd={(node) => { node.fx = node.x; node.fy = node.y; dragged.current = null; }}
+          // A touch leaves the library "hovering" wherever the finger last was.
+          onNodeHover={(node) => setHoveredId(usingMouse.current ? node?.id ?? null : null)}
+          nodeLabel={nothing}
+          linkVisibility={false}
+          nodeCanvasObject={nothing}
+          onRenderFramePost={(ctx, zoom) => {
+            if (look.current) nameBoxes.current = drawMap(ctx, zoom, latestScene.current, look.current);
+          }}
+          nodePointerAreaPaint={(node, color, ctx, zoom) => {
+            const last = spacing.current;
+            if (!last || last.tick !== tick.current || last.zoom !== zoom || last.nodes !== placed.nodes) {
+              spacing.current = { tick: tick.current, zoom, nodes: placed.nodes, gap: hitSpacing(placed.nodes, 44 / zoom) };
             }
-          }}
-          onRenderFramePost={camera.firstPaint}
-          nodeCanvasObjectMode={() => "replace"}
-          nodeCanvasObject={(n, ctx, scale) => {
-            const x = n.x ?? 0, y = n.y ?? 0;
-            const style = people.get(n.id) ?? n;
-            const dot = dotSize(scale);
-            const marked = important(n.id);
+            const radius = hitRadius(zoom, dotRadius(DOT.known, zoom), spacing.current!.gap(node));
+            ctx.fillStyle = color;
             ctx.beginPath();
-            ctx.arc(x, y, dot, 0, 2 * Math.PI);
-            ctx.fillStyle = style.claimed ? INK : SURFACE;
+            ctx.arc(node.x ?? 0, node.y ?? 0, radius, 0, 2 * Math.PI);
             ctx.fill();
-            if (!style.claimed) {
-              ctx.save(); ctx.setLineDash([2 / scale, 2 / scale]);
-              ctx.strokeStyle = PENDING; ctx.lineWidth = 1 / scale; ctx.stroke(); ctx.restore();
-            }
-            if (marked) {
-              ctx.beginPath();
-              ctx.arc(x, y, dot + 2.5 / scale, 0, 2 * Math.PI);
-              ctx.strokeStyle = n.id === hovered && n.id !== selectedId && n.id !== meId ? INK : ACCENT;
-              ctx.lineWidth = 1.6 / scale; ctx.stroke();
-            }
-            if (dot * scale >= 7) {
-              ctx.font = `600 ${dot * 0.9}px ${font.current}`;
-              ctx.textAlign = "center"; ctx.textBaseline = "middle";
-              ctx.fillStyle = style.claimed ? "#fff" : INK_FAINT;
-              ctx.fillText(style.name.split(/\s+/).slice(0, 2).map(s => s[0]).join("").toUpperCase(), x, y);
-            }
-            if (!shouldShowLabel({ globalScale: scale, isSelected: marked, isHighlighted: false,
-              isFocusContext: !!focusIds, nodeCount: nodes.length })) return;
-            const name = nameFor(n), labelY = y + dot + 4 / scale;
-            if (!marked) {
-              const cells = labelCells(x, labelY, name, scale);
-              if (cells.some(cell => occupied.current.has(cell))) return;
-              for (const cell of cells) occupied.current.add(cell);
-            }
-            ctx.font = `${marked ? "600" : "400"} ${(marked ? 13 : 12) / scale}px ${font.current}`;
-            ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
-            ctx.lineWidth = 3 / scale; ctx.strokeStyle = PAPER; ctx.strokeText(name, x, labelY);
-            ctx.fillStyle = INK; ctx.fillText(name, x, labelY);
+            const name = nameBoxes.current.get(node.id);
+            if (name) ctx.fillRect(name[0] / zoom, name[1] / zoom, (name[2] - name[0]) / zoom, (name[3] - name[1]) / zoom);
           }}
-          nodePointerAreaPaint={(n, color, ctx, scale) => {
-            if (!drawn.has(n.id)) return;
-            if (!spacing.current || spacing.current.tick !== tick.current || spacing.current.scale !== scale || spacing.current.nodes !== nodes) {
-              spacing.current = { tick: tick.current, scale, nodes, gap: hitSpacing(nodes, Math.max(44 / scale, 2 * (radius + 2))) };
-            }
-            const gap = spacing.current.gap(n);
-            ctx.beginPath(); ctx.arc(n.x ?? 0, n.y ?? 0, Math.min(gap / 2, hitRadius(scale, 22, radius)), 0, 2 * Math.PI);
-            ctx.fillStyle = color; ctx.fill();
-          }}
-    />}
-  </div>;
+        />
+      )}
+    </div>
+  );
 }

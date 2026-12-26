@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { anchorLayout, hitSpacing, nearestTap, reconcileLayout } from "./graph-layout";
+import { anchorLayout, gravity, hitSpacing, nearestTap, reconcileLayout } from "./graph-layout";
 import { type ForceGraphData, type GraphNode } from "./graph";
-import { nearestDistance } from "./graph-view";
 
 const node = (id: string, x: number, y = 0): GraphNode => ({
   id, x, y, name: id, claimed: true,
@@ -47,6 +46,15 @@ describe("simulation reconciliation", () => {
     expect(reconcileLayout({ nodes: [], links: [] }, after).nodes).toEqual([]);
   });
 
+  it("holds the viewer in the middle from the start, whatever changes around them", () => {
+    const initial = reconcileLayout(example(), undefined, "a");
+    expect(initial.nodes.map(n => n.fx)).toEqual([0, undefined, undefined]);
+    expect(initial.nodes[0]).toMatchObject({ x: 0, y: 0, fy: 0 });
+    const alone = reconcileLayout({ nodes: example().nodes, links: [] }, initial, "a");
+    expect(alone.nodes[0]).toMatchObject({ fx: 0, fy: 0 });
+    expect(alone.nodes[1].fx).toBeUndefined();
+  });
+
   it("frees a local neighborhood for dragging and anchors it when settled", () => {
     const { nodes } = example();
     anchorLayout(nodes, new Set(["b"]));
@@ -57,11 +65,22 @@ describe("simulation reconciliation", () => {
   });
 });
 
+it("pulls everyone toward the middle, harder along one side if asked", () => {
+  const nodes = [node("a", 100, 100), node("b", -200, 0)];
+  const pull = gravity(0.2, 0.1);
+  pull.initialize(nodes);
+  pull(0.5);
+  expect(nodes.map(n => [n.vx, n.vy])).toEqual([[-10, -5], [20, 0]]);
+});
+
 it("matches exact nearest-neighbor hit spacing up to the target diameter across grid boundaries", () => {
   const nodes = [node("a", -2, -1), node("b", 1, 1), node("c", 40, 5), node("d", 250, -15), node("e", 40, 5)];
   for (const diameter of [8, 44, 120]) {
     const gap = hitSpacing(nodes, diameter);
-    for (const n of nodes) expect(gap(n)).toBeCloseTo(Math.min(diameter, nearestDistance(n.id, n.x!, n.y!, nodes)));
+    for (const n of nodes) {
+      const distances = nodes.filter(other => other !== n).map(other => Math.hypot(other.x! - n.x!, other.y! - n.y!));
+      expect(gap(n)).toBeCloseTo(Math.min(diameter, ...distances));
+    }
   }
 });
 

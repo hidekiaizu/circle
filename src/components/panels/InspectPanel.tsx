@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { neighborsOf } from "@/lib/graph";
-import { connectionSummary } from "@/lib/graph-view";
+import { countOf } from "@/lib/count";
 import { useGraphStore } from "@/lib/GraphStore";
 import OverflowMenu, { MenuItem } from "@/components/ui/Menu";
 import PanelSheet from "@/components/panels/PanelSheet";
@@ -53,7 +53,7 @@ export default function InspectPanel({
   const [draftName, setDraftName] = useState(person.name);
 
   const neighbors = neighborsOf(person.id, data);
-  const summary = connectionSummary(neighbors);
+  const waiting = neighbors.filter(({ relationship }) => !relationship.confirmed).length;
   const editProfile = () => {
     setDraftName(person.name);
     setSaveError("");
@@ -167,7 +167,7 @@ export default function InspectPanel({
 
         <section className="mt-6">
           <h3 className="eyebrow">Connections</h3>
-          <p className="mt-1 text-sm text-ink-2">{summary.text}</p>
+          <p className="mt-1 text-sm text-ink-2">{countOf(neighbors.length, "connection")}{waiting > 0 && `, ${waiting} waiting`}</p>
           {neighbors.length === 0 ? (
             <p className="py-4 text-sm text-ink-3">No connections yet.</p>
           ) : (

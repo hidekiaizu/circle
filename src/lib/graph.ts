@@ -1,10 +1,5 @@
 import { visualStrength } from "./strength";
-import {
-  myCloseness,
-  type GraphData,
-  type Person,
-  type Relationship,
-} from "./types";
+import { myCloseness, type GraphData, type Person, type Relationship } from "./types";
 
 /**
  * The node/link shapes consumed by react-force-graph-2d. The force simulation
@@ -29,11 +24,11 @@ export interface GraphLink {
   source: string | GraphNode;
   target: string | GraphNode;
   /**
-   * Visual strength, 0..1, used for width and opacity only. Neutral for every
-   * link except the viewer's own rated relationships.
+   * Visual strength, 0..1, used for line width only. Neutral for every link
+   * except the viewer's own rated relationships.
    */
   strength: number;
-  /** Whether both people acknowledge the relationship. */
+  /** Whether both people have confirmed the relationship. */
   confirmed: boolean;
 }
 
@@ -42,51 +37,29 @@ export interface ForceGraphData {
   links: GraphLink[];
 }
 
-/** Line width in canvas units, scaled moderately by strength. */
-export function linkWidth(strength: number): number {
-  return 0.6 + strength * 4.4; // ~0.6 (weak) .. 5 (strong)
-}
-
-/** Line opacity, scaled by strength so weak ties recede. */
-export function linkOpacity(strength: number): number {
-  return 0.18 + strength * 0.62; // ~0.18 (weak) .. 0.8 (strong)
-}
-
 /**
- * A desired link distance for a strength. The canvas calls this with the
- * neutral strength for every link, so the layout reflects structure only.
+ * Px width of one of the viewer's own lines: 1 (familiar) to 5 (very close).
+ * Whole numbers, so that the closeness picker paints five different lines.
  */
-export function linkDistance(strength: number): number {
-  return 160 - strength * 90; // 160 (weak) .. 70 (strong)
-}
-
-/** d3 link force strength for a strength; see linkDistance. */
-export function linkForceStrength(strength: number): number {
-  return 0.08 + strength * 0.22; // 0.08 .. 0.30, kept gentle to avoid clumping
+export function lineWidth(strength: number): number {
+  return 1 + strength * 4;
 }
 
 /** Map our domain graph into the force-graph node/link shape. */
-export function toForceGraphData(
-  data: GraphData,
-  previous?: ForceGraphData,
-): ForceGraphData {
-  const previousNodes = new Map(previous?.nodes.map((node) => [node.id, node]));
-  const count = data.people.length;
+export function toForceGraphData(data: GraphData): ForceGraphData {
   const nodes: GraphNode[] = data.people.map((p: Person, index) => {
-    const previousNode = previousNodes.get(p.id);
-    // Seed every new node away from the origin. react-force-graph otherwise
-    // paints all undefined positions at (0, 0) before its first simulation
-    // ticks, producing a visibly crushed initial graph.
+    // Start everyone apart, on a spiral. From a single point the simulation
+    // would have nothing to push on.
     const angle = index * Math.PI * (3 - Math.sqrt(5));
-    const radius = count <= 1 ? 0 : 45 + 18 * Math.sqrt(index);
+    const radius = 45 + 18 * Math.sqrt(index);
     return {
       id: p.id,
       name: p.name,
       claimed: p.claimed,
-      x: previousNode?.x ?? Math.cos(angle) * radius,
-      y: previousNode?.y ?? Math.sin(angle) * radius,
-      vx: previousNode?.vx ?? 0,
-      vy: previousNode?.vy ?? 0,
+      x: Math.cos(angle) * radius,
+      y: Math.sin(angle) * radius,
+      vx: 0,
+      vy: 0,
     };
   });
 
