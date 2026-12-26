@@ -57,12 +57,6 @@ describe("explorer state", () => {
     expect(run([{ type: "togglePanel", panel: "add" }], open).panel).toEqual({ kind: "add" });
   });
 
-  it("opens my connections centered on me", () => {
-    const state = run([{ type: "openConnections", meId: "me" }]);
-    expect(state.panel).toEqual({ kind: "connections" });
-    expect(state.focusedId).toBe("me");
-  });
-
   it("show all leaves the neighborhood, closes the inspector, and frames the map", () => {
     const state = run([{ type: "selectPerson", id: "ann" }, { type: "showAll" }]);
     expect(state).toMatchObject({ panel: null, focusedId: null, focusRequest: null, fitRequest: 1 });

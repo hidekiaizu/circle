@@ -6,9 +6,9 @@ import GraphCanvas from "@/components/graph/GraphCanvas";
 import ContributionDialog from "@/components/dialogs/ContributionDialog";
 import { incomingRequests } from "@/lib/contribution";
 import Welcome from "@/components/dialogs/Welcome";
-import ConnectionsEditor from "@/components/panels/ConnectionsEditor";
 import InspectPanel from "@/components/panels/InspectPanel";
 import ManagePanel from "@/components/panels/ManagePanel";
+import RequestsPanel from "@/components/panels/RequestsPanel";
 import Button from "@/components/ui/Button";
 import { PlusIcon } from "@/components/ui/icons";
 import {
@@ -107,9 +107,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   // (for example removed by someone else) simply is not rendered.
   const panel = state.panel;
   const showPerson = panel?.kind === "person" && selectedPerson !== null;
-  const showConnections = (panel?.kind === "connections" || panel?.kind === "requests") && me !== null;
+  const showRequests = panel?.kind === "requests" && me !== null;
   const showAdd = panel?.kind === "add";
-  const panelOpen = showPerson || showConnections || showAdd;
+  const panelOpen = showPerson || showRequests || showAdd;
   const dialogOpen = state.dialog !== null &&
     (state.dialog.kind !== "welcome" || hydrated) &&
     (state.dialog.kind !== "contribution" || !!personById(state.dialog.personId));
@@ -172,7 +172,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
       dispatch({ type: "closeDialog" });
       if (personId) dispatch({ type: "selectPerson", id: personId });
       if (panelParam === "add" || panelParam === "requests") dispatch({ type: "openPanel", panel: panelParam });
-      if (panelParam === "connections" && meId) dispatch({ type: "openConnections", meId });
       if (dialogParam === "welcome") dispatch({ type: "openDialog", dialog: { kind: "welcome" } });
     });
   }, [hydrated, searchParams, data.people, meId, requestCount]);
@@ -258,11 +257,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             onCreate={createEntry}
           />
         )}
-        {showConnections && (
-          <ConnectionsEditor
-            inbox={panel?.kind === "requests"}
+        {showRequests && (
+          <RequestsPanel
             onProfile={inspectResult}
-            onAdd={openAdd}
             onEdit={editConnection}
             onChanged={setToast}
             onClose={() => dispatch({ type: "closePanel" })}
@@ -275,9 +272,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             data={data}
             onSelectPerson={inspectResult}
             onEdit={editConnection}
-            onEditConnections={(id) => {
-              if (id === meId) dispatch({ type: "openConnections", meId: id });
-            }}
             onClose={closeProfile}
           />
         )}

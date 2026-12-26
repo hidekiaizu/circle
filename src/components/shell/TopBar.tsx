@@ -77,7 +77,7 @@ export default function TopBar({
           <div className="my-1 h-px bg-line" />
           <MenuItem onClick={() => { close(); onRequests(); }}>Connection requests · {requestCount}</MenuItem>
           <MenuItem onClick={() => { close(); onOpenMe(); }}>
-            Your profile and connections
+            Your profile
           </MenuItem>
           <MenuItem onClick={() => { close(); onShowWelcome(); }}>Show the introduction</MenuItem>
           <div className="my-1 h-px bg-line" />

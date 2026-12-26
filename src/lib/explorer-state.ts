@@ -12,7 +12,6 @@ import type { FitResult } from "./graph-view";
 export type Panel =
   | { kind: "person"; id: string }
   | { kind: "add" }
-  | { kind: "connections" }
   | { kind: "requests" };
 
 export type Dialog =
@@ -49,8 +48,6 @@ export type ExplorerAction =
   | { type: "clearSelection" }
   | { type: "openPanel"; panel: "add" | "requests" }
   | { type: "togglePanel"; panel: "add" | "requests" }
-  /** My own connections editor, centered on me. */
-  | { type: "openConnections"; meId: string }
   | { type: "closePanel" }
   | { type: "openDialog"; dialog: Dialog }
   | { type: "closeDialog" }
@@ -103,8 +100,6 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
       return state.panel?.kind === action.panel
         ? { ...state, panel: null }
         : { ...state, returnView: undefined, panel: { kind: action.panel }, searchOpen: false };
-    case "openConnections":
-      return { ...state, returnView: undefined, ...focusOn(state, action.meId), panel: { kind: "connections" } };
     case "closePanel":
       if (state.panel?.kind === "person" && state.returnView) {
         const { focusedId, panel, camera } = state.returnView;

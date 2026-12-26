@@ -25,7 +25,6 @@ interface InspectPanelProps {
   data: GraphData;
   onSelectPerson: (id: string) => void;
   onEdit: (id: string) => void;
-  onEditConnections: (id: string) => void;
   onClose: () => void;
 }
 
@@ -33,7 +32,6 @@ export default function InspectPanel({
   person,
   data,
   onSelectPerson,
-  onEditConnections,
   onEdit,
   onClose,
 }: InspectPanelProps) {
@@ -155,10 +153,7 @@ export default function InspectPanel({
       }
       footer={
         isOwner ? (
-          <div className="flex gap-2">
-            {!editing && <button onClick={editProfile} className={buttonClass({ variant: "quiet", className: "flex-1" })}>Edit profile</button>}
-            <button onClick={() => onEditConnections(person.id)} className={buttonClass({ variant: "solid", className: "flex-1" })}>Your connections</button>
-          </div>
+          !editing && <Button block variant="quiet" onClick={editProfile}>Edit profile</Button>
         ) : <Button block variant="primary" onClick={() => onEdit(person.id)}>{direct ? direct.mine ? "Manage your connection" : "Respond to request" : "I know them directly"}</Button>
       }
     >
