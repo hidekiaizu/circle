@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   focusNodeIds,
-  mutualNeighbors,
-  neighborIds,
   neighborsOf,
   rankCandidatesFor,
   toForceGraphData,
@@ -79,42 +77,12 @@ describe("neighborsOf", () => {
   });
 });
 
-describe("neighborIds", () => {
-  it("returns connected ids", () => {
-    expect([...neighborIds("c", data)].sort()).toEqual(["a", "b", "d"]);
-  });
-});
-
 describe("focusNodeIds", () => {
   it("includes only the anchor and its visible direct neighbors", () => {
     const graph = toForceGraphData(data);
     expect([...focusNodeIds("a", graph)].sort()).toEqual(["a", "b", "c"]);
     graph.links = graph.links.filter((link) => link.id === "r1");
     expect([...focusNodeIds("b", graph)].sort()).toEqual(["a", "b"]);
-  });
-});
-
-describe("mutualNeighbors", () => {
-  it("finds people connected to both endpoints", () => {
-    expect(mutualNeighbors("a", "b", data).map((value) => value.id)).toEqual([
-      "c",
-    ]);
-  });
-
-  it("returns empty when there are no mutuals", () => {
-    const noMutual: GraphData = {
-      people: [
-        person("x", "X"),
-        person("y", "Y"),
-        person("m", "M"),
-        person("n", "N"),
-      ],
-      relationships: [
-        relationship("e1", "x", "m", 3),
-        relationship("e2", "y", "n", 3),
-      ],
-    };
-    expect(mutualNeighbors("x", "y", noMutual)).toHaveLength(0);
   });
 });
 

@@ -8,9 +8,6 @@ import {
   type Relationship,
 } from "./types";
 
-// Keep the existing graph-module export while strength.ts owns the behavior.
-export { strengthFromCategory } from "./strength";
-
 /**
  * The node/link shapes consumed by react-force-graph-2d. The force simulation
  * mutates these objects in place (adding x, y, vx, vy), so they are plain
@@ -161,21 +158,6 @@ export function neighborsOf(
     (a, b) => (myCloseness(b.relationship) ?? 0) - (myCloseness(a.relationship) ?? 0) ||
       a.person.name.localeCompare(b.person.name),
   );
-}
-
-/** Ids of people directly connected to the given person. */
-export function neighborIds(personId: string, data: GraphData): Set<string> {
-  return new Set(neighborsOf(personId, data).map((n) => n.person.id));
-}
-
-/** People both A and B are directly connected to. */
-export function mutualNeighbors(
-  aId: string,
-  bId: string,
-  data: GraphData,
-): Person[] {
-  const ids = new Set(mutualFriendIds(confirmedNetwork(data), aId, bId));
-  return data.people.filter(person => ids.has(person.id));
 }
 
 export interface Candidate {

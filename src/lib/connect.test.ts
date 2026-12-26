@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasExactNameMatch, searchConnectCandidates } from "./connect";
+import { searchConnectCandidates } from "./connect";
 import type { Category, GraphData, Person, Relationship } from "./types";
 
 function person(id: string, name: string): Person {
@@ -102,14 +102,5 @@ describe("searchConnectCandidates", () => {
   it("respects the limit", () => {
     expect(searchConnectCandidates("me", "", data, 2)).toHaveLength(2);
     expect(searchConnectCandidates("me", "a", data, 3)).toHaveLength(3);
-  });
-});
-
-describe("hasExactNameMatch", () => {
-  it("detects an exact, case-insensitive name among the results", () => {
-    const results = searchConnectCandidates("me", "ann", data);
-    expect(hasExactNameMatch(" ANN ", results)).toBe(true);
-    expect(hasExactNameMatch("an", results)).toBe(false);
-    expect(hasExactNameMatch("", results)).toBe(false);
   });
 });

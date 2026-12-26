@@ -67,15 +67,6 @@ export function searchConnectCandidates(
     .map((entry) => entry.candidate);
 }
 
-/** Whether any result's name equals the query (trimmed, case-insensitive). */
-export function hasExactNameMatch(
-  query: string,
-  candidates: ConnectCandidate[],
-): boolean {
-  const q = normalize(query);
-  return q !== "" && candidates.some((c) => normalize(c.person.name) === q);
-}
-
 export function personContext(person: Person): string {
   return person.claimed ? "Circle member" : "Private unclaimed entry";
 }
