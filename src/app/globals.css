@@ -1,171 +1,163 @@
 @import "tailwindcss";
 
 /*
- * Circle's design language: an atlas drawn in ink on paper.
+ * Circle's look: a chart. The map is pale water with a small mark for each
+ * person, and everything else is a white card floating above it.
  *
- * - Paper surfaces, ink text and lines, and one accent (vermilion) reserved
- *   for the viewer, the current selection, and the primary action.
- * - Ochre marks anything still pending. There are no other hues in the
- *   chrome; people's colors on the map come from src/lib/theme.ts.
- * - Depth comes from a hairline border plus one soft shadow, never from
- *   blur, glow, or gradients.
+ * - Raspberry always means you: your dot, your lines, the people you know,
+ *   and the main action on a screen. Nothing else uses it.
+ * - Whatever isn't settled yet is dashed: a request, someone still to join.
+ *
+ * The map is a canvas and can't read these, so src/lib/theme.ts repeats the
+ * ones it needs. Keep the two in step.
  */
-@theme {
-  --color-paper: #f5f2ea;
-  --color-surface: #fffdf8;
-  --color-sunken: #ece7db;
-  --color-ink: #1c1a15;
-  --color-ink-2: #575246;
-  --color-ink-3: #706a5d;
-  --color-line: #ddd6c6;
-  --color-line-strong: #c3b9a2;
-  --color-accent: #d5482b;
-  --color-accent-strong: #b5391f;
-  --color-accent-soft: #f6e0d8;
-  --color-pending: #946410;
-  --color-pending-soft: #f2e6c8;
-  --color-danger: #9c2815;
+@theme static {
+  --color-map: #e4edf2;
+  --color-surface: #ffffff;
+  --color-sunken: #edf2f5;
+  --color-ink: #0f2430;
+  --color-muted: #50636f;
+  --color-line: #dce5ea;
+  /* People you don't know, and the edges of form fields. */
+  --color-dot: #748996;
+  --color-accent: #c2185b;
+  --color-accent-strong: #9c1048;
+  --color-accent-soft: #f9dde8;
+  --color-on-accent: #ffffff;
+  --color-danger: #a8380a;
+  /* Over the map, behind a dialog or a sheet that covers it. */
+  --color-scrim: #0f243066;
 
-  --shadow-float: 0 1px 2px rgb(28 26 21 / 0.05), 0 10px 28px -6px rgb(28 26 21 / 0.14);
-  --shadow-lift: 0 1px 1px rgb(28 26 21 / 0.06), 0 2px 6px rgb(28 26 21 / 0.06);
+  --shadow-float: 0 1px 2px rgb(15 36 48 / 0.08), 0 8px 24px -6px rgb(15 36 48 / 0.18);
 
-  --animate-panel-in: panel-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-sheet-in: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-fade-in: fade-in 140ms ease-out;
+  --animate-panel-in: panel-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-sheet-in: sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-wait: wait 1.6s ease-in-out infinite;
 
   @keyframes panel-in {
-    from { opacity: 0; transform: translateX(10px); }
-    to { opacity: 1; transform: none; }
+    from { opacity: 0; transform: translateX(12px); }
   }
   @keyframes sheet-in {
-    from { transform: translateY(24px); opacity: 0; }
-    to { transform: none; opacity: 1; }
+    from { transform: translateY(100%); }
   }
   @keyframes fade-in {
     from { opacity: 0; }
-    to { opacity: 1; }
+  }
+  @keyframes wait {
+    50% { transform: scale(1.25); opacity: 0.6; }
   }
 }
 
-/* next/font exposes the two families as variables on <html>. */
+/* next/font exposes the family as a variable on <html>. */
 @theme inline {
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-instrument), "Iowan Old Style", "Palatino Linotype", ui-serif, Georgia, serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-  /* Stop iOS Safari rubber-band / scroll chaining while interacting with the graph. */
-  overscroll-behavior: none;
+@layer base {
+  html {
+    height: 100%;
+    /* No rubber-banding or scroll chaining while moving the map. */
+    overscroll-behavior: none;
+  }
+
+  body {
+    min-height: 100%;
+    background: var(--color-map);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* No grey flash on taps in iOS. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  [role="option"] {
+    cursor: pointer;
+  }
+
+  h1, h2, h3, p {
+    overflow-wrap: break-word;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-accent-soft);
+  }
 }
 
-html {
-  height: 100%;
-}
-
-/* min-height (not height) so long pages still scroll the document itself. */
-body {
-  min-height: 100%;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  /* Remove the grey tap flash on buttons/links on iOS. */
-  -webkit-tap-highlight-color: transparent;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-/* One focus treatment everywhere; fields draw their own ring instead. */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: none;
-}
-
-::selection {
-  background: var(--color-accent-soft);
-}
-
-/* Small label above a group of content. */
-@utility eyebrow {
-  font-size: 0.6875rem;
-  line-height: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--color-ink-3);
-}
-
-/* Text inputs and selects. 16px on touch screens so iOS does not zoom. */
+/* A text field. 16px on touch screens, or iOS zooms in on it. */
 @utility field {
   width: 100%;
   min-height: 2.75rem;
-  border-radius: 0.625rem;
-  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-dot);
   background: var(--color-surface);
-  padding: 0.5rem 0.75rem;
+  padding-inline: 0.875rem;
   font-size: 1rem;
   color: var(--color-ink);
-  transition: border-color 120ms, box-shadow 120ms;
 
   &::placeholder {
-    color: var(--color-ink-3);
+    color: var(--color-muted);
+    opacity: 1;
   }
   &:hover {
-    border-color: var(--color-line-strong);
+    border-color: var(--color-muted);
   }
   &:focus {
-    border-color: var(--color-ink);
-    box-shadow: 0 0 0 3px rgb(28 26 21 / 0.08);
+    border-color: var(--color-accent);
+    outline: 1px solid var(--color-accent);
+    outline-offset: 0;
   }
-  @media (min-width: 64rem) {
-    min-height: 2.25rem;
-    font-size: 0.875rem;
-    padding-block: 0.375rem;
+  @media (pointer: fine) {
+    min-height: 2.5rem;
+    font-size: 0.9375rem;
   }
 }
 
-/* A piece of chrome floating over the map. */
-@utility floating {
-  border: 1px solid var(--color-line);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-float);
+/* Names the older screens still use. Each goes when the last of them does. */
+@theme static {
+  --color-paper: var(--color-map);
+  --color-ink-2: var(--color-muted);
+  --color-ink-3: var(--color-muted);
+  --color-line-strong: var(--color-dot);
+  --color-pending: var(--color-accent-strong);
+  --color-pending-soft: var(--color-accent-soft);
+  --shadow-lift: var(--shadow-float);
 }
-
-/*
- * Fixed-height app shell for the graph route: fill the dynamic viewport (so
- * Safari's collapsing chrome, the keyboard, and rotation never leave chrome
- * clipped off-screen) and never scroll the page itself. Only sheets and
- * panels scroll internally. 100vh is the fallback for engines without dvh.
- */
-.graph-shell {
-  height: 100vh;
+@utility font-display {
+  font-weight: 600;
+}
+@utility eyebrow {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--color-muted);
+}
+@utility graph-shell {
   height: 100dvh;
   overflow: hidden;
 }
 
-/* Horizontally scrollable rows (filter chips) without a visible scrollbar. */
-.no-scrollbar {
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* A piece of the interface floating over the map. */
+@utility floating {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  ::backdrop {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
