@@ -206,7 +206,7 @@ export default function SearchBox({
       {open && query.trim() && matches.length === 0 && (
         <div className="floating absolute z-30 mt-2 w-full rounded-2xl px-4 py-3 text-sm text-ink-2">
           Nobody on your map matches &ldquo;{query.trim()}&rdquo;.
-          <button type="button" className="block min-h-11 font-medium underline" onMouseDown={e => e.preventDefault()} onClick={() => { setOpen(false); onNewEntry(query.trim()); }}>Add a private entry</button>
+          <button type="button" className="block min-h-11 font-medium underline" onMouseDown={e => e.preventDefault()} onClick={() => { setOpen(false); onNewEntry(query.trim()); }}>Add them</button>
         </div>
       )}
     </div>

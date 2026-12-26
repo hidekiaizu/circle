@@ -25,13 +25,13 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
     return other ? [{ tie, other }] : [];
   });
 
-  async function respond(requestId: string, accept: boolean) {
+  async function respond(requestId: string, name: string, accept: boolean) {
     setPending(requestId);
     setError("");
     try {
       await contribute(answerRequest(requestId, accept));
-      onChanged(accept ? "Connection acknowledged" : "Request declined");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update this request."); }
+      onChanged(accept ? `You and ${name} are connected` : "Request declined");
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t save that. Try again."); }
     finally { setPending(null); }
   }
   return <PanelSheet
@@ -40,12 +40,11 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
     desktop="popover"
     mobileHeight="max-h-[85dvh]"
     title={<>
-    <p className="eyebrow">Awaiting your reply</p>
-    <h2 id={id} className="font-display text-3xl">Connection requests</h2>
+    <h2 id={id} className="font-display text-3xl">Requests</h2>
   </>}>
     {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
-    {rows.length > 0 && <p className="mb-3 text-sm text-ink-2">Acknowledge to show your connection on the shared map. Declining clears the request. They can ask again.</p>}
-    {!rows.length && <p className="py-3 text-sm text-ink-2">You’re all caught up. New connection requests will appear here.</p>}
+    {rows.length > 0 && <p className="mb-3 text-sm text-ink-2">Once you confirm, everyone on Circle can see that you’re connected.</p>}
+    {!rows.length && <p className="py-3 text-sm text-ink-2">Nothing to answer right now.</p>}
     <ul className="divide-y divide-line">{visibleRows.map(({ tie: r, other }) => {
       return <li key={r.id} className="py-3">
         <button className="flex min-h-11 w-full items-center gap-3 text-left hover:underline" onClick={() => onProfile(other.id)}>
@@ -53,10 +52,10 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
           <span className="font-display text-2xl">{other.name}</span>
           <span aria-hidden className="ml-auto text-ink-3">→</span>
         </button>
-        <p className="mt-1 text-sm text-pending">{connectionStatus(r)}</p>
+        <p className="mt-1 text-sm text-pending">{connectionStatus(other, r)}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button variant="solid" disabled={!!pending} onClick={() => respond(r.id, true)}>{pending === r.id ? "Saving…" : "Yes, I know them"}</Button>
-          <Button disabled={!!pending} onClick={() => respond(r.id, false)}>Decline</Button>
+          <Button variant="solid" disabled={!!pending} onClick={() => respond(r.id, other.name, true)}>{pending === r.id ? "Saving…" : "Confirm"}</Button>
+          <Button disabled={!!pending} onClick={() => respond(r.id, other.name, false)}>Decline</Button>
           <Button variant="ghost" disabled={!!pending} onClick={() => onEdit(other.id)}>Review details</Button>
         </div>
       </li>;

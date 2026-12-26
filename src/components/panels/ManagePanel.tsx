@@ -23,7 +23,7 @@ export default function ManagePanel({ onClose, onPick, onCreate }: {
       <Avatar name={person.name} claimed={person.claimed} size="sm" /><span><span className="block text-sm font-medium">{person.name}</span>
       <span className="text-xs text-ink-2">{personContext(person)}</span></span>
     </button>)}</div>
-    {query && !results.length && <p className="my-4 text-sm text-ink-2">No matching profile on your map.</p>}
-    <Button className="mt-4" onClick={() => onCreate(query.trim())}>Add a new private entry</Button>
+    {query && !results.length && <p className="my-4 text-sm text-ink-2">Nobody by that name on your map.</p>}
+    <Button className="mt-4" onClick={() => onCreate(query.trim())}>Add someone new</Button>
   </PanelSheet>;
 }

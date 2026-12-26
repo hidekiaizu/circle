@@ -28,6 +28,6 @@ export async function POST(request: Request) {
     return Response.json({ ok: true });
   } catch (error) {
     if (error instanceof Refused) return Response.json({ error: error.result.error }, { status: error.result.status });
-    return Response.json({ error: "Could not save this change." }, { status: 409 });
+    return Response.json({ error: "Couldn’t save that. Try again." }, { status: 409 });
   }
 }

@@ -25,7 +25,7 @@ export default function FirstRequestCard({ request, other, invitedMe, onAnswered
       await contribute(answerRequest(request.id, accept));
       onAnswered(accept ? `You and ${other.name} are connected` : "Request declined");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save your answer. Try again.");
+      setError(cause instanceof Error ? cause.message : "Couldn’t save that. Try again.");
       setBusy(false);
     }
   }

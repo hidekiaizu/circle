@@ -112,7 +112,7 @@ export default function InspectPanel({
             <Avatar name={person.name} claimed={person.claimed} me={isOwner} />
             <div className="min-w-0">
               <p className="eyebrow">
-                {isOwner ? "You" : person.claimed ? "On Circle" : "Not joined yet"}
+                {isOwner ? "You" : person.claimed ? "On Circle" : "Not on Circle yet"}
               </p>
               <h2 id={titleId} className="truncate font-display text-[1.6rem] leading-tight text-ink">{person.name}</h2>
             </div>
@@ -143,13 +143,13 @@ export default function InspectPanel({
       <div>
         {!isOwner && <section className="mb-5 border-b border-line pb-4">
           <p className="eyebrow">Your connection</p>
-          <p className={direct && !direct.confirmed ? "mt-1 text-pending" : "mt-1 text-ink"}>{connectionStatus(direct)}</p>
+          <p className={direct && !direct.confirmed ? "mt-1 text-pending" : "mt-1 text-ink"}>{connectionStatus(person, direct)}</p>
           {direct?.mine && <p className="mt-1 text-sm text-ink-2">Only you see this · {direct.mine.closeness ? CATEGORY_LABELS[direct.mine.closeness] : "Closeness not set"}</p>}
         </section>}
         {editing ? (
           <NameForm name={draftName} setName={setDraftName} saving={saving} error={saveError} onSave={saveProfile} onCancel={() => setEditing(false)} />
         ) : !person.claimed && (
-          <p className="text-sm text-ink-2">This person hasn’t claimed their profile yet.</p>
+          <p className="text-sm text-ink-2">They get their own profile once they join.</p>
         )}
 
         {!person.claimed && person.canInvite && (
@@ -176,7 +176,7 @@ export default function InspectPanel({
                 <li key={relationship.id}>
                   <button onClick={() => onSelectPerson(other.id)} className="flex min-h-12 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-sunken">
                     <span className="font-medium">{other.name}</span>
-                    <span className={relationship.confirmed ? "text-xs text-ink-2" : "text-xs text-pending"}>{relationship.confirmed ? "Acknowledged" : "Pending"}</span>
+                    <span className={relationship.confirmed ? "text-xs text-ink-2" : "text-xs text-pending"}>{relationship.confirmed ? "Confirmed" : "Waiting"}</span>
                   </button>
                 </li>
               ))}

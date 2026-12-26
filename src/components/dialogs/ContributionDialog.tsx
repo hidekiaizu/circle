@@ -31,7 +31,7 @@ export default function ContributionDialog({ person, initialName, tie, onClose, 
   const target = person?.id ?? ids.person;
   const label = person?.name ?? name.trim();
   const removeLabel = incoming ? "Decline request" : tie?.confirmed ? "Remove connection" : "Withdraw request";
-  const action = removing ? removeLabel : incoming ? "Yes, I know them" : tie ? "Save closeness" : "I know them directly";
+  const action = removing ? removeLabel : incoming ? "Confirm" : tie ? "Save closeness" : "I know them directly";
 
   async function save() {
     if (!me || !label || busy || changed) return;
@@ -46,16 +46,16 @@ export default function ContributionDialog({ person, initialName, tie, onClose, 
     else change = { action: "addConnectedPerson", relationship, person: { id: target, name: label } };
     try {
       await contribute(change);
-      const message = removing ? "Connection removed" : incoming ? "Connection acknowledged" :
-        tie ? "Closeness saved" : person ? "Request sent" : "Private entry added";
+      const message = removing ? "Connection removed" : incoming ? `You and ${label} are connected` :
+        tie ? "Closeness saved" : person ? "Request sent" : `${label} added`;
       onSaved(target, message, removing);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save. Try again.");
+      setError(cause instanceof Error ? cause.message : "Couldn’t save that. Try again.");
       setBusy(false);
     }
   }
 
-  return <Modal eyebrow={person ? "Your connection" : "New private entry"}
+  return <Modal eyebrow={person ? "Your connection" : "Not on Circle yet"}
     title={person?.name ?? "Add someone you know"} onClose={() => { if (!busy) onClose(); }}
     footer={<>
       <Button variant="quiet" disabled={busy} onClick={() => removing ? setRemoving(false) : onClose()}>Cancel</Button>
@@ -63,18 +63,18 @@ export default function ContributionDialog({ person, initialName, tie, onClose, 
     </>}>
     {removing ? <p className="text-sm text-ink-2">{incoming
       ? "This removes the request. They can ask again."
-      : !person?.claimed ? "This removes your connection and the unclaimed entry if nobody else is connected to it."
+      : !person?.claimed ? "This removes your connection, and them too if nobody else is connected to them."
       : "This removes the line for both people and deletes the closeness each of you recorded for this connection."}</p> : <>
       {person && <p className="text-sm text-ink-2">{personContext(person)}</p>}
       {!person && <label className="block text-sm">Their name<input className="field mt-1" maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>}
       <p className="mt-2 text-sm leading-relaxed text-ink-2">{tie
-        ? (incoming ? "They said they know you directly. Acknowledge to show this connection on the shared map." : connectionStatus(tie) + ".")
-        : person ? "Say you know them directly. Only the two of you see the request until they acknowledge it."
-        : "Only you can see this entry. You can invite them to claim it after you save."}</p>
+        ? (incoming ? "They say they know you. Once you confirm, everyone on Circle can see that you’re connected." : person && connectionStatus(person, tie))
+        : person ? "They’ll be asked to confirm. Until then, only the two of you can see it."
+        : "Not on Circle yet? Only you can see them until they join. Invite them next."}</p>
       <details open={tie?.mine ? true : undefined} className="mt-4 rounded-xl border border-line px-4">
         <summary className="cursor-pointer py-3 text-sm font-medium">Closeness <span className="text-ink-3">· optional</span></summary>
         <fieldset disabled={busy} className="space-y-3 pb-4">
-          <p className="text-xs text-ink-2">Only you see your answer, even after you both acknowledge.</p>
+          <p className="text-xs text-ink-2">Only you can see this.</p>
           <label className="block text-sm">How close do you feel?<select className="field mt-1" value={closeness ?? ""} onChange={e => setCloseness(e.target.value ? Number(e.target.value) as Category : null)}>
             <option value="">Unspecified</option>{CATEGORY_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select></label>

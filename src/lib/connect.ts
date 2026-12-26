@@ -68,5 +68,5 @@ export function searchConnectCandidates(
 }
 
 export function personContext(person: Person): string {
-  return person.claimed ? "Circle member" : "Private unclaimed entry";
+  return person.claimed ? "On Circle" : "Not on Circle yet";
 }

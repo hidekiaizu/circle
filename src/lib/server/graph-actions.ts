@@ -247,7 +247,7 @@ export async function applyGraphAction(db: GraphDb, viewer: string, body: unknow
       if (!relationship || (relationship.personAId !== viewer && relationship.personBId !== viewer)) return deny;
       const otherId = relationship.personAId === viewer ? relationship.personBId : relationship.personAId;
       if (body.pendingOnly === true && relationship.confirmed) {
-        return { ok: false, status: 409, error: "This request has already been acknowledged." };
+        return { ok: false, status: 409, error: "This request has already been confirmed." };
       }
       await db.relationship.delete({ where: { id: relationship.id, ...(body.pendingOnly === true ? { confirmed: false } : {}) } });
       await removeIfOrphanedPlaceholder(db, otherId);

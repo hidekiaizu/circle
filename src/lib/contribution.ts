@@ -1,5 +1,5 @@
 import { removeRelationship } from "./store-core";
-import type { GraphData, MyPerspective, Relationship } from "./types";
+import type { GraphData, MyPerspective, Person, Relationship } from "./types";
 
 export type Contribution =
   | { action: "insertRelationship"; relationship: Report }
@@ -33,10 +33,12 @@ export function answerRequest(id: string, accept: boolean): Contribution {
     : { action: "deleteRelationship", id, pendingOnly: true };
 }
 
-export function connectionStatus(tie?: Relationship) {
-  if (!tie) return "No direct connection recorded";
-  if (tie.confirmed) return "You both say you know each other";
-  return tie.mine ? "Waiting for their acknowledgment" : "They say they know you";
+/** Where things stand between someone and me. */
+export function connectionStatus(person: Person, tie?: Relationship): string {
+  if (!person.claimed) return "Not on Circle yet";
+  if (!tie) return "Not connected to you";
+  if (tie.confirmed) return "You know each other";
+  return tie.mine ? "Waiting for them to confirm" : "Says you know each other";
 }
 
 // Apply a successful server write to the viewer's projected graph. Polling can
