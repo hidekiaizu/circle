@@ -1,30 +1,30 @@
 # Circle
 
-A shared, interactive map of CMU's social network. People claim invited
-profiles, describe the communities they belong to, and build mutually
-confirmed connections. The graph is private to invited members.
+A shared, interactive map of CMU's social network. People join by invitation,
+add the people they know, and confirm each other. The map is private to
+invited members.
 
 ## Features
 
-- **Force-directed graph** (react-force-graph-2d): nodes repel and connected
-  people attract equally. Pan, zoom, and drag nodes.
-- **Private closeness**: each person rates their own connections (Familiar,
-  Acquaintance, Friend, Close Friend, Very Close Friend). Only they see their
-  rating; it is never sent to the other person or anyone else, and it does not
-  affect the shared layout. Your own lines are drawn thicker the closer you
-  rated them.
-- **Closeness filter**: the Filters sheet can hide your own connections below
-  a closeness level. Other people's connections are unaffected.
-- **Claim links and ghost profiles**: a member can issue a seven-day invite
-  link to an unclaimed connection, shown with a dashed treatment.
-- **Profiles**: a name and its connections; the signed-in owner can edit their
-  name.
+- **The map** (react-force-graph-2d): a dot for each person and a line between
+  two people who know each other. It opens on everyone, with you in the
+  middle. Your own dot, lines, and connections are in the accent color. Pan,
+  zoom, and, with a mouse, drag people around.
 - **Mutual confirmation**: a connection one person reports stays dashed, and
   visible only to the two people in it, until the other confirms. Confirming
   says nothing about closeness.
-- **Search & focus**: type-ahead search jumps to and centers a person.
+- **Private closeness**: each person can say how close they are to their own
+  connections (Familiar, Acquaintance, Friend, Close friend, Very close
+  friend). Only they see it; it is never sent to the other person or anyone
+  else, and it does not affect the shared layout. Your own lines are drawn
+  thicker the closer you said you are.
+- **Invites**: add someone who isn't on Circle and they get a dashed place on
+  your map, with a one-time link that lets them join within seven days.
+- **Profiles**: a name, where the two of you stand, and who they know. Tap a
+  dot or a name, or search.
 - **Private persistence**: Postgres is the source of truth. Authenticated
-  server routes load and update the graph; the client refreshes periodically.
+  server routes load and update the graph; the client refreshes periodically
+  while it is on screen.
 
 ## Tech stack
 
@@ -47,6 +47,18 @@ npm run dev
 Open the private invitation printed by the command, then choose a username
 and password. See [docs/supabase-setup.md](docs/supabase-setup.md) for safe
 testing with a separate database and production rollout notes.
+
+## Working on the design
+
+With `npm run dev` running, `/preview` opens the real map screen on made-up
+people held in memory: no sign-in, no database. It is a 404 in production.
+
+- `/preview?network=large` — 57 people; `/preview?network=new` — someone who
+  has just joined
+- `/preview?person=leo`, `?panel=add`, `?panel=requests` — with something open
+
+Every color is a variable in `src/app/globals.css`. The map is a canvas, but it
+reads the same ones.
 
 ## Scripts
 
@@ -73,26 +85,32 @@ testing with a separate database and production rollout notes.
 src/
   app/
     page.tsx            Sign-in page
-    graph/page.tsx      Graph route (wraps the store provider)
-    claim/[token]/      One-time profile claim route
-    layout.tsx, globals.css
+    graph/page.tsx      The map (wraps the store provider)
+    claim/[token]/      Joining from an invite link
+    preview/            The map on made-up people, for design work
+    api/                Sign-in, invites, and the graph
+    globals.css         Colors, type, and the few shared styles
   components/
-    GraphExplorer.tsx   Client shell: header, panels, search, state
-    GraphCanvas.tsx     Dynamic (ssr:false) wrapper for the canvas
-    GraphView.tsx       react-force-graph-2d rendering + force tuning
-    InspectPanel.tsx    Profiles, invite links, confirmation, recommendations
-    ManagePanel.tsx     Add one of your connections
-    SearchBox.tsx       Type-ahead search
+    shell/              AppShell (what is open, and where), top bar, search,
+                        map controls, and the card a new member starts with
+    panels/             The one panel beside the map: profiles, adding someone,
+                        requests
+    graph/              GraphView runs the simulation and picks who was tapped,
+                        draw-map.ts paints it, useMapCamera.ts moves it
+    auth/               The page around signing in and joining
+    ui/                 Buttons, fields, dialog, avatars, icons
   lib/
-    types.ts            Domain types + category constants
-    graph.ts            Domain -> force-graph mapping, neighbor/mutual helpers
-    store-core.ts       Pure graph operations
-    visibility.ts       What each member may see; who may invite a placeholder
-    strength.ts         Neutral shared edge weight; own closeness for own edges
+    types.ts            Domain types + closeness levels
     GraphStore.tsx      React context + authenticated API synchronization
+    explorer-state.ts   Which panel is open and what the map shows
+    contribution.ts     Adding, answering, and removing connections
+    connect.ts          Searching for people and suggesting them
+    graph.ts            Domain -> force-graph mapping, who knows whom
+    graph-layout.ts     Where people stand, kept stable as they come and go
+    graph-view.ts       Dot sizes, which names fit, and framing a group
+    visibility.ts       What each member may see; who may invite a placeholder
     server/             database, sessions, and graph-actions.ts (all graph
                         reads and writes, with their authorization rules)
-    selectors.ts        profile options, colors, filters
 prisma/
   schema.prisma         relational model
   migrations/           schema and private-access policies
