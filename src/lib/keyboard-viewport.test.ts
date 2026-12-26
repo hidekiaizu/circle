@@ -15,12 +15,16 @@ describe("keyboardVisibleArea", () => {
   it("returns the visible area while a keyboard covers the bottom", () => {
     expect(keyboardVisibleArea({ ...base, visualHeight: 500 })).toEqual({
       top: 0,
-      height: 500,
+      bottom: 344,
     });
     // iOS can scroll the visual viewport down inside the layout viewport.
     expect(
       keyboardVisibleArea({ ...base, visualHeight: 450, offsetTop: 60 }),
-    ).toEqual({ top: 60, height: 450 });
+    ).toEqual({ top: 60, bottom: 334 });
+    // All the way, even: it is still a keyboard.
+    expect(
+      keyboardVisibleArea({ ...base, visualHeight: 500, offsetTop: 344 }),
+    ).toEqual({ top: 344, bottom: 0 });
   });
 
   it("ignores pinch zoom and invalid sizes", () => {

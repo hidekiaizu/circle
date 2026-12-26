@@ -86,7 +86,7 @@ export default function PanelSheet({
   // visible area so the focused field and the sticky footer stay reachable.
   const keyboardArea = useKeyboardVisibleArea("(max-width: 63.98rem)");
   const keyboardStyle: React.CSSProperties | undefined = keyboardArea
-    ? { top: keyboardArea.top, bottom: "auto", height: keyboardArea.height }
+    ? { top: keyboardArea.top, bottom: keyboardArea.bottom, height: "auto", maxHeight: "none" }
     : undefined;
 
   const isSheet = mobile === "sheet";
