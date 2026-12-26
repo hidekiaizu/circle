@@ -13,7 +13,9 @@
     "backup:db": "tsx prisma/backup.ts",
     "smoke:db": "tsx prisma/smoke.ts",
     "bootstrap:originator": "tsx prisma/bootstrap-originator.ts",
-    "invite:originator": "tsx prisma/issue-originator-invite.ts"
+    "invite:originator": "tsx prisma/issue-originator-invite.ts",
+    "fake:add": "tsx prisma/fake-network.ts add",
+    "fake:remove": "tsx prisma/fake-network.ts remove"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
