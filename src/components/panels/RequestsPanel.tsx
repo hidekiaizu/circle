@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import Avatar from "@/components/ui/Avatar";
+import Avatar, { toneFor } from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
 import { useGraphStore } from "@/lib/GraphStore";
 import { answerRequest, connectionStatus, incomingRequests } from "@/lib/contribution";
@@ -48,7 +48,7 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
     <ul className="divide-y divide-line">{visibleRows.map(({ tie: r, other }) => {
       return <li key={r.id} className="py-3">
         <button className="flex min-h-11 w-full items-center gap-3 text-left hover:underline" onClick={() => onProfile(other.id)}>
-          <Avatar name={other.name} size="sm" claimed={other.claimed} />
+          <Avatar name={other.name} tone={toneFor(other, me, r)} />
           <span className="font-display text-2xl">{other.name}</span>
           <span aria-hidden className="ml-auto text-ink-3">→</span>
         </button>

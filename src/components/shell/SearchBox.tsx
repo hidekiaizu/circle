@@ -1,211 +1,125 @@
 "use client";
 
-import { useId, useMemo, useRef, useState } from "react";
-import Avatar from "@/components/ui/Avatar";
-import { CloseIcon, SearchIcon } from "@/components/ui/icons";
-import type { Person } from "@/lib/types";
-
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import PersonLabel from "@/components/ui/PersonLabel";
+import { CircleMark, CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { aboutEntry, directory, searchDirectory } from "@/lib/connect";
 import { useGraphStore } from "@/lib/GraphStore";
 
-interface SearchBoxProps {
-  onNewEntry: (name: string) => void;
-  onPick: (id: string) => void;
-  /** Focus the input on mount (used when search is revealed on mobile). */
-  autoFocus?: boolean;
-  /** Called on Escape when no result list is open (collapses mobile search). */
-  onDismiss?: () => void;
-  /** Visually hide the "Search people" label (it stays for screen readers). */
-  hideLabel?: boolean;
-  className?: string;
-}
-
 /**
- * Accessible type-ahead combobox that jumps to a person on the graph. Because
- * the graph itself is a canvas (not focusable DOM nodes), this doubles as the
- * keyboard path to any node: search, arrow to a result, Enter to focus it.
+ * Finds someone by name and opens their profile. The map is a canvas, so this
+ * is also how anyone on it can be reached with a keyboard or a screen reader.
  */
-export default function SearchBox({
-  onPick,
-  onNewEntry,
-  autoFocus = false,
-  onDismiss,
-  hideLabel = false,
-  className = "w-full",
-}: SearchBoxProps) {
+export default function SearchBox({ onPerson, onMissing }: {
+  onPerson: (id: string) => void;
+  /** Nobody here has this name. */
+  onMissing: (name: string) => void;
+}) {
   const { data, claimedPersonId: me } = useGraphStore();
-  const everyone = useMemo(() => directory(data, me), [data, me]);
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const justFocused = useRef(false);
-  const labelId = useId();
-  const listId = useId();
+  const [active, setActive] = useState(0);
 
-  const matches = useMemo(() => (query.trim() ? searchDirectory(everyone, query) : []), [everyone, query]);
-
-  const pick = (person: Person) => {
-    onPick(person.id);
-    setQuery(person.name);
-    setOpen(false);
-    setActiveIndex(-1);
-  };
+  const name = query.trim();
+  const everyone = useMemo(() => directory(data, me), [data, me]);
+  const results = useMemo(() => (name ? searchDirectory(everyone, name) : []), [everyone, name]);
+  const listed = open && name !== "";
+  const last = Math.max(0, results.length - 1);
 
   const clear = () => {
     setQuery("");
-    setActiveIndex(-1);
     setOpen(false);
-    inputRef.current?.focus();
+    setActive(0);
+  };
+  const choose = (index: number) => {
+    clear();
+    if (results[index]) onPerson(results[index].person.id);
+    else onMissing(name);
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape" && query) clear(); // With nothing to clear, Escape closes the open panel.
+    else if (event.key === "Enter" && listed) choose(Math.min(active, last));
+    else if (event.key === "ArrowDown" && name) { setOpen(true); setActive(Math.min(active + 1, last)); }
+    else if (event.key === "ArrowUp" && name) { setOpen(true); setActive(Math.max(active - 1, 0)); }
+    else return;
+    event.preventDefault();
   };
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (!open && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-      setOpen(true);
-      return;
-    }
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setActiveIndex((i) => Math.min(i + 1, matches.length - 1));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIndex((i) => Math.max(i - 1, 0));
-    } else if (e.key === "Enter") {
-      if (open && !matches.length && query.trim()) {
-        e.preventDefault();
-        setOpen(false);
-        onNewEntry(query.trim());
-      } else if (open && matches[Math.max(0, activeIndex)]) {
-        e.preventDefault();
-        pick(matches[Math.max(0, activeIndex)].person);
-      }
-    } else if (e.key === "Escape") {
-      if (open && query.trim()) {
-        // Claim Escape so an open panel behind the search stays open.
-        e.preventDefault();
-        setOpen(false);
-        setActiveIndex(-1);
-      } else {
-        setOpen(false);
-        setActiveIndex(-1);
-        if (onDismiss) {
-          e.preventDefault();
-          onDismiss();
-        }
-      }
-    }
-  };
+  const optionClass = (index: number) =>
+    `flex min-h-13 items-center rounded-xl px-2.5 py-1.5 ${index === Math.min(active, last) ? "bg-sunken" : ""}`;
 
   return (
-    <div className={`relative ${className}`} onBlur={event => {
-      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-    }}>
-      <label
-        id={labelId}
-        htmlFor={`${listId}-input`}
-        className={hideLabel ? "sr-only" : "eyebrow mb-1 block"}
-      >
-        Search people
-      </label>
-      <div className="floating relative flex items-center rounded-full">
-      <SearchIcon className="pointer-events-none absolute left-3.5 text-ink-3" size={18} />
-      <input
-        ref={inputRef}
-        id={`${listId}-input`}
-        autoFocus={autoFocus}
-        role="combobox"
-        aria-expanded={open && matches.length > 0}
-        aria-controls={listId}
-        aria-labelledby={labelId}
-        aria-autocomplete="list"
-        aria-activedescendant={
-          activeIndex >= 0 ? `${listId}-opt-${activeIndex}` : undefined
-        }
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setOpen(true);
-          setActiveIndex(-1);
-        }}
-        onFocus={(e) => {
-          // Select the previous person's name so typing replaces it. A
-          // click or tap collapses a selection made during focus on the
-          // following mouseup/touchend, so select again after the pointer
-          // sequence and cancel the first mouseup's caret placement.
-          const input = e.currentTarget;
-          input.select();
-          window.setTimeout(() => {
-            if (document.activeElement === input) input.select();
-          }, 0);
-          setOpen(true);
-        }}
-        onMouseDown={(e) => {
-          // Only the click that focuses the field keeps the selection.
-          justFocused.current = document.activeElement !== e.currentTarget;
-        }}
-        onMouseUp={(e) => {
-          if (!justFocused.current) return;
-          justFocused.current = false;
-          e.preventDefault();
-        }}
-        onKeyDown={onKeyDown}
-        placeholder="Find someone"
-        className={`min-h-11 w-full rounded-full bg-transparent pl-10 text-base text-ink placeholder:text-ink-3 lg:text-sm ${query ? "pr-11" : "pr-4"}`}
-      />
-      {query && (
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={clear}
-          aria-label="Clear search"
-          className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-full text-ink-3 hover:text-ink"
-        >
-          <CloseIcon size={16} />
-        </button>
-      )}
+    <div className="pointer-events-auto relative">
+      <div className="floating flex h-11 items-center rounded-full pl-3 has-focus-visible:outline-2 has-focus-visible:outline-accent">
+        <CircleMark className="md:hidden" />
+        <SearchIcon className="ml-0.5 hidden text-muted md:block" />
+        <input
+          ref={input}
+          role="combobox"
+          aria-label="Find someone"
+          aria-expanded={listed}
+          aria-controls={id}
+          aria-autocomplete="list"
+          aria-activedescendant={listed ? `${id}-${Math.min(active, last)}` : undefined}
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          placeholder="Find someone"
+          maxLength={120}
+          value={query}
+          onChange={(event) => { setQuery(event.target.value); setOpen(true); setActive(0); }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKeyDown}
+          className="h-full min-w-0 flex-1 bg-transparent px-3 text-base outline-none placeholder:text-muted placeholder:opacity-100 pointer-fine:text-[15px]"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => { clear(); input.current?.focus(); }}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:text-ink"
+          >
+            <CloseIcon size={18} />
+          </button>
+        )}
       </div>
-      {open && matches.length > 0 && (
+      {listed && (
         <ul
-          id={listId}
+          id={id}
           role="listbox"
-          aria-labelledby={labelId}
-          className="floating absolute z-30 mt-2 w-full animate-fade-in overflow-hidden rounded-2xl p-1.5"
+          aria-label="People"
+          // Keep the focus, and the list, while it is being pressed or scrolled.
+          onPointerDown={(event) => event.preventDefault()}
+          onMouseDown={(event) => event.preventDefault()}
+          className="floating absolute inset-x-0 top-full mt-2 max-h-[min(27.5rem,45dvh)] overflow-y-auto overscroll-contain rounded-2xl p-1.5"
         >
-          {matches.map((entry, i) => {
-            const p = entry.person;
-            const detail = p.id === me ? "You" : aboutEntry(entry);
-            return (
-              <li
-                key={p.id}
-                id={`${listId}-opt-${i}`}
-                role="option"
-                aria-selected={i === activeIndex}
-              >
-                <button
-                  tabIndex={-1}
-                  onMouseEnter={() => setActiveIndex(i)}
-                  onMouseDown={event => event.preventDefault()}
-                  onClick={() => pick(p)}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left ${
-                    i === activeIndex ? "bg-sunken" : "hover:bg-sunken"
-                  }`}
-                >
-                  <Avatar name={p.name} claimed={p.claimed} size="sm" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-ink">{p.name}</span>
-                    {detail && <span className="block truncate text-xs text-ink-3">{detail}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {results.map((entry, index) => (
+            <li
+              key={entry.person.id}
+              id={`${id}-${index}`}
+              role="option"
+              aria-selected={index === Math.min(active, last)}
+              onPointerMove={(event) => { if (event.pointerType === "mouse") setActive(index); }}
+              onClick={() => choose(index)}
+              className={optionClass(index)}
+            >
+              <PersonLabel person={entry.person} me={me} tie={entry.tie} detail={entry.person.id === me ? entry.person.name : aboutEntry(entry)} />
+            </li>
+          ))}
+          {!results.length && (
+            <li id={`${id}-0`} role="option" aria-selected onClick={() => choose(0)} className={optionClass(0)}>
+              <span>
+                <span className="block text-[15px] font-medium wrap-anywhere">Nobody called “{name}” yet</span>
+                <span className="block text-[13px] text-accent-strong">Add someone you know</span>
+              </span>
+            </li>
+          )}
         </ul>
-      )}
-      {open && query.trim() && matches.length === 0 && (
-        <div className="floating absolute z-30 mt-2 w-full rounded-2xl px-4 py-3 text-sm text-ink-2">
-          Nobody on your map matches &ldquo;{query.trim()}&rdquo;.
-          <button type="button" className="block min-h-11 font-medium underline" onMouseDown={e => e.preventDefault()} onClick={() => { setOpen(false); onNewEntry(query.trim()); }}>Add them</button>
-        </div>
       )}
     </div>
   );

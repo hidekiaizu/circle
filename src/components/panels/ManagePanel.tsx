@@ -3,8 +3,8 @@
 import { useId, useMemo, useState } from "react";
 import { aboutEntry, directory, searchDirectory, suggestPeople } from "@/lib/connect";
 import { useGraphStore } from "@/lib/GraphStore";
-import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
+import PersonLabel from "@/components/ui/PersonLabel";
 import PanelSheet from "./PanelSheet";
 
 export default function ManagePanel({ onClose, onPick, onCreate }: {
@@ -20,9 +20,8 @@ export default function ManagePanel({ onClose, onPick, onCreate }: {
     <label className="block text-sm">Who do you know directly?
       <input autoFocus type="search" className="field mt-2" placeholder="Search by name" value={query} onChange={e => setQuery(e.target.value)} />
     </label>
-    <div className="mt-4 divide-y divide-line">{results.map((entry) => <button key={entry.person.id} className="flex min-h-14 w-full items-center gap-3 py-2 text-left" onClick={() => onPick(entry.person.id)}>
-      <Avatar name={entry.person.name} claimed={entry.person.claimed} size="sm" /><span><span className="block text-sm font-medium">{entry.person.name}</span>
-      <span className="text-xs text-ink-2">{aboutEntry(entry)}</span></span>
+    <div className="mt-4 divide-y divide-line">{results.map((entry) => <button key={entry.person.id} className="flex min-h-14 w-full items-center py-2 text-left" onClick={() => onPick(entry.person.id)}>
+      <PersonLabel person={entry.person} me={claimedPersonId} tie={entry.tie} detail={aboutEntry(entry)} />
     </button>)}</div>
     {query && !results.length && <p className="my-4 text-sm text-ink-2">Nobody by that name on your map.</p>}
     <Button className="mt-4" onClick={() => onCreate(query.trim())}>Add someone new</Button>

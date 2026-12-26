@@ -6,7 +6,7 @@ import { countOf } from "@/lib/count";
 import { useGraphStore } from "@/lib/GraphStore";
 import OverflowMenu, { MenuItem } from "@/components/ui/Menu";
 import PanelSheet from "@/components/panels/PanelSheet";
-import Avatar from "@/components/ui/Avatar";
+import Avatar, { toneFor } from "@/components/ui/Avatar";
 import Button, { buttonClass } from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { LinkIcon } from "@/components/ui/icons";
@@ -24,6 +24,7 @@ interface InspectPanelProps {
   data: GraphData;
   onSelectPerson: (id: string) => void;
   onEdit: (id: string) => void;
+  onSignOut: () => void;
   onClose: () => void;
 }
 
@@ -32,6 +33,7 @@ export default function InspectPanel({
   data,
   onSelectPerson,
   onEdit,
+  onSignOut,
   onClose,
 }: InspectPanelProps) {
   const {
@@ -109,7 +111,7 @@ export default function InspectPanel({
       title={
         <div className="flex items-center gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-3">
-            <Avatar name={person.name} claimed={person.claimed} me={isOwner} />
+            <Avatar large name={person.name} tone={toneFor(person, claimedPersonId, direct)} />
             <div className="min-w-0">
               <p className="eyebrow">
                 {isOwner ? "You" : person.claimed ? "On Circle" : "Not on Circle yet"}
@@ -120,15 +122,18 @@ export default function InspectPanel({
           {isOwner && (
             <OverflowMenu label="Profile options">
               {(close) => (
-                <MenuItem
-                  className="!text-danger hover:!bg-danger/5"
-                  onClick={() => {
-                    close();
-                    setConfirmingDelete(true);
-                  }}
-                >
-                  Delete profile
-                </MenuItem>
+                <>
+                  <MenuItem onClick={() => { close(); onSignOut(); }}>Sign out</MenuItem>
+                  <MenuItem
+                    className="!text-danger hover:!bg-danger/5"
+                    onClick={() => {
+                      close();
+                      setConfirmingDelete(true);
+                    }}
+                  >
+                    Delete profile
+                  </MenuItem>
+                </>
               )}
             </OverflowMenu>
           )}

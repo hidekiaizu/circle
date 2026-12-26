@@ -16,7 +16,7 @@ interface PanelSheetProps {
   footer?: React.ReactNode;
   children: React.ReactNode;
   /**
-   * Below lg: `sheet` is a bottom sheet with a drag handle and a light
+   * Below md: `sheet` is a bottom sheet with a drag handle and a light
    * scrim; `full` is a full-screen surface.
    */
   interactiveMap?: boolean;
@@ -24,9 +24,9 @@ interface PanelSheetProps {
   /** Mobile sheet height class, for example `h-[85dvh]` or `max-h-[85dvh]`. */
   mobileHeight?: string;
   /**
-   * At lg and above every panel is a card floating at the right edge of the
-   * map, below the top bar. `card` runs the full height (the canvas reserves
-   * room for it; see PANEL_RESERVE in AppShell); `popover` is only as tall as
+   * At md and above every panel is a card floating at the right edge of the
+   * map, below the top bar. `card` runs the full height (AppShell reserves
+   * room for it); `popover` is only as tall as
    * its content.
    */
   desktop?: "card" | "popover";
@@ -42,13 +42,13 @@ interface PanelSheetProps {
 }
 
 const DESKTOP_PLACEMENT: Record<NonNullable<PanelSheetProps["desktop"]>, string> = {
-  card: "lg:bottom-3 lg:h-auto lg:max-h-none",
-  popover: "lg:bottom-auto lg:h-auto lg:max-h-[calc(100%-5.25rem)]",
+  card: "md:bottom-3 md:h-auto md:max-h-none",
+  popover: "md:bottom-auto md:h-auto md:max-h-[calc(100%-5.25rem)]",
 };
 
 /**
  * Shared shell for panels: a viewport-level bottom sheet or full-screen
- * surface on phones, and a floating card beside the map at lg. Provides a
+ * surface on phones, and a floating card beside the map at md. Provides a
  * persistent title row with a close button, exactly one scrollable content
  * region, an optional sticky footer padded for the home indicator,
  * Escape-to-close, and initial focus on the close button.
@@ -72,19 +72,19 @@ export default function PanelSheet({
 
   useEffect(() => {
     // focusCloseOnOpen is fixed per surface, so this runs once on open and
-    // later re-renders never steal focus. Only below lg, where the surface
+    // later re-renders never steal focus. Only below md, where the surface
     // takes over the viewport; desktop side panels stay non-modal and leave
     // focus where it was (for example in the search box).
     if (!focusCloseOnOpen) return;
-    if (window.matchMedia("(min-width: 64rem)").matches) return;
+    if (window.matchMedia("(min-width: 48rem)").matches) return;
     closeRef.current?.focus({ preventScroll: true });
   }, [focusCloseOnOpen]);
 
   useEscapeToClose(onEscape ?? onClose);
 
-  // While an on-screen keyboard is open below lg, size the surface to the
+  // While an on-screen keyboard is open below md, size the surface to the
   // visible area so the focused field and the sticky footer stay reachable.
-  const keyboardArea = useKeyboardVisibleArea("(max-width: 63.98rem)");
+  const keyboardArea = useKeyboardVisibleArea("(max-width: 47.98rem)");
   const keyboardStyle: React.CSSProperties | undefined = keyboardArea
     ? { top: keyboardArea.top, bottom: keyboardArea.bottom, height: "auto", maxHeight: "none" }
     : undefined;
@@ -92,7 +92,7 @@ export default function PanelSheet({
   const isSheet = mobile === "sheet";
   const mobilePlacement = isSheet
     ? `inset-x-0 bottom-0 ${mobileHeight} rounded-t-3xl border-t border-line shadow-float`
-    : "inset-0 pt-[env(safe-area-inset-top)] lg:pt-0";
+    : "inset-0 pt-[env(safe-area-inset-top)] md:pt-0";
 
   // A downward swipe on the handle/title area dismisses a mobile sheet.
   const dragHandlers = isSheet
@@ -115,18 +115,18 @@ export default function PanelSheet({
         <div
           aria-hidden
           onClick={onClose}
-          className="fixed inset-0 z-40 animate-fade-in bg-ink/25 lg:hidden"
+          className="pointer-events-auto fixed inset-0 z-40 animate-fade-in bg-ink/25 md:hidden"
         />
       )}
       <div
         role="dialog"
         aria-labelledby={labelledBy}
         style={keyboardStyle}
-        className={`fixed z-40 flex w-full animate-sheet-in flex-col bg-surface lg:absolute lg:inset-auto lg:top-[4.5rem] lg:right-3 lg:z-20 lg:w-[24rem] lg:animate-panel-in lg:rounded-2xl lg:border lg:border-line lg:pt-0 lg:shadow-float ${mobilePlacement} ${DESKTOP_PLACEMENT[desktop]}`}
+        className={`pointer-events-auto fixed z-40 flex w-full animate-sheet-in flex-col bg-surface md:absolute md:inset-auto md:top-[4.5rem] md:right-3 md:z-20 md:w-[24rem] md:animate-panel-in md:rounded-2xl md:border md:border-line md:pt-0 md:shadow-float ${mobilePlacement} ${DESKTOP_PLACEMENT[desktop]}`}
       >
         <div className="shrink-0 border-b border-line" {...dragHandlers}>
           {isSheet && (
-            <div className="flex justify-center pt-2 lg:hidden" aria-hidden>
+            <div className="flex justify-center pt-2 md:hidden" aria-hidden>
               <span className="h-1 w-9 rounded-full bg-line-strong" />
             </div>
           )}
@@ -145,11 +145,11 @@ export default function PanelSheet({
         </div>
 
         {footer ? (
-          <div className="shrink-0 border-t border-line px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:pb-3">
+          <div className="shrink-0 border-t border-line px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:pb-3">
             {footer}
           </div>
         ) : (
-          <div className="h-[env(safe-area-inset-bottom)] shrink-0 lg:hidden" />
+          <div className="h-[env(safe-area-inset-bottom)] shrink-0 md:hidden" />
         )}
       </div>
     </>

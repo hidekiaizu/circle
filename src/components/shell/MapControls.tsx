@@ -1,69 +1,31 @@
-"use client";
+import { EveryoneIcon, LocateIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
 
-import { FitIcon, LocateIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
-
-function Control({
-  label,
-  onClick,
-  children,
-  className = "",
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-  className?: string;
+/** Moves the map without having to pinch, scroll, or drag it. */
+export default function MapControls({ onZoom, onEveryone, onMe }: {
+  onZoom: (factor: number) => void;
+  onEveryone: () => void;
+  onMe: () => void;
 }) {
+  const controls = [
+    { label: "Zoom in", icon: <PlusIcon />, onClick: () => onZoom(1.6) },
+    { label: "Zoom out", icon: <MinusIcon />, onClick: () => onZoom(1 / 1.6) },
+    { label: "Show everyone", icon: <EveryoneIcon />, onClick: onEveryone },
+    { label: "Find me", icon: <LocateIcon />, onClick: onMe },
+  ];
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className={`flex h-11 w-11 items-center justify-center text-ink-2 transition-colors hover:bg-sunken hover:text-ink lg:h-10 lg:w-10 ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
-
-/**
- * Controls that act on the map itself, anchored to its bottom edge. Desktop
- * gets a vertical control strip. Phone zoom buttons also work with one finger.
- */
-export default function MapControls({
-  hiddenOnMobile,
-  canLocate,
-  onZoom,
-  onFit,
-  onLocate,
-}: {
-  hiddenOnMobile: boolean;
-  /** Whether "find me" has someone to find. */
-  canLocate: boolean;
-  onZoom: (direction: 1 | -1) => void;
-  onFit: () => void;
-  onLocate: () => void;
-}) {
-  return (
-    <div
-      className={`${hiddenOnMobile ? "hidden lg:flex" : "flex"} pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] bottom-3 z-10 items-end gap-2 lg:right-auto lg:left-3`}
-    >
-      <div className="floating pointer-events-auto grid grid-cols-2 overflow-hidden rounded-2xl lg:flex lg:flex-col">
-        <Control label="Zoom in" onClick={() => onZoom(1)}>
-          <PlusIcon size={18} />
-        </Control>
-        <Control label="Zoom out" onClick={() => onZoom(-1)} className="lg:border-b lg:border-line">
-          <MinusIcon size={18} />
-        </Control>
-        <Control label="Reset view" onClick={onFit}>
-          <FitIcon size={18} />
-        </Control>
-        {canLocate && (
-          <Control label="Find me on the map" onClick={onLocate} className="text-accent hover:text-accent-strong">
-            <LocateIcon size={18} />
-          </Control>
-        )}
-      </div>
+    <div className="floating pointer-events-auto flex w-fit flex-col rounded-full">
+      {controls.map(({ label, icon, onClick }) => (
+        <button
+          key={label}
+          type="button"
+          aria-label={label}
+          title={label}
+          onClick={onClick}
+          className="inline-flex size-11 items-center justify-center text-muted transition-colors first:rounded-t-full last:rounded-b-full hover:bg-sunken hover:text-ink pointer-fine:size-10"
+        >
+          {icon}
+        </button>
+      ))}
     </div>
   );
 }
