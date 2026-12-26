@@ -24,7 +24,6 @@ export function useMapCamera(
   size: Size,
   nodes: GraphNode[],
   props: CameraProps,
-  frameKey?: string,
 ) {
   const { readCamera, restoreRequest, focusRequest, fitRequest, zoomRequest } = props;
   const manual = useRef(false);
@@ -70,12 +69,12 @@ export function useMapCamera(
   }, [container]);
 
   const last = useRef<{ restore?: CameraProps["restoreRequest"]; focus: CameraProps["focusRequest"];
-    fit: number; zoom: CameraProps["zoomRequest"]; size: Size; frameKey?: string } | null>(null);
+    fit: number; zoom: CameraProps["zoomRequest"]; size: Size } | null>(null);
   useLayoutEffect(() => {
     const fg = fgRef.current;
     if (!fg || !size.width || !nodes.length) return;
     const prev = last.current;
-    last.current = { restore: restoreRequest, focus: focusRequest, fit: fitRequest, zoom: zoomRequest, size, frameKey };
+    last.current = { restore: restoreRequest, focus: focusRequest, fit: fitRequest, zoom: zoomRequest, size };
     if (restoreRequest && prev?.restore !== restoreRequest) {
       const view = restoreRequest.camera;
       fg.zoom(view.zoom);
@@ -91,7 +90,7 @@ export function useMapCamera(
       followSettle.current = nodes.some(n => n.fx == null);
       framed.current = false; // The next paint includes the library’s warmup ticks.
       frame();
-    } else if ((prev.size !== size || prev.frameKey !== frameKey) && !manual.current) {
+    } else if (prev.size !== size && !manual.current) {
       frame();
     }
   });

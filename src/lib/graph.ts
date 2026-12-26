@@ -1,4 +1,4 @@
-import { confirmedNetwork, mutualFriendIds } from "./connection-paths";
+import { confirmedNetwork, mutualFriendIds } from "./mutuals";
 import { visualStrength } from "./strength";
 import { colorForKey, colorKeyFor, type ColorBy } from "./selectors";
 import {

@@ -14,8 +14,6 @@ export const ACCENT_RGB = "213, 72, 43";
 
 /** A person with no value for the attribute the map is colored by. */
 export const NODE_NEUTRAL = "#aaa393";
-/** People outside the current selection's neighborhood. */
-export const NODE_DIM = "#dcd5c6";
 
 /**
  * Muted, map-like tints for coloring people by an attribute. All are dark

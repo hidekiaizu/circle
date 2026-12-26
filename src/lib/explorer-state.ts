@@ -9,20 +9,8 @@
 
 import type { GraphFilters } from "./selectors";
 import type { FitResult } from "./graph-view";
-import type { ConnectionMode } from "./connection-paths";
-
-export interface PathPanel {
-  kind: "path";
-  id: string;
-  mode: ConnectionMode;
-  choice: number;
-  profileCamera?: FitResult;
-  origin?: PathPanel;
-  inspecting?: { id: string; camera?: FitResult };
-}
 
 export type Panel =
-  | PathPanel
   | { kind: "person"; id: string }
   | { kind: "edge"; id: string }
   | { kind: "add" }
@@ -41,7 +29,6 @@ interface ReturnView {
   focusedId: string | null;
   camera?: FitResult;
   filters?: GraphFilters;
-  previous?: ReturnView;
 }
 
 export interface ExplorerState {
@@ -65,10 +52,6 @@ export interface ExplorerState {
 export type ExplorerAction =
   /** `filters`: the filters this selection had to clear, to put back on close. */
   | { type: "selectPerson"; id: string; returnOnClose?: boolean; camera?: FitResult; filters?: GraphFilters }
-  | { type: "pathUnavailable" }
-  | { type: "openPath"; id: string; mode: ConnectionMode; camera?: FitResult }
-  | { type: "changePath"; mode: ConnectionMode; choice: number }
-  | { type: "inspectPathPerson"; id: string; camera?: FitResult }
   | { type: "locate"; id: string }
   | { type: "selectEdge"; id: string }
   /** A tap on empty map: put away whatever was being inspected. */
@@ -103,7 +86,7 @@ export function initialExplorerState(showWelcome: boolean): ExplorerState {
   };
 }
 
-const inspecting = (panel: Panel | null) => panel?.kind === "person" || panel?.kind === "edge" || panel?.kind === "path";
+const inspecting = (panel: Panel | null) => panel?.kind === "person" || panel?.kind === "edge";
 
 function focusOn(state: ExplorerState, id: string): Pick<ExplorerState, "focusedId" | "focusRequest"> {
   return { focusedId: id, focusRequest: { id, nonce: (state.focusRequest?.nonce ?? 0) + 1 } };
@@ -111,33 +94,11 @@ function focusOn(state: ExplorerState, id: string): Pick<ExplorerState, "focused
 
 export function explorerReducer(state: ExplorerState, action: ExplorerAction): ExplorerState {
   switch (action.type) {
-    case "pathUnavailable":
-      if (state.panel?.kind !== "path") return state;
-      if (state.panel.origin) {
-        const origin = state.panel.origin;
-        const camera = origin.inspecting?.camera;
-        return { ...state, panel: { ...origin, inspecting: undefined }, ...focusOn(state, origin.id),
-          restoreRequest: camera ? { camera } : undefined };
-      }
-      return state.returnView
-        ? explorerReducer({ ...state, panel: { kind: "person", id: state.panel.id } }, { type: "closePanel" })
-        : explorerReducer(state, { type: "showAll" });
-    case "openPath":
-      return { ...state, panel: { kind: "path", id: action.id, mode: action.mode, choice: 0, profileCamera: action.camera,
-        origin: state.panel?.kind === "path" && state.panel.inspecting ? state.panel : undefined },
-        ...focusOn(state, action.id), searchOpen: false, connectMode: false };
-    case "changePath":
-      if (state.panel?.kind !== "path") return state;
-      return { ...state, panel: { ...state.panel, mode: action.mode, choice: action.choice }, fitRequest: state.fitRequest + 1 };
-    case "inspectPathPerson":
-      if (state.panel?.kind !== "path") return state;
-      return { ...state, panel: { ...state.panel, inspecting: { id: action.id, camera: action.camera } }, ...focusOn(state, action.id) };
     case "locate":
       return { ...state, ...focusOn(state, action.id), panel: null, returnView: undefined, searchOpen: false };
     case "selectPerson": {
       const saved = { focusedId: state.focusedId, panel: state.panel, camera: action.camera, filters: action.filters };
-      const returnView = state.panel?.kind === "path" ? { ...saved, previous: state.returnView }
-        : state.returnView ? { ...state.returnView, filters: state.returnView.filters ?? action.filters } : saved;
+      const returnView = state.returnView ? { ...state.returnView, filters: state.returnView.filters ?? action.filters } : saved;
       return {
         ...state,
         ...focusOn(state, action.id),
@@ -159,16 +120,9 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
     case "openConnections":
       return { ...state, returnView: undefined, ...focusOn(state, action.meId), panel: { kind: "connections" } };
     case "closePanel":
-      if (state.panel?.kind === "path") {
-        const path = state.panel;
-        const camera = path.inspecting ? path.inspecting.camera : path.profileCamera;
-        return { ...state,
-          panel: path.inspecting ? { ...path, inspecting: undefined } : path.origin ?? { kind: "person", id: path.id },
-          ...focusOn(state, path.id), restoreRequest: camera ? { camera } : undefined };
-      }
       if (state.panel?.kind === "person" && state.returnView) {
-        const { focusedId, panel, camera, previous } = state.returnView;
-        return { ...state, panel, focusedId, returnView: previous, restoreRequest: camera ? { camera } : undefined,
+        const { focusedId, panel, camera } = state.returnView;
+        return { ...state, panel, focusedId, returnView: undefined, restoreRequest: camera ? { camera } : undefined,
           focusRequest: focusedId ? focusOn(state, focusedId).focusRequest : null, fitRequest: state.fitRequest + 1 };
       }
       return state.panel ? { ...state, panel: null } : state;
@@ -228,7 +182,7 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
 
 /** The person being inspected, if any. */
 export function selectedPersonId(state: ExplorerState): string | null {
-  return state.panel?.kind === "person" ? state.panel.id : state.panel?.kind === "path" ? state.panel.inspecting?.id ?? null : null;
+  return state.panel?.kind === "person" ? state.panel.id : null;
 }
 
 /** The connection being inspected, if any. */

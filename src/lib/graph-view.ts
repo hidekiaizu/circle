@@ -5,7 +5,7 @@
  * APIs so they can be unit tested.
  */
 
-import { confirmedNetwork, mutualFriendIds } from "./connection-paths";
+import { confirmedNetwork, mutualFriendIds } from "./mutuals";
 import type { Neighbor } from "./graph";
 import { myCloseness, type Category, type GraphData } from "./types";
 

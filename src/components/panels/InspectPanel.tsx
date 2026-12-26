@@ -23,17 +23,12 @@ import {
 } from "@/lib/types";
 
 import { findRelationship } from "@/lib/store-core";
-import type { ConnectionMode, ConfirmedNetwork } from "@/lib/connection-paths";
 import { connectionStatus } from "@/lib/contribution";
 
 interface InspectPanelProps {
   person: Person;
   data: GraphData;
   onSelectPerson: (id: string) => void;
-  mutualCount: number;
-  network: ConfirmedNetwork;
-  onExplore: (mode: ConnectionMode) => void;
-  backToPath?: () => void;
   onEdit: (id: string) => void;
   onEditConnections: (id: string) => void;
   onClose: () => void;
@@ -43,7 +38,7 @@ export default function InspectPanel({
   person,
   data,
   onSelectPerson,
-  onEditConnections, mutualCount, network, onExplore, backToPath,
+  onEditConnections,
   onEdit,
   onClose,
 }: InspectPanelProps) {
@@ -74,15 +69,15 @@ export default function InspectPanel({
   const [draft, setDraft] = useState(savedProfile);
 
   const neighbors = neighborsOf(person.id, data);
-  const rows = sortNeighbors(person.id, neighbors, sortMode, data, network);
+  const rows = sortNeighbors(person.id, neighbors, sortMode, data);
   const summary = connectionSummary(neighbors);
   const recommendations = useMemo(
     () =>
       // Suggestions are for the viewer, so they belong on the viewer's own profile.
-      !isOwner ? [] : rankCandidatesFor(person.id, data, network)
+      !isOwner ? [] : rankCandidatesFor(person.id, data)
         .filter((candidate) => !candidate.connected && candidate.score > 0)
         .slice(0, 5),
-    [data, person.id, network, isOwner],
+    [data, person.id, isOwner],
   );
 
   const editProfile = () => {
@@ -184,19 +179,10 @@ export default function InspectPanel({
       }
     >
       <div>
-        {backToPath && <Button variant="ghost" className="mb-2" onClick={backToPath}>← Back to connection</Button>}
         {!isOwner && <section className="mb-5 border-b border-line pb-4">
           <p className="eyebrow">Your connection</p>
           <p className={direct && !direct.confirmed ? "mt-1 text-pending" : "mt-1 text-ink"}>{connectionStatus(direct)}</p>
           {direct?.mine && <p className="mt-1 text-sm text-ink-2">Only you see your details · {[direct.mine.closeness ? CATEGORY_LABELS[direct.mine.closeness] : "Closeness unspecified", ...direct.mine.kinds].join(" · ")}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-x-2">
-            <Button id="explore-connection" variant="solid" onClick={() => onExplore("path")}>
-              <LinkIcon size={15} /> How are we connected?
-            </Button>
-            {mutualCount > 0 && <Button variant="ghost" size="sm" onClick={() => onExplore("mutuals")}>
-              {mutualCount} mutual {mutualCount === 1 ? "friend" : "friends"}
-            </Button>}
-          </div>
         </section>}
         {editing ? (
           <ProfileForm draft={draft} setDraft={setDraft} saving={saving} error={saveError} onSave={saveProfile} onCancel={() => setEditing(false)} />
