@@ -122,29 +122,6 @@
   }
 }
 
-/* Names the older screens still use. Each goes when the last of them does. */
-@theme static {
-  --color-paper: var(--color-map);
-  --color-ink-2: var(--color-muted);
-  --color-ink-3: var(--color-muted);
-  --color-line-strong: var(--color-dot);
-  --color-pending: var(--color-accent-strong);
-  --color-pending-soft: var(--color-accent-soft);
-  --shadow-lift: var(--shadow-float);
-}
-@utility font-display {
-  font-weight: 600;
-}
-@utility eyebrow {
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  color: var(--color-muted);
-}
-@utility graph-shell {
-  height: 100dvh;
-  overflow: hidden;
-}
-
 /* A piece of the interface floating over the map. */
 @utility floating {
   background: var(--color-surface);
