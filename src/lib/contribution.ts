@@ -14,6 +14,25 @@ export function incomingRequests(data: GraphData, me: string | null) {
     r.proposedByPersonId !== me && (r.personAId === me || r.personBId === me));
 }
 
+/**
+ * The request a member with no confirmed connections should answer first: the
+ * one from whoever invited them, otherwise the oldest. Null once they have a
+ * connection, or when nothing is waiting.
+ */
+export function firstRequest(data: GraphData, me: string | null): Relationship | null {
+  if (data.relationships.some(r => r.confirmed && (r.personAId === me || r.personBId === me))) return null;
+  const requests = incomingRequests(data, me);
+  const invitedBy = data.people.find(person => person.id === me)?.invitedByPersonId;
+  return requests.find(r => r.proposedByPersonId === invitedBy) ?? requests[0] ?? null;
+}
+
+/** Confirm a request without rating it, or decline it. */
+export function answerRequest(id: string, accept: boolean): Contribution {
+  return accept
+    ? { action: "updateRelationship", id, patch: { confirmed: true, closeness: null, kinds: [] } }
+    : { action: "deleteRelationship", id, pendingOnly: true };
+}
+
 export function connectionStatus(tie?: Relationship) {
   if (!tie) return "No direct connection recorded";
   if (tie.confirmed) return "You both say you know each other";

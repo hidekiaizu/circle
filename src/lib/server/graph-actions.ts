@@ -73,6 +73,7 @@ export async function loadGraph(db: GraphDb, viewer: string): Promise<GraphData>
       placeholderSteward(person.id, person.createdByPersonId, allRelationships) === viewer
         ? { canInvite: true }
         : {}),
+      ...(person.id === viewer && person.createdByPersonId ? { invitedByPersonId: person.createdByPersonId } : {}),
       attributes: {
         major: person.major ?? "",
         year: person.year ?? "",

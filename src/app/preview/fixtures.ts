@@ -51,3 +51,14 @@ export const SMALL_NETWORK: GraphData = {
     tie("kai", "ben"), tie("hana", "leo"), tie("zoe", "kai"),
   ],
 };
+
+/** The same people as a brand-new member sees them: only Hana's request is waiting. */
+export const NEW_MEMBER_NETWORK: GraphData = {
+  people: SMALL_NETWORK.people
+    .filter(({ id }) => id !== "jo")
+    .map((entry) => entry.id === ME ? { ...entry, attributes: undefined, invitedByPersonId: "hana" } : entry),
+  relationships: SMALL_NETWORK.relationships.filter(
+    ({ personAId, personBId, proposedByPersonId }) =>
+      (personAId !== ME && personBId !== ME) || proposedByPersonId === "hana",
+  ),
+};

@@ -165,12 +165,12 @@ export function stored(): Readonly<Tables> {
 export const TEST_PASSWORD = "correct horse battery";
 let passwordHash: Promise<string> | null = null;
 
-/** A claimed member with an account. */
-export async function seedMember(id: string): Promise<void> {
+/** A claimed member with an account, added to Circle by `invitedBy` if given. */
+export async function seedMember(id: string, invitedBy: string | null = null): Promise<void> {
   passwordHash ??= hashPassword(TEST_PASSWORD);
   tables.people.push({
     id, name: id, claimed: true, claimToken: `initial-${id}`, claimTokenExpiresAt: null,
-    createdByPersonId: null, major: null, year: null, residence: null, hometown: null, clubs: [],
+    createdByPersonId: invitedBy, major: null, year: null, residence: null, hometown: null, clubs: [],
     createdAt: tick(),
   });
   tables.accounts.push({ id: `account-${id}`, personId: id, username: id, passwordHash: await passwordHash });

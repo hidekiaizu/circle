@@ -72,6 +72,20 @@ describe("GET /api/graph", () => {
   });
 });
 
+describe("who invited a member", () => {
+  it("is sent only to that member", async () => {
+    await seedMember("dan", "ann");
+    const inviterSeenBy = async (viewer: string) => {
+      session.viewer = viewer;
+      const body = (await (await getGraph()).json()) as { people: { id: string; invitedByPersonId?: string }[] };
+      return body.people.find((entry) => entry.id === "dan")?.invitedByPersonId;
+    };
+    expect(await inviterSeenBy("dan")).toBe("ann");
+    expect(await inviterSeenBy("ann")).toBeUndefined();
+    expect(await inviterSeenBy("ben")).toBeUndefined();
+  });
+});
+
 describe("POST /api/invite", () => {
   const ghost = () => stored().people.find((entry) => entry.id === "ghost")!;
 

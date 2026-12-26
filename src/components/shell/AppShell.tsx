@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { useRouter, useSearchParams } from "next/navigation";
 import GraphCanvas from "@/components/graph/GraphCanvas";
 import ContributionDialog from "@/components/dialogs/ContributionDialog";
-import { incomingRequests } from "@/lib/contribution";
+import { firstRequest, incomingRequests } from "@/lib/contribution";
 import Welcome from "@/components/dialogs/Welcome";
 import InspectPanel from "@/components/panels/InspectPanel";
 import ManagePanel from "@/components/panels/ManagePanel";
@@ -21,6 +21,7 @@ import type { FitResult } from "@/lib/graph-view";
 import { toForceGraphData } from "@/lib/graph";
 import { useGraphStore } from "@/lib/GraphStore";
 import { findRelationship } from "@/lib/store-core";
+import FirstRequestCard from "./FirstRequestCard";
 import MapControls from "./MapControls";
 import MapOverlays from "./MapOverlays";
 import MobileNav from "./MobileNav";
@@ -181,6 +182,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const ownTie = target && meId ? findRelationship(data, meId, target.id) : undefined;
   const alone = hydrated && !!meId && !data.relationships.some(r => r.personAId === meId || r.personBId === meId);
 
+  const request = hydrated ? firstRequest(data, meId) : null;
+  const requester = personById(request?.proposedByPersonId ?? null);
+
   return (
     <main className="graph-shell relative flex flex-col bg-paper">
       <TopBar
@@ -234,6 +238,19 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           onLocate={locateMe}
         />
 
+        {request && requester && !panelOpen && !dialogOpen && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-28 flex justify-center px-6">
+            <div className="floating pointer-events-auto max-w-sm rounded-3xl px-6 py-5 text-center">
+              <FirstRequestCard
+                key={request.id}
+                request={request}
+                other={requester}
+                invitedMe={me?.invitedByPersonId === requester.id}
+                onAnswered={setToast}
+              />
+            </div>
+          </div>
+        )}
         {alone && !panelOpen && !dialogOpen && (
           <div className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center px-6 lg:bottom-28">
             <div className="floating pointer-events-auto max-w-sm rounded-3xl px-6 py-5 text-center">

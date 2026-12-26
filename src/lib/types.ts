@@ -82,6 +82,8 @@ export interface Person {
   claimToken: string;
   /** Whether the signed-in member may issue this unclaimed profile's invite link. */
   canInvite?: boolean;
+  /** Who added this person. Only sent to a member about themselves. */
+  invitedByPersonId?: string;
   attributes?: PersonAttributes;
 }
 

@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
 import { useGraphStore } from "@/lib/GraphStore";
-import { connectionStatus, incomingRequests } from "@/lib/contribution";
+import { answerRequest, connectionStatus, incomingRequests } from "@/lib/contribution";
 import PanelSheet from "./PanelSheet";
 
 /** Connections other people reported that are waiting for my answer. */
@@ -29,8 +29,7 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
     setPending(requestId);
     setError("");
     try {
-      await contribute(accept ? { action: "updateRelationship", id: requestId, patch: { confirmed: true, closeness: null, kinds: [] } }
-        : { action: "deleteRelationship", id: requestId, pendingOnly: true });
+      await contribute(answerRequest(requestId, accept));
       onChanged(accept ? "Connection acknowledged" : "Request declined");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update this request."); }
     finally { setPending(null); }
