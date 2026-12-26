@@ -2,6 +2,7 @@
 
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type RefObject } from "react";
 import type { ForceGraphMethods } from "react-force-graph-2d";
+import type { FocusRequest } from "@/lib/explorer-state";
 import type { GraphLink, GraphNode } from "@/lib/graph";
 import { fitView, nodeRadius, type FitResult } from "@/lib/graph-view";
 
@@ -9,7 +10,7 @@ export const MIN_ZOOM = 0.03;
 export const MAX_ZOOM = 3.6;
 
 export interface CameraProps {
-  focusRequest: { id: string; nonce: number } | null;
+  focusRequest: FocusRequest | null;
   fitRequest: number;
   zoomRequest: { direction: 1 | -1; nonce: number } | null;
   restoreRequest?: { camera: FitResult };
@@ -45,8 +46,10 @@ export function useMapCamera(
     }
     if (!labels.length) return false;
     const height = window.matchMedia("(min-width: 64rem)").matches ? Math.max(size.height / 2, size.height - 144) : size.height;
+    const center = focusRequest?.everyone ? nodes.find(node => node.id === focusRequest.id) : undefined;
     const view = fitView({ left, right, top, bottom, width: size.width, height, labels,
-      radius: nodeRadius(size.width), minZoom: MIN_ZOOM, maxZoom: nodes.length === 1 ? 2 : MAX_ZOOM });
+      radius: nodeRadius(size.width), minZoom: MIN_ZOOM, maxZoom: nodes.length === 1 ? 2 : MAX_ZOOM,
+      center: center?.x != null && center.y != null ? { x: center.x, y: center.y } : undefined });
     fg.zoom(view.zoom);
     fg.centerAt(view.x, view.y);
     return true;

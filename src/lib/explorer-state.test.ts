@@ -120,3 +120,13 @@ it("restores the original camera through a second inspection and keeps locate se
   expect(state.panel).toBeNull();
   expect(state.restoreRequest?.camera).toEqual(camera);
 });
+
+it("lands with everyone in view, centered on me, until another view is asked for", () => {
+  const landed = run([{ type: "land", id: "me" }]);
+  expect(landed).toMatchObject({ focusedId: null, panel: null, focusRequest: { id: "me", everyone: true } });
+  expect(run([{ type: "fit" }], landed).focusRequest).toBeNull();
+  const located = run([{ type: "locate", id: "me" }], landed);
+  expect(located.focusedId).toBe("me");
+  expect(located.focusRequest?.everyone).toBeUndefined();
+  expect(run([{ type: "fit" }], located).focusRequest?.id).toBe("me");
+});

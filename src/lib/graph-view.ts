@@ -138,6 +138,8 @@ export interface FitInput {
   radius: number;
   minZoom?: number;
   maxZoom?: number;
+  /** Keep this point in the middle instead of the middle of the bounds. */
+  center?: { x: number; y: number };
 }
 
 export interface FitResult {
@@ -162,7 +164,16 @@ export function fitView({
   radius,
   minZoom = 0.1,
   maxZoom = 3.6,
+  center,
 }: FitInput): FitResult {
+  if (center) {
+    // Widen the bounds evenly around the center so nobody falls outside.
+    const dx = Math.max(center.x - left, right - center.x), dy = Math.max(center.y - top, bottom - center.y);
+    left = center.x - dx;
+    right = center.x + dx;
+    top = center.y - dy;
+    bottom = center.y + dy;
+  }
   const pad = framePadding(0);
   const cx = (left + right) / 2;
   const halfWidth = width / 2;

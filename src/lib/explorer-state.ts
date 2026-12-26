@@ -25,6 +25,12 @@ interface ReturnView {
   camera?: FitResult;
 }
 
+export interface FocusRequest {
+  id: string;
+  nonce: number;
+  everyone?: boolean;
+}
+
 export interface ExplorerState {
   panel: Panel | null;
   returnView?: ReturnView;
@@ -34,8 +40,11 @@ export interface ExplorerState {
   focusedId: string | null;
   /** Phone-only search row under the top bar. */
   searchOpen: boolean;
-  /** Bumped to make the canvas re-center on a person, even the same one twice. */
-  focusRequest: { id: string; nonce: number } | null;
+  /**
+   * Bumped to make the canvas re-center on a person, even the same one twice.
+   * With `everyone`, the whole map stays in view around them.
+   */
+  focusRequest: FocusRequest | null;
   /** Bumped to make the canvas frame everything visible. */
   fitRequest: number;
   zoomRequest: { direction: 1 | -1; nonce: number } | null;
@@ -44,6 +53,8 @@ export interface ExplorerState {
 export type ExplorerAction =
   | { type: "selectPerson"; id: string; returnOnClose?: boolean; camera?: FitResult }
   | { type: "locate"; id: string }
+  /** Arriving on the map: everyone in view, centered on me. */
+  | { type: "land"; id: string }
   /** A tap on empty map: put away whatever was being inspected. */
   | { type: "clearSelection" }
   | { type: "openPanel"; panel: "add" | "requests" }
@@ -82,6 +93,8 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
   switch (action.type) {
     case "locate":
       return { ...state, ...focusOn(state, action.id), panel: null, returnView: undefined, searchOpen: false };
+    case "land":
+      return { ...state, focusedId: null, focusRequest: { ...focusOn(state, action.id).focusRequest!, everyone: true } };
     case "selectPerson": {
       const saved = { focusedId: state.focusedId, panel: state.panel, camera: action.camera };
       return {
@@ -121,7 +134,7 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         fitRequest: state.fitRequest + 1,
       };
     case "fit":
-      return { ...state, fitRequest: state.fitRequest + 1 };
+      return { ...state, focusRequest: state.focusRequest?.everyone ? null : state.focusRequest, fitRequest: state.fitRequest + 1 };
     case "zoom":
       return {
         ...state,

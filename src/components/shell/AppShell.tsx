@@ -159,7 +159,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     deepLinkHandled.current = true;
     const panelParam = searchParams.get("panel");
     const dialogParam = searchParams.get("dialog");
-    if (!personId && meId) queueMicrotask(() => dispatch({ type: "locate", id: meId }));
+    if (!personId && meId) queueMicrotask(() => dispatch({ type: "land", id: meId }));
     if (!personId && !panelParam && !dialogParam) {
       if (!requestCount && !readWelcomeSeen()) {
         queueMicrotask(() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } }));

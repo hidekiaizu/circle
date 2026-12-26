@@ -126,6 +126,17 @@ describe("framePadding / fitView", () => {
     expect(short.bottom).toBeGreaterThan(short.top);
   });
 
+  it("keeps a given point in the middle with everyone still in view", () => {
+    const fit = fitView({
+      left: -100, right: 100, top: -50, bottom: 50, width: 400, height: 800, radius: 5,
+      labels: [{ x: -100, chars: 3 }, { x: 100, chars: 3 }], center: { x: 100, y: 50 },
+    });
+    expect(fit.x).toBe(100);
+    // The far edge is 200 units out and must stay inside the 200px half-width.
+    expect(200 * fit.zoom).toBeLessThan(200);
+    expect(Math.abs(fit.y - 50) * fit.zoom).toBeLessThan(40);
+  });
+
   it("zooms out further for longer labels at the edges", () => {
     const common = {
       left: -100,
