@@ -2,8 +2,12 @@ import type { Category, GraphData, Person, Relationship } from "@/lib/types";
 
 export const ME = "me";
 
+/** Someone who hasn't joined is always someone I added, so I may invite them. */
 export function person(id: string, name: string, claimed = true): Person {
-  return { id, name, claimed, createdAt: "2026-01-01T00:00:00.000Z" };
+  return {
+    id, name, claimed, createdAt: "2026-01-01T00:00:00.000Z",
+    ...(claimed ? {} : { canInvite: true }),
+  };
 }
 
 /** Someone else's mutual connection: no closeness, as the server sends it. */

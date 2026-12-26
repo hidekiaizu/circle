@@ -1,5 +1,7 @@
 "use client";
 
+import Button from "@/components/ui/Button";
+
 /**
  * Everything that reports on the map's current state, stacked in the top
  * left corner under the top bar: sync problems, and the person the map is
@@ -11,6 +13,7 @@ export default function MapOverlays({
   loading,
   focus,
   onShowAll,
+  onRetry,
 }: {
   hiddenOnMobile: boolean;
   error: string | null;
@@ -18,15 +21,17 @@ export default function MapOverlays({
   /** The person whose neighborhood is showing, with how many connections. */
   focus: { name: string; connections: number } | null;
   onShowAll: () => void;
+  onRetry: () => void;
 }) {
   return (
     <div
       className={`${hiddenOnMobile ? "hidden lg:flex" : "flex"} pointer-events-none absolute inset-x-[max(0.75rem,env(safe-area-inset-left))] top-3 z-10 flex-col items-start gap-2 lg:right-auto lg:left-3 lg:top-[4.5rem] lg:max-w-md`}
     >
       {error && (
-        <p role="alert" className="floating pointer-events-auto rounded-2xl border-danger/35 px-4 py-2 text-sm text-danger">
-          Couldn&rsquo;t sync: {error}
-        </p>
+        <div role="alert" className="floating pointer-events-auto flex items-center gap-1 rounded-full py-1 pr-1 pl-5 text-[15px]">
+          {error}
+          <Button variant="ghost" onClick={onRetry}>Try again</Button>
+        </div>
       )}
       {loading && (
         <p className="floating rounded-full px-4 py-2 text-sm text-ink-2">Loading the map…</p>

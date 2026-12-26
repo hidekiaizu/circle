@@ -44,8 +44,8 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const {
     data,
     hydrated,
-    loading,
     error,
+    retry,
     claimedPersonId: meId,
   } = useGraphStore();
   const [state, dispatch] = useReducer(explorerReducer, undefined, initialExplorerState);
@@ -189,9 +189,10 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         <MapOverlays
           hiddenOnMobile={mobileSurfaceOpen}
           error={error}
-          loading={loading}
+          loading={!hydrated && !error}
           focus={focusedPerson ? { name: focusedPerson.name, connections: focusedConnections } : null}
           onShowAll={() => dispatch({ type: "showAll" })}
+          onRetry={retry}
         />
 
         <MapControls

@@ -38,6 +38,7 @@ export default function InspectPanel({
     claimedPersonId,
     updateProfile,
     deleteProfile,
+    createInvite,
   } = useGraphStore();
   const isOwner = claimedPersonId === person.id;
   const titleId = useId();
@@ -80,12 +81,10 @@ export default function InspectPanel({
     let url = inviteUrl;
     if (!url) {
       try {
-        const response = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personId: person.id }) });
-        if (!response.ok) throw new Error();
-        ({ url } = await response.json() as { url: string });
+        url = await createInvite(person.id);
         setInviteUrl(url);
-      } catch {
-        setInviteError("Could not create the invitation. Check your connection, then try again.");
+      } catch (cause) {
+        setInviteError(cause instanceof Error ? cause.message : "Couldn’t make a link. Try again.");
         return;
       }
     }
@@ -235,8 +234,7 @@ function DeleteProfileDialog({
   onDelete,
 }: {
   onCancel: () => void;
-  /** Resolves to an error message, or null once the profile is gone. */
-  onDelete: (password: string) => Promise<string | null>;
+  onDelete: (password: string) => Promise<void>;
 }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -265,9 +263,10 @@ function DeleteProfileDialog({
           event.preventDefault();
           setBusy(true);
           setError("");
-          const failure = await onDelete(password);
-          if (failure) {
-            setError(failure);
+          try {
+            await onDelete(password);
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Couldn’t delete your profile. Try again.");
             setBusy(false);
           }
         }}

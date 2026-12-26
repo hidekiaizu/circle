@@ -17,10 +17,10 @@ export default async function PreviewPage({ searchParams }: {
   const requested = (await searchParams).network;
   const network = requested === "large" || requested === "new" ? requested : "small";
   return (
-    <PreviewGraphStoreProvider key={network} network={network}>
-      <Suspense fallback={null}>
+    <Suspense fallback={null}>
+      <PreviewGraphStoreProvider key={network} network={network}>
         <AppShell preview />
-      </Suspense>
-    </PreviewGraphStoreProvider>
+      </PreviewGraphStoreProvider>
+    </Suspense>
   );
 }

@@ -1,127 +1,119 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import type { GraphData } from "./types";
-import { emptyGraph, renamePerson } from "./store-core";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { applyContribution, type Contribution } from "./contribution";
 import { GraphApiRepository } from "./GraphApiRepository";
+import { emptyGraph, renamePerson } from "./store-core";
+import type { GraphData } from "./types";
 
+/** Every write resolves once the server has saved it, and rejects with a message to show. */
 export interface GraphStoreValue {
   data: GraphData;
   /** Whether the graph has arrived. Stays false while a failed first load is retried. */
   hydrated: boolean;
-  loading: boolean;
+  /** Why the last read failed. Reading is retried every few seconds. */
   error: string | null;
   claimedPersonId: string | null;
+  retry: () => void;
   contribute: (change: Contribution) => Promise<void>;
-  /** Save the signed-in member's own profile. Rejects, changing nothing, if the server refuses it. */
+  /** Save the signed-in member's own profile. */
   updateProfile: (profile: { name: string }) => Promise<void>;
-  /**
-   * Permanently delete the signed-in member's profile. Resolves to an error
-   * message, or null on success (the page then leaves for the sign-in screen).
-   */
-  deleteProfile: (password: string) => Promise<string | null>;
-  reload: () => Promise<void>;
+  /** Permanently delete the signed-in member's profile, then leave for the sign-in screen. */
+  deleteProfile: (password: string) => Promise<void>;
+  /** Make an invite link for someone who hasn't joined. It replaces any earlier one. */
+  createInvite: (personId: string) => Promise<string>;
 }
 
 /** Exported so the design preview can supply the same interface from fixtures. */
 export const GraphStoreContext = createContext<GraphStoreValue | null>(null);
 
+const REFRESH_MS = 15_000;
+
 export function GraphStoreProvider({ children }: { children: React.ReactNode }) {
   const repository = useMemo(() => new GraphApiRepository(), []);
   const [data, setData] = useState<GraphData>(emptyGraph);
   const dataRef = useRef(data);
-  const [loading, setLoading] = useState(true);
   const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [claimedPersonId, setClaimedPersonId] = useState<string | null>(null);
 
+  // A write makes any read that started before it out of date.
   const readVersion = useRef(0);
   const reload = useCallback(async () => {
     const version = ++readVersion.current;
     try {
-      const [graph, session] = await Promise.all([
-        repository.load(),
-        fetch("/api/auth/session", { cache: "no-store" }).then(r => r.json() as Promise<{ personId: string | null }>),
-      ]);
+      const [graph, session] = await Promise.all([repository.load(), repository.session()]);
       if (version !== readVersion.current) return;
       setError(null);
       setHydrated(true);
       setClaimedPersonId(session.personId);
-      // The endpoint returns a JSON projection. Skip a render of every open
-      // surface when polling delivers the same projection again.
+      // Most refreshes bring nothing new. Don't redraw everything for those.
       if (JSON.stringify(graph) !== JSON.stringify(dataRef.current)) {
         dataRef.current = graph;
         setData(graph);
       }
     } catch (cause) {
       if (version !== readVersion.current) return;
-      setError(cause instanceof Error ? cause.message : "Unable to load Circle.");
-    } finally {
-      setLoading(false);
+      setError(cause instanceof Error ? cause.message : String(cause));
     }
   }, [repository]);
 
   useEffect(() => {
-    const initialLoad = window.setTimeout(() => {
-      void reload();
-    }, 0);
-    const interval = window.setInterval(() => { void reload(); }, 15_000);
+    const first = window.setTimeout(() => void reload(), 0);
+    // Keep up with everyone else's changes, but only while someone is looking.
+    const refresh = () => { if (!document.hidden) void reload(); };
+    const interval = window.setInterval(refresh, REFRESH_MS);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      window.clearTimeout(initialLoad);
+      window.clearTimeout(first);
       window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [reload, repository]);
+  }, [reload]);
+
+  const me = () => {
+    if (!claimedPersonId) throw new Error("Please sign in again.");
+    return claimedPersonId;
+  };
+  const apply = (next: GraphData) => {
+    ++readVersion.current;
+    dataRef.current = next;
+    setData(next);
+  };
+  /** A refused write usually means the map here is out of date. */
+  const orReload = async <T,>(write: Promise<T>) => {
+    try {
+      return await write;
+    } catch (cause) {
+      void reload();
+      throw cause;
+    }
+  };
 
   const value: GraphStoreValue = {
     data,
     hydrated,
-    loading,
     error,
     claimedPersonId,
-    reload,
+    retry: () => {
+      setError(null);
+      void reload();
+    },
     contribute: async (change) => {
-      if (!claimedPersonId) throw new Error("Sign in to change a connection.");
-      try {
-        await repository.contribute(change);
-      } catch (cause) {
-        void reload();
-        throw cause;
-      }
-      ++readVersion.current;
-      const next = applyContribution(dataRef.current, claimedPersonId, change);
-      dataRef.current = next;
-      setData(next);
+      const viewer = me();
+      await orReload(repository.contribute(change));
+      apply(applyContribution(dataRef.current, viewer, change));
     },
     updateProfile: async ({ name }) => {
-      if (!claimedPersonId) throw new Error("Sign in to edit your profile.");
-      await repository.updatePerson(claimedPersonId, { name });
-      ++readVersion.current;
-      const next = renamePerson(dataRef.current, claimedPersonId, name);
-      dataRef.current = next;
-      setData(next);
+      const viewer = me();
+      await repository.updatePerson(viewer, { name });
+      apply(renamePerson(dataRef.current, viewer, name));
     },
-    deleteProfile: useCallback(
-      async (password) => {
-        if (!claimedPersonId) return "Please sign in again.";
-        try {
-          await repository.deletePerson(claimedPersonId, password);
-        } catch (cause) {
-          return cause instanceof Error ? cause.message : "Could not delete your profile.";
-        }
-        window.location.replace("/");
-        return null;
-      },
-      [claimedPersonId, repository],
-    ),
+    deleteProfile: async (password) => {
+      await repository.deletePerson(me(), password);
+      window.location.replace("/");
+    },
+    createInvite: (personId) => orReload(repository.createInvite(personId)),
   };
 
   return <GraphStoreContext.Provider value={value}>{children}</GraphStoreContext.Provider>;
