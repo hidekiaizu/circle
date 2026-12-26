@@ -79,14 +79,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
 
   // ----- Graph data for the canvas -----------------------------------------
   const projection = useMemo(() => toForceGraphData(data), [data]);
-  const [layoutVersion, setLayoutVersion] = useState(0);
-  const [layout, setLayout] = useState(() => ({
-    projection, version: layoutVersion, graph: reconcileLayout(projection),
-  }));
+  const [layout, setLayout] = useState(() => ({ projection, graph: reconcileLayout(projection) }));
   let forceData = layout.graph;
-  if (layout.projection !== projection || layout.version !== layoutVersion) {
-    forceData = reconcileLayout(projection, layout.version === layoutVersion ? layout.graph : undefined);
-    setLayout({ projection, version: layoutVersion, graph: forceData });
+  if (layout.projection !== projection) {
+    forceData = reconcileLayout(projection, layout.graph);
+    setLayout({ projection, graph: forceData });
   }
   const readCamera = useRef<(() => FitResult | undefined) | null>(null);
 
@@ -203,7 +200,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onCloseSearch={() => dispatch({ type: "closeSearch" })}
         onAdd={() => dispatch({ type: "togglePanel", panel: "add" })}
         onOpenMe={openMe}
-        onReorganize={() => { setLayoutVersion(version => version + 1); dispatch({ type: "fit" }); }}
         onShowKey={() => dispatch({ type: "openDialog", dialog: { kind: "key" } })}
         onShowWelcome={() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } })}
         onSignOut={() => void signOut()}

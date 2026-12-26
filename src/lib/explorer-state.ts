@@ -145,7 +145,7 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         ...state,
         panel: null,
         dialog: null,
-            searchOpen: false,
+        searchOpen: false,
         focusedId: null,
         focusRequest: null,
         returnView: undefined,
