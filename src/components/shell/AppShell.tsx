@@ -5,24 +5,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ContributionDialog from "@/components/dialogs/ContributionDialog";
 import GraphCanvas from "@/components/graph/GraphCanvas";
 import type { MapHandle } from "@/components/graph/useMapCamera";
+import AddPanel from "@/components/panels/AddPanel";
 import InspectPanel from "@/components/panels/InspectPanel";
-import ManagePanel from "@/components/panels/ManagePanel";
 import RequestsPanel from "@/components/panels/RequestsPanel";
 import Button from "@/components/ui/Button";
-import { PlusIcon } from "@/components/ui/icons";
 import { firstRequest, incomingRequests } from "@/lib/contribution";
 import { explorerReducer, openedByLink } from "@/lib/explorer-state";
 import { tiesOf } from "@/lib/graph";
 import { useGraphStore } from "@/lib/GraphStore";
 import { findRelationship } from "@/lib/store-core";
-import FirstRequestCard from "./FirstRequestCard";
 import MapControls from "./MapControls";
+import StartCard from "./StartCard";
 import TopBar, { AddButton, RequestsButton } from "./TopBar";
 
 const TOAST_MS = 4000;
-
-/** Adding or changing a connection: with someone on the map, or with someone new. */
-type Dialog = { personId: string } | { name: string };
 
 /**
  * The map screen. The map fills the window and everything else floats over
@@ -33,7 +29,8 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const router = useRouter();
   const { data, hydrated, error, retry, claimedPersonId: meId } = useGraphStore();
   const [{ panel, view }, dispatch] = useReducer(explorerReducer, useSearchParams(), openedByLink);
-  const [dialog, setDialog] = useState<Dialog | null>(null);
+  /** Whose connection with me is being changed. */
+  const [editing, setEditing] = useState<string | null>(null);
   const [drawn, setDrawn] = useState(false);
   const map = useRef<MapHandle>(null);
   const clearArea = useRef<HTMLDivElement>(null);
@@ -49,19 +46,15 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const me = (meId && people.get(meId)) || null;
   // Someone may leave Circle while their profile is open here.
   const person = panel?.kind === "person" ? people.get(panel.id) : undefined;
+  const target = people.get(editing ?? "");
   const requestCount = incomingRequests(data, meId).length;
   const request = firstRequest(data, meId);
   const alone = useMemo(() => tiesOf(data, meId).size === 0, [data, meId]);
-  const requester = people.get(request?.proposedByPersonId ?? "");
   const starting = !!me && !person && (!!request || alone);
-  const target = dialog && "personId" in dialog ? people.get(dialog.personId) : undefined;
-  const newName = dialog && "name" in dialog ? dialog.name : undefined;
 
   const close = () => dispatch({ type: "close" });
   const inspect = (id: string) => dispatch({ type: "inspect", id, camera: map.current?.moved() });
-  const openAdd = () => dispatch({ type: "open", panel: { kind: "add" } });
-  const editConnection = (personId: string) => setDialog({ personId });
-  const createEntry = (name: string) => setDialog({ name });
+  const openAdd = (name?: string) => dispatch({ type: "open", panel: { kind: "add", name } });
   const actions = {
     requestCount,
     onRequests: () => (panel?.kind === "requests" ? close() : dispatch({ type: "open", panel: { kind: "requests" } })),
@@ -108,7 +101,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             peopleCount={data.people.length}
             className={person ? "max-md:hidden" : ""}
             onPerson={inspect}
-            onMissing={createEntry}
+            onMissing={openAdd}
             onMe={() => { if (person && person === me) close(); else if (me) inspect(me.id); }}
           />
 
@@ -124,39 +117,33 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
                 </div>
               </div>
               {starting && (
-                <section className="floating pointer-events-auto mx-auto w-full max-w-sm shrink-0 animate-fade-in rounded-3xl p-5 text-center">
-                  {request && requester ? (
-                    <FirstRequestCard
-                      key={request.id}
-                      request={request}
-                      other={requester}
-                      invitedMe={me.invitedByPersonId === requester.id}
-                      onAnswered={setToast}
-                    />
-                  ) : (
-                    <>
-                      <h2 className="text-lg leading-tight font-semibold">Your map starts with you</h2>
-                      <p className="mt-1.5 mb-4 text-[15px] leading-relaxed text-muted">
-                        Add the people you know. Each one appears here, and the map fills in as they add theirs.
-                      </p>
-                      <Button variant="primary" onClick={openAdd}><PlusIcon />Add someone</Button>
-                    </>
-                  )}
-                </section>
+                <StartCard
+                  request={request}
+                  from={people.get(request?.proposedByPersonId ?? "")}
+                  invitedMe={!!request && me.invitedByPersonId === request.proposedByPersonId}
+                  onAdd={() => openAdd()}
+                  onDone={setToast}
+                />
               )}
             </div>
 
             {me && panel?.kind === "add" && (
-              <ManagePanel onPick={editConnection} onCreate={createEntry} onClose={close} />
+              <AddPanel
+                key={panel.name}
+                name={panel.name}
+                onPerson={(id, search) => { openAdd(search); inspect(id); }}
+                onDone={setToast}
+                onClose={close}
+              />
             )}
-            {me && panel?.kind === "requests" && <RequestsPanel onProfile={inspect} onEdit={editConnection} onChanged={setToast} onClose={close} />}
+            {me && panel?.kind === "requests" && <RequestsPanel onPerson={inspect} onDone={setToast} onClose={close} />}
             {person && (
               <InspectPanel
                 key={person.id}
                 person={person}
                 data={data}
                 onSelectPerson={inspect}
-                onEdit={editConnection}
+                onEdit={setEditing}
                 onSignOut={() => void signOut()}
                 onClose={close}
               />
@@ -187,18 +174,16 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         <p role="status" className={toast ? "animate-fade-in rounded-full bg-ink px-5 py-2.5 text-center text-[15px] font-medium text-surface shadow-float" : "sr-only"}>{toast}</p>
       </div>
 
-      {me && (target || newName !== undefined) && (
+      {me && target && (
         <ContributionDialog
-          key={target?.id ?? "new"}
+          key={target.id}
           person={target}
-          tie={target && findRelationship(data, me.id, target.id)}
-          initialName={newName}
-          onClose={() => setDialog(null)}
-          onSaved={(id, message, removed) => {
-            setDialog(null);
+          tie={findRelationship(data, me.id, target.id)}
+          onClose={() => setEditing(null)}
+          onSaved={(_, message, removed) => {
+            setEditing(null);
             setToast(message);
-            if (removed && person && !target?.claimed) close(); // They are gone from the map.
-            else if (!removed && (panel?.kind === "add" || !target)) inspect(id);
+            if (removed && !target.claimed) close(); // They are gone from the map.
           }}
         />
       )}

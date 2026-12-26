@@ -1,56 +1,49 @@
 "use client";
 
-import { useState } from "react";
-import Avatar, { toneFor } from "@/components/ui/Avatar";
-import Button from "@/components/ui/Button";
+import PersonLabel from "@/components/ui/PersonLabel";
+import { incomingRequests } from "@/lib/contribution";
 import { useGraphStore } from "@/lib/GraphStore";
-import { answerRequest, connectionStatus, incomingRequests } from "@/lib/contribution";
+import AnswerRequest from "./AnswerRequest";
 import Panel from "./Panel";
 
-/** Connections other people reported that are waiting for my answer. */
-export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }: {
+/** Everyone who says they know me and is waiting for an answer. */
+export default function RequestsPanel({ onPerson, onDone, onClose }: {
+  onPerson: (id: string) => void;
+  onDone: (message: string) => void;
   onClose: () => void;
-  onProfile: (id: string) => void;
-  onEdit: (id: string) => void;
-  onChanged: (message: string) => void;
 }) {
-  const { data, claimedPersonId: me, contribute } = useGraphStore();
-  const [pending, setPending] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const rows = incomingRequests(data, me);
-  const peopleById = new Map(data.people.map(person => [person.id, person]));
-  const visibleRows = rows.flatMap(tie => {
-    const other = peopleById.get(tie.personAId === me ? tie.personBId : tie.personAId);
-    return other ? [{ tie, other }] : [];
+  const { data, claimedPersonId: me } = useGraphStore();
+  const requests = incomingRequests(data, me).flatMap((tie) => {
+    const person = data.people.find(({ id }) => id === (tie.personAId === me ? tie.personBId : tie.personAId));
+    return person ? [{ tie, person }] : [];
   });
 
-  async function respond(requestId: string, name: string, accept: boolean) {
-    setPending(requestId);
-    setError("");
-    try {
-      await contribute(answerRequest(requestId, accept));
-      onChanged(accept ? `You and ${name} are connected` : "Request declined");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t save that. Try again."); }
-    finally { setPending(null); }
-  }
-  return <Panel title="Requests" subject="requests" cover="max-md:max-h-[85dvh]" onClose={onClose}>
-    {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
-    {rows.length > 0 && <p className="mb-3 text-sm text-ink-2">Once you confirm, everyone on Circle can see that you’re connected.</p>}
-    {!rows.length && <p className="py-3 text-sm text-ink-2">Nothing to answer right now.</p>}
-    <ul className="divide-y divide-line">{visibleRows.map(({ tie: r, other }) => {
-      return <li key={r.id} className="py-3">
-        <button className="flex min-h-11 w-full items-center gap-3 text-left hover:underline" onClick={() => onProfile(other.id)}>
-          <Avatar name={other.name} tone={toneFor(other, me, r)} />
-          <span className="font-display text-2xl">{other.name}</span>
-          <span aria-hidden className="ml-auto text-ink-3">→</span>
-        </button>
-        <p className="mt-1 text-sm text-pending">{connectionStatus(other, r)}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          <Button variant="solid" disabled={!!pending} onClick={() => respond(r.id, other.name, true)}>{pending === r.id ? "Saving…" : "Confirm"}</Button>
-          <Button disabled={!!pending} onClick={() => respond(r.id, other.name, false)}>Decline</Button>
-          <Button variant="ghost" disabled={!!pending} onClick={() => onEdit(other.id)}>Review details</Button>
-        </div>
-      </li>;
-    })}</ul>
-  </Panel>;
+  return (
+    <Panel title="Requests" subject="requests" cover="max-md:max-h-[85dvh]" onClose={onClose}>
+      <p className="text-[15px] leading-relaxed text-muted">
+        {requests.length
+          ? "They say they know you. Once you confirm, everyone on Circle can see that you’re connected."
+          : "Nothing to answer right now."}
+      </p>
+      <ul className="mt-3 divide-y divide-line">
+        {requests.map(({ tie, person }) => (
+          <li key={tie.id} className="py-3">
+            <button type="button" onClick={() => onPerson(person.id)} className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] rounded-xl px-2 text-left hover:bg-sunken">
+              <PersonLabel person={person} me={me} tie={tie} />
+            </button>
+            <div className="mt-2 pl-12">
+              <AnswerRequest
+                id={tie.id}
+                name={person.name}
+                onDone={(message) => {
+                  onDone(message);
+                  if (requests.length === 1) onClose();
+                }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
 }
