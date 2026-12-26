@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <style>
+    .line { fill: none; stroke: #0f2430; stroke-width: 1.75; }
+    .dot { fill: #0f2430; }
+    .you { fill: #c2185b; }
+    @media (prefers-color-scheme: dark) {
+      .line { stroke: #e4edf2; }
+      .dot { fill: #e4edf2; }
+      .you { fill: #f0498c; }
+    }
+  </style>
+  <circle class="line" cx="12" cy="12" r="8.5" />
+  <circle class="you" cx="12" cy="12" r="4.25" />
+  <g class="dot">
+    <circle cx="18" cy="6" r="3.5" />
+    <circle cx="3.8" cy="9.8" r="3.5" />
+    <circle cx="14.2" cy="20.2" r="3.5" />
+  </g>
+</svg>
