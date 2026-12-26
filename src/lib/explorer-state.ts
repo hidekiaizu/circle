@@ -11,7 +11,6 @@ import type { FitResult } from "./graph-view";
 
 export type Panel =
   | { kind: "person"; id: string }
-  | { kind: "edge"; id: string }
   | { kind: "add" }
   | { kind: "connections" }
   | { kind: "requests" };
@@ -49,7 +48,6 @@ export interface ExplorerState {
 export type ExplorerAction =
   | { type: "selectPerson"; id: string; returnOnClose?: boolean; camera?: FitResult }
   | { type: "locate"; id: string }
-  | { type: "selectEdge"; id: string }
   /** A tap on empty map: put away whatever was being inspected. */
   | { type: "clearSelection" }
   | { type: "openPanel"; panel: "add" | "requests" }
@@ -82,7 +80,7 @@ export function initialExplorerState(showWelcome: boolean): ExplorerState {
   };
 }
 
-const inspecting = (panel: Panel | null) => panel?.kind === "person" || panel?.kind === "edge";
+const inspecting = (panel: Panel | null) => panel?.kind === "person";
 
 function focusOn(state: ExplorerState, id: string): Pick<ExplorerState, "focusedId" | "focusRequest"> {
   return { focusedId: id, focusRequest: { id, nonce: (state.focusRequest?.nonce ?? 0) + 1 } };
@@ -102,8 +100,6 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
         searchOpen: false,
       };
     }
-    case "selectEdge":
-      return { ...state, returnView: undefined, panel: { kind: "edge", id: action.id } };
     case "clearSelection":
       return inspecting(state.panel) ? { ...state, panel: null } : state;
     case "openPanel":
@@ -177,9 +173,4 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
 /** The person being inspected, if any. */
 export function selectedPersonId(state: ExplorerState): string | null {
   return state.panel?.kind === "person" ? state.panel.id : null;
-}
-
-/** The connection being inspected, if any. */
-export function selectedEdgeId(state: ExplorerState): string | null {
-  return state.panel?.kind === "edge" ? state.panel.id : null;
 }

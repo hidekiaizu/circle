@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   explorerReducer,
   initialExplorerState,
-  selectedEdgeId,
   selectedPersonId,
   type ExplorerAction,
   type ExplorerState,
@@ -33,11 +32,10 @@ describe("explorer state", () => {
   it("holds one panel at a time", () => {
     const state = run([
       { type: "selectPerson", id: "ann" },
-      { type: "selectEdge", id: "r1" },
+      { type: "openPanel", panel: "add" },
     ]);
     expect(selectedPersonId(state)).toBeNull();
-    expect(selectedEdgeId(state)).toBe("r1");
-    expect(run([{ type: "openPanel", panel: "add" }], state).panel).toEqual({ kind: "add" });
+    expect(state.panel).toEqual({ kind: "add" });
   });
 
   it("keeps the neighborhood when the person panel is closed", () => {

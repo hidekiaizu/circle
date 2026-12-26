@@ -8,7 +8,6 @@ import { incomingRequests } from "@/lib/contribution";
 import MapKey from "@/components/dialogs/MapKey";
 import Welcome from "@/components/dialogs/Welcome";
 import ConnectionsEditor from "@/components/panels/ConnectionsEditor";
-import EdgeInspector from "@/components/panels/EdgeInspector";
 import InspectPanel from "@/components/panels/InspectPanel";
 import ManagePanel from "@/components/panels/ManagePanel";
 import Button from "@/components/ui/Button";
@@ -16,7 +15,6 @@ import { PlusIcon } from "@/components/ui/icons";
 import {
   explorerReducer,
   initialExplorerState,
-  selectedEdgeId,
   selectedPersonId,
 } from "@/lib/explorer-state";
 import { reconcileLayout } from "@/lib/graph-layout";
@@ -98,11 +96,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const me = personById(meId);
   const selectedPerson = personById(selectedPersonId(state));
   const focusedPerson = personById(state.focusedId);
-  const selectedRelationship = useMemo(() => {
-    const id = selectedEdgeId(state);
-    return id ? (data.relationships.find((relationship) => relationship.id === id) ?? null) : null;
-  }, [data.relationships, state]);
-
   const focusedConnections = focusedPerson
     ? data.relationships.filter(
         (relationship) =>
@@ -118,10 +111,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   // (for example removed by someone else) simply is not rendered.
   const panel = state.panel;
   const showPerson = panel?.kind === "person" && selectedPerson !== null;
-  const showEdge = panel?.kind === "edge" && selectedRelationship !== null;
   const showConnections = (panel?.kind === "connections" || panel?.kind === "requests") && me !== null;
   const showAdd = panel?.kind === "add";
-  const panelOpen = showPerson || showEdge || showConnections || showAdd;
+  const panelOpen = showPerson || showConnections || showAdd;
   const dialogOpen = state.dialog !== null &&
     (state.dialog.kind !== "welcome" || hydrated) &&
     (state.dialog.kind !== "contribution" || !!personById(state.dialog.personId));
@@ -236,7 +228,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             connectMode={state.connectMode}
             pendingSourceId={state.connectMode ? meId : null}
             onNodeClickConnect={editConnection}
-            onLinkClick={(id) => { if (!state.connectMode) dispatch({ type: "selectEdge", id }); }}
           />
         </div>
 
@@ -305,21 +296,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             onClose={closeProfile}
           />
         )}
-        {showEdge && (() => {
-          const personA = personById(selectedRelationship.personAId);
-          const personB = personById(selectedRelationship.personBId);
-          if (!personA || !personB) return null;
-          return (
-            <EdgeInspector
-              relationship={selectedRelationship}
-              personA={personA}
-              personB={personB}
-              onSelectPerson={inspectResult}
-              onEdit={editConnection}
-              onClose={() => dispatch({ type: "closePanel" })}
-            />
-          );
-        })()}
         {/* Confirmation toast: above the phone bottom bar and sheet footers. */}
         {toast && (
           <div
@@ -365,7 +341,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onSaved={(id, message, removed) => {
           dispatch({ type: "closeDialog" });
           setToast(message);
-          if (removed && (showEdge || (showPerson && !target?.claimed))) dispatch({ type: "showAll" });
+          if (removed && showPerson && !target?.claimed) dispatch({ type: "showAll" });
           else if (!removed && (showAdd || dialog?.kind === "newPerson")) inspectResult(id);
         }}
       />}

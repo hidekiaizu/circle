@@ -20,12 +20,11 @@ interface GraphViewProps extends CameraProps {
   connectMode: boolean;
   pendingSourceId: string | null;
   onNodeClickConnect: (id: string) => void;
-  onLinkClick: (linkId: string) => void;
 }
 
 export default function GraphView(props: GraphViewProps) {
   const { data: graphData, projection, selectedId, meId, focusedId,
-    connectMode, pendingSourceId, onSelect, onNodeClickConnect, onLinkClick } = props;
+    connectMode, pendingSourceId, onSelect, onNodeClickConnect } = props;
   const fgRef = useRef<ForceGraphMethods<GraphNode, GraphLink> | undefined>(undefined);
   const container = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -152,7 +151,8 @@ export default function GraphView(props: GraphViewProps) {
           onNodeDragEnd={n => { n.fx = n.x; n.fy = n.y; dragId.current = null; }}
           onNodeHover={n => setHovered(n?.id ?? null)}
           onNodeClick={n => { if (!handledPress.current) choose(n.id); }}
-          onLinkClick={l => { if (!handledPress.current) onLinkClick(l.id); }}
+          // Lines are not targets, so a tap on one counts as empty map.
+          linkPointerAreaPaint={() => {}}
           onBackgroundClick={() => { if (!handledPress.current) onSelect(null); }}
           onRenderFramePre={(_, scale) => {
             occupied.current.clear();
