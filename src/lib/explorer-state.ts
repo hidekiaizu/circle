@@ -15,7 +15,6 @@ export type Panel =
   | { kind: "requests" };
 
 export type Dialog =
-  | { kind: "welcome" }
   | { kind: "contribution"; personId: string }
   | { kind: "newPerson"; name: string };
 
@@ -71,10 +70,10 @@ export type ExplorerAction =
   /** Phone "Map" tab: close everything and show the whole map. */
   | { type: "home" };
 
-export function initialExplorerState(showWelcome: boolean): ExplorerState {
+export function initialExplorerState(): ExplorerState {
   return {
     panel: null,
-    dialog: showWelcome ? { kind: "welcome" } : null,
+    dialog: null,
     focusedId: null,
     searchOpen: false,
     focusRequest: null,

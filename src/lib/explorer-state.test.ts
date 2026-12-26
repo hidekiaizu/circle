@@ -7,15 +7,10 @@ import {
   type ExplorerState,
 } from "./explorer-state";
 
-const run = (actions: ExplorerAction[], from: ExplorerState = initialExplorerState(false)) =>
+const run = (actions: ExplorerAction[], from: ExplorerState = initialExplorerState()) =>
   actions.reduce(explorerReducer, from);
 
 describe("explorer state", () => {
-  it("opens the welcome dialog only on a first visit", () => {
-    expect(initialExplorerState(true).dialog).toEqual({ kind: "welcome" });
-    expect(initialExplorerState(false).dialog).toBeNull();
-  });
-
   it("selecting a person opens their panel and narrows the map to them", () => {
     const state = run([{ type: "toggleSearch" }, { type: "selectPerson", id: "ann" }]);
     expect(selectedPersonId(state)).toBe("ann");
@@ -71,9 +66,9 @@ describe("explorer state", () => {
   it("opens and closes dialogs independently of the panel", () => {
     const state = run([
       { type: "selectPerson", id: "ann" },
-      { type: "openDialog", dialog: { kind: "welcome" } },
+      { type: "openDialog", dialog: { kind: "newPerson", name: "Sam" } },
     ]);
-    expect(state.dialog).toEqual({ kind: "welcome" });
+    expect(state.dialog).toEqual({ kind: "newPerson", name: "Sam" });
     expect(selectedPersonId(state)).toBe("ann");
     expect(run([{ type: "closeDialog" }], state).dialog).toBeNull();
   });
@@ -81,7 +76,7 @@ describe("explorer state", () => {
   it("home returns to the bare map", () => {
     const state = run([
       { type: "selectPerson", id: "ann" },
-      { type: "openDialog", dialog: { kind: "welcome" } },
+      { type: "openDialog", dialog: { kind: "newPerson", name: "Sam" } },
       { type: "toggleSearch" },
       { type: "home" },
     ]);
@@ -91,7 +86,7 @@ describe("explorer state", () => {
   });
 
   it("returns the same state for no-op actions", () => {
-    const state = initialExplorerState(false);
+    const state = initialExplorerState();
     expect(explorerReducer(state, { type: "closePanel" })).toBe(state);
     expect(explorerReducer(state, { type: "closeDialog" })).toBe(state);
     expect(explorerReducer(state, { type: "closeSearch" })).toBe(state);

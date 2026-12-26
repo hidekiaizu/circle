@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import GraphCanvas from "@/components/graph/GraphCanvas";
 import ContributionDialog from "@/components/dialogs/ContributionDialog";
 import { firstRequest, incomingRequests } from "@/lib/contribution";
-import Welcome from "@/components/dialogs/Welcome";
 import InspectPanel from "@/components/panels/InspectPanel";
 import ManagePanel from "@/components/panels/ManagePanel";
 import RequestsPanel from "@/components/panels/RequestsPanel";
@@ -31,24 +30,6 @@ function pluralize(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-const WELCOME_KEY = "circle:welcome-seen:v1";
-
-function readWelcomeSeen(): boolean {
-  try {
-    return window.localStorage.getItem(WELCOME_KEY) === "1";
-  } catch {
-    return true;
-  }
-}
-
-function markWelcomeSeen(): void {
-  try {
-    window.localStorage.setItem(WELCOME_KEY, "1");
-  } catch {
-    // ignore
-  }
-}
-
 /**
  * The map screen. The canvas fills the viewport; everything else floats over
  * it or slides in beside it.
@@ -67,7 +48,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     error,
     claimedPersonId: meId,
   } = useGraphStore();
-  const [state, dispatch] = useReducer(explorerReducer, false, initialExplorerState);
+  const [state, dispatch] = useReducer(explorerReducer, undefined, initialExplorerState);
   const [toast, setToast] = useState<string | null>(null);
 
   // Auto-dismiss the confirmation toast after a few seconds.
@@ -112,7 +93,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const showAdd = panel?.kind === "add";
   const panelOpen = showPerson || showRequests || showAdd;
   const dialogOpen = state.dialog !== null &&
-    (state.dialog.kind !== "welcome" || hydrated) &&
     (state.dialog.kind !== "contribution" || !!personById(state.dialog.personId));
   // Below lg an open sheet or dialog takes over, so the bars step aside.
   const mobileSurfaceOpen = panelOpen || dialogOpen;
@@ -127,11 +107,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     if (meId) dispatch({ type: "locate", id: meId });
   };
   const closeProfile = () => dispatch({ type: "closePanel" });
-
-  const dismissWelcome = useCallback(() => {
-    markWelcomeSeen();
-    dispatch({ type: "closeDialog" });
-  }, []);
 
   const signOut = useCallback(async () => {
     if (!preview) await fetch("/api/auth/logout", { method: "POST" });
@@ -150,32 +125,22 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     if (meId && id !== meId) dispatch({ type: "openDialog", dialog: { kind: "contribution", personId: id } });
   };
   const createEntry = (name: string) => dispatch({ type: "openDialog", dialog: { kind: "newPerson", name } });
-  // Deep links: `?person=<id>` opens someone, `?panel=add|requests` and
-  // `?dialog=welcome` open a surface. Handled once, after the graph has loaded.
+  // Deep links: `?person=<id>` opens someone and `?panel=add|requests` opens a
+  // panel. Handled once, after the graph has loaded.
   const deepLinkHandled = useRef(false);
   useEffect(() => {
     if (deepLinkHandled.current || !hydrated) return;
     const personId = searchParams.get("person");
     if (personId && !data.people.some((person) => person.id === personId)) return;
     deepLinkHandled.current = true;
-    const panelParam = searchParams.get("panel");
-    const dialogParam = searchParams.get("dialog");
-    if (!personId && meId) queueMicrotask(() => dispatch({ type: "land", id: meId }));
-    if (!personId && !panelParam && !dialogParam) {
-      if (!requestCount && !readWelcomeSeen()) {
-        queueMicrotask(() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } }));
-      }
-      return;
-    }
+    const panel = searchParams.get("panel");
     // Deferred so the effect body itself does not set state.
     queueMicrotask(() => {
-      markWelcomeSeen();
-      dispatch({ type: "closeDialog" });
       if (personId) dispatch({ type: "selectPerson", id: personId });
-      if (panelParam === "add" || panelParam === "requests") dispatch({ type: "openPanel", panel: panelParam });
-      if (dialogParam === "welcome") dispatch({ type: "openDialog", dialog: { kind: "welcome" } });
+      else if (meId) dispatch({ type: "land", id: meId });
+      if (panel === "add" || panel === "requests") dispatch({ type: "openPanel", panel });
     });
-  }, [hydrated, searchParams, data.people, meId, requestCount]);
+  }, [hydrated, searchParams, data.people, meId]);
 
   const dialog = state.dialog;
   const target = dialog?.kind === "contribution" ? personById(dialog.personId) : null;
@@ -201,7 +166,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onCloseSearch={() => dispatch({ type: "closeSearch" })}
         onAdd={() => dispatch({ type: "togglePanel", panel: "add" })}
         onOpenMe={openMe}
-        onShowWelcome={() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } })}
         onSignOut={() => void signOut()}
       />
 
@@ -314,15 +278,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onMe={openMe}
       />
 
-      {state.dialog?.kind === "welcome" && hydrated && (
-        <Welcome
-          onStart={() => {
-            dismissWelcome();
-            openAdd();
-          }}
-          onClose={dismissWelcome}
-        />
-      )}
       {(target || dialog?.kind === "newPerson") && <ContributionDialog
         key={target?.id ?? "new"}
         person={target ?? undefined}

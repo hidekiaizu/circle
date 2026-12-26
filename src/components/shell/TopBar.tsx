@@ -25,7 +25,6 @@ export interface TopBarProps {
   onCloseSearch: () => void;
   onAdd: () => void;
   onOpenMe: () => void;
-  onShowWelcome: () => void;
   onSignOut: () => void;
 }
 
@@ -48,7 +47,6 @@ export default function TopBar({
   onCloseSearch,
   onAdd,
   onOpenMe,
-  onShowWelcome,
   onSignOut,
 }: TopBarProps) {
   const requests = requestCount > 0 && (
@@ -79,7 +77,6 @@ export default function TopBar({
           <MenuItem onClick={() => { close(); onOpenMe(); }}>
             Your profile
           </MenuItem>
-          <MenuItem onClick={() => { close(); onShowWelcome(); }}>Show the introduction</MenuItem>
           <div className="my-1 h-px bg-line" />
           <MenuItem onClick={() => { close(); onSignOut(); }}>Sign out</MenuItem>
         </>
