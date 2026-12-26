@@ -45,14 +45,7 @@ export default function SearchBox({
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
-    const byName = people.filter(person => person.name.toLowerCase().includes(q));
-    const byContext = people.filter(person => {
-      const attrs = person.attributes;
-      return attrs && !person.name.toLowerCase().includes(q) &&
-        [attrs.major, attrs.year, attrs.residence, attrs.hometown, ...(attrs.clubs ?? [])]
-          .some(value => value?.toLowerCase().includes(q));
-    });
-    return [...byName, ...byContext].slice(0, 8);
+    return people.filter(person => person.name.toLowerCase().includes(q)).slice(0, 8);
   }, [people, query]);
 
   const pick = (person: Person) => {

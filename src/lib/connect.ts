@@ -77,7 +77,5 @@ export function hasExactNameMatch(
 }
 
 export function personContext(person: Person): string {
-  if (!person.claimed) return "Private unclaimed entry";
-  const { major, year, residence, clubs } = person.attributes ?? {};
-  return [major, year, residence, clubs?.[0]].filter(Boolean).join(" · ") || "Circle member";
+  return person.claimed ? "Circle member" : "Private unclaimed entry";
 }

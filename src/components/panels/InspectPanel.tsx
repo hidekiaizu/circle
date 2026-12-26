@@ -14,7 +14,6 @@ import {
   CATEGORY_LABELS,
   type GraphData,
   type Person,
-  type PersonAttributes,
 } from "@/lib/types";
 
 import { findRelationship } from "@/lib/store-core";
@@ -50,42 +49,27 @@ export default function InspectPanel({
   const [copied, setCopied] = useState(false);
   const direct = findRelationship(data, claimedPersonId ?? "", person.id);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const savedProfile = () => ({
-    name: person.name,
-    major: person.attributes?.major ?? "",
-    year: person.attributes?.year ?? "",
-    residence: person.attributes?.residence ?? "",
-    hometown: person.attributes?.hometown ?? "",
-    clubs: person.attributes?.clubs?.join(", ") ?? "",
-  });
-  const [draft, setDraft] = useState(savedProfile);
+  const [draftName, setDraftName] = useState(person.name);
 
   const neighbors = neighborsOf(person.id, data);
   const summary = connectionSummary(neighbors);
   const editProfile = () => {
-    setDraft(savedProfile());
+    setDraftName(person.name);
     setSaveError("");
     setEditing(true);
   };
 
   const saveProfile = async () => {
     if (!isOwner || saving) return;
-    const name = draft.name.trim();
+    const name = draftName.trim();
     if (!name) { setSaveError("Enter your name."); return; }
-    const attributes: PersonAttributes = {
-      major: draft.major,
-      year: draft.year,
-      residence: draft.residence,
-      hometown: draft.hometown,
-      clubs: draft.clubs.split(","),
-    };
     setSaving(true);
     setSaveError("");
     try {
-      await updateProfile({ name, ...attributes });
+      await updateProfile({ name });
       setEditing(false);
     } catch (cause) {
-      setSaveError(cause instanceof Error ? cause.message : "Could not save your profile. Try again.");
+      setSaveError(cause instanceof Error ? cause.message : "Could not save your name. Try again.");
     } finally {
       setSaving(false);
     }
@@ -153,7 +137,7 @@ export default function InspectPanel({
       }
       footer={
         isOwner ? (
-          !editing && <Button block variant="quiet" onClick={editProfile}>Edit profile</Button>
+          !editing && <Button block variant="quiet" onClick={editProfile}>Edit name</Button>
         ) : <Button block variant="primary" onClick={() => onEdit(person.id)}>{direct ? direct.mine ? "Manage your connection" : "Respond to request" : "I know them directly"}</Button>
       }
     >
@@ -164,10 +148,8 @@ export default function InspectPanel({
           {direct?.mine && <p className="mt-1 text-sm text-ink-2">Only you see this · {direct.mine.closeness ? CATEGORY_LABELS[direct.mine.closeness] : "Closeness not set"}</p>}
         </section>}
         {editing ? (
-          <ProfileForm draft={draft} setDraft={setDraft} saving={saving} error={saveError} onSave={saveProfile} onCancel={() => setEditing(false)} />
-        ) : person.claimed ? (
-          <ProfileDetails person={person} />
-        ) : (
+          <NameForm name={draftName} setName={setDraftName} saving={saving} error={saveError} onSave={saveProfile} onCancel={() => setEditing(false)} />
+        ) : !person.claimed && (
           <p className="text-sm text-ink-2">This person hasn’t claimed their profile yet.</p>
         )}
 
@@ -214,36 +196,16 @@ export default function InspectPanel({
   );
 }
 
-function ProfileDetails({ person }: { person: Person }) {
-  const fields = [
-    ["Major", person.attributes?.major],
-    ["Year", person.attributes?.year],
-    ["Residence", person.attributes?.residence],
-    ["Hometown", person.attributes?.hometown],
-    ["Clubs", person.attributes?.clubs?.join(", ")],
-  ];
-  return (
-    <dl className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-2 text-sm">
-      {fields.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-ink-3">{label}</dt>
-          <dd className="text-ink">{value || "Not set"}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function ProfileForm({
-  draft,
-  setDraft,
+function NameForm({
+  name,
+  setName,
   saving,
   error,
   onSave,
   onCancel,
 }: {
-  draft: Record<"name" | "major" | "year" | "residence" | "hometown" | "clubs", string>;
-  setDraft: React.Dispatch<React.SetStateAction<typeof draft>>;
+  name: string;
+  setName: (name: string) => void;
   saving: boolean;
   error: string;
   onSave: () => void;
@@ -251,12 +213,10 @@ function ProfileForm({
 }) {
   return (
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
-      {(["name", "major", "year", "residence", "hometown", "clubs"] as const).map((field) => (
-        <label key={field} className="block text-xs capitalize text-ink-2">
-          {field === "clubs" ? "Clubs (comma-separated)" : field}
-          <input required={field === "name"} maxLength={field === "clubs" ? undefined : 120} value={draft[field]} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} className="mt-1 field" />
-        </label>
-      ))}
+      <label className="block text-xs text-ink-2">
+        Name
+        <input required maxLength={120} value={name} onChange={(event) => setName(event.target.value)} className="mt-1 field" />
+      </label>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">
         <Button type="submit" variant="solid" className="flex-1" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>

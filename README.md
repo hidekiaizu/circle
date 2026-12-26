@@ -17,8 +17,8 @@ confirmed connections. The graph is private to invited members.
   a closeness level. Other people's connections are unaffected.
 - **Claim links and ghost profiles**: a member can issue a seven-day invite
   link to an unclaimed connection, shown with a dashed treatment.
-- **Rich profiles**: major, class year, residence, hometown, and clubs are
-  visible; the signed-in owner can edit their profile.
+- **Profiles**: a name and its connections; the signed-in owner can edit their
+  name.
 - **Mutual confirmation**: a connection one person reports stays dashed, and
   visible only to the two people in it, until the other confirms. Confirming
   says nothing about closeness.
