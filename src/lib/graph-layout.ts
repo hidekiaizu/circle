@@ -1,8 +1,8 @@
 import { endpointId, type ForceGraphData, type GraphNode } from "./graph";
 
 /**
- * The simulation owns coordinates. Names, private assessment, selection and
- * filters live in the rendering projection and never require a new simulation.
+ * The simulation owns coordinates. Names, private assessment and
+ * selection live in the rendering projection and never require a new simulation.
  */
 export function reconcileLayout(next: ForceGraphData, previous?: ForceGraphData): ForceGraphData {
   const oldNodes = new Map(previous?.nodes.map(node => [node.id, node]));

@@ -7,7 +7,6 @@
  * Pure, so every transition can be unit tested.
  */
 
-import type { GraphFilters } from "./selectors";
 import type { FitResult } from "./graph-view";
 
 export type Panel =
@@ -15,7 +14,6 @@ export type Panel =
   | { kind: "edge"; id: string }
   | { kind: "add" }
   | { kind: "connections" }
-  | { kind: "filters" }
   | { kind: "requests" };
 
 export type Dialog =
@@ -28,7 +26,6 @@ interface ReturnView {
   panel: Panel | null;
   focusedId: string | null;
   camera?: FitResult;
-  filters?: GraphFilters;
 }
 
 export interface ExplorerState {
@@ -50,14 +47,13 @@ export interface ExplorerState {
 }
 
 export type ExplorerAction =
-  /** `filters`: the filters this selection had to clear, to put back on close. */
-  | { type: "selectPerson"; id: string; returnOnClose?: boolean; camera?: FitResult; filters?: GraphFilters }
+  | { type: "selectPerson"; id: string; returnOnClose?: boolean; camera?: FitResult }
   | { type: "locate"; id: string }
   | { type: "selectEdge"; id: string }
   /** A tap on empty map: put away whatever was being inspected. */
   | { type: "clearSelection" }
-  | { type: "openPanel"; panel: "add" | "filters" | "requests" }
-  | { type: "togglePanel"; panel: "add" | "filters" | "requests" }
+  | { type: "openPanel"; panel: "add" | "requests" }
+  | { type: "togglePanel"; panel: "add" | "requests" }
   /** My own connections editor, centered on me. */
   | { type: "openConnections"; meId: string }
   | { type: "closePanel" }
@@ -97,12 +93,11 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
     case "locate":
       return { ...state, ...focusOn(state, action.id), panel: null, returnView: undefined, searchOpen: false };
     case "selectPerson": {
-      const saved = { focusedId: state.focusedId, panel: state.panel, camera: action.camera, filters: action.filters };
-      const returnView = state.returnView ? { ...state.returnView, filters: state.returnView.filters ?? action.filters } : saved;
+      const saved = { focusedId: state.focusedId, panel: state.panel, camera: action.camera };
       return {
         ...state,
         ...focusOn(state, action.id),
-        returnView: action.returnOnClose ? returnView : undefined,
+        returnView: action.returnOnClose ? state.returnView ?? saved : undefined,
         panel: { kind: "person", id: action.id },
         searchOpen: false,
       };
@@ -150,7 +145,6 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
       return {
         ...state,
         searchOpen: !state.searchOpen,
-        panel: state.panel?.kind === "filters" ? null : state.panel,
       };
     case "closeSearch":
       return state.searchOpen ? { ...state, searchOpen: false } : state;

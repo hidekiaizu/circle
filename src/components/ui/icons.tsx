@@ -35,9 +35,6 @@ export const MinusIcon = (p: IconProps) => (
 export const CloseIcon = (p: IconProps) => (
   <Svg {...p}><path d="m6.5 6.5 11 11M17.5 6.5l-11 11" /></Svg>
 );
-export const FilterIcon = (p: IconProps) => (
-  <Svg {...p}><path d="M4 7h16M7 12h10M10 17h4" /></Svg>
-);
 /** Frame the whole map. */
 export const FitIcon = (p: IconProps) => (
   <Svg {...p}><path d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" /></Svg>

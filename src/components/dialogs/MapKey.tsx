@@ -14,7 +14,7 @@ export default function MapKey({ onClose }: { onClose: () => void }) {
         <KeyRow
           sample={<span className="h-5 w-5 rounded-full bg-ink" />}
           term="A filled dot is someone who has joined"
-          detail="Dots are all the same size. Their color follows the attribute chosen under Filters."
+          detail="Dots all look the same, whoever they are."
         />
         <KeyRow
           sample={<span className="h-5 w-5 rounded-full bg-ink ring-2 ring-accent ring-offset-2 ring-offset-surface" />}

@@ -4,7 +4,7 @@ import { type ForceGraphData, type GraphNode } from "./graph";
 import { nearestDistance } from "./graph-view";
 
 const node = (id: string, x: number, y = 0): GraphNode => ({
-  id, x, y, name: id, claimed: true, color: "black", colorKey: "default",
+  id, x, y, name: id, claimed: true,
 });
 const link = (a: string, b: string) => ({ id: a + b, source: a, target: b, confirmed: true, strength: 0.5 });
 function example(): ForceGraphData {

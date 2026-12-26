@@ -11,22 +11,3 @@ export const PAPER = "#f5f2ea";
 export const SURFACE = "#fffdf8";
 export const ACCENT = "#d5482b";
 export const ACCENT_RGB = "213, 72, 43";
-
-/** A person with no value for the attribute the map is colored by. */
-export const NODE_NEUTRAL = "#aaa393";
-
-/**
- * Muted, map-like tints for coloring people by an attribute. All are dark
- * enough for white initials and distinct from the accent, which is reserved
- * for the viewer and the selection.
- */
-export const NODE_PALETTE = [
-  "#4d6f9e", // slate blue
-  "#5c8a62", // sage
-  "#a9822f", // ochre
-  "#7f5d97", // plum
-  "#3d8580", // teal
-  "#9a6a52", // umber
-  "#73804a", // olive
-  "#a15b7b", // mulberry
-] as const;

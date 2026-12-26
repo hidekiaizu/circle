@@ -9,7 +9,6 @@ import MapKey from "@/components/dialogs/MapKey";
 import Welcome from "@/components/dialogs/Welcome";
 import ConnectionsEditor from "@/components/panels/ConnectionsEditor";
 import EdgeInspector from "@/components/panels/EdgeInspector";
-import FilterSheet from "@/components/panels/FilterSheet";
 import InspectPanel from "@/components/panels/InspectPanel";
 import ManagePanel from "@/components/panels/ManagePanel";
 import Button from "@/components/ui/Button";
@@ -24,15 +23,6 @@ import { reconcileLayout } from "@/lib/graph-layout";
 import type { FitResult } from "@/lib/graph-view";
 import { toForceGraphData } from "@/lib/graph";
 import { useGraphStore } from "@/lib/GraphStore";
-import {
-  activeFilterChips,
-  clearChipFilters,
-  clearFilter,
-  EMPTY_FILTERS,
-  filterGraphData,
-  type ColorBy,
-  type FilterKey,
-} from "@/lib/selectors";
 import { findRelationship } from "@/lib/store-core";
 import MapControls from "./MapControls";
 import MapOverlays from "./MapOverlays";
@@ -80,8 +70,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     claimedPersonId: meId,
   } = useGraphStore();
   const [state, dispatch] = useReducer(explorerReducer, false, initialExplorerState);
-  const [colorBy, setColorBy] = useState<ColorBy>("major");
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [toast, setToast] = useState<string | null>(null);
 
   // Auto-dismiss the confirmation toast after a few seconds.
@@ -92,8 +80,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   }, [toast]);
 
   // ----- Graph data for the canvas -----------------------------------------
-  const filteredData = useMemo(() => filterGraphData(data, filters), [data, filters]);
-  const projection = useMemo(() => toForceGraphData(data, undefined, colorBy), [data, colorBy]);
+  const projection = useMemo(() => toForceGraphData(data), [data]);
   const [layoutVersion, setLayoutVersion] = useState(0);
   const [layout, setLayout] = useState(() => ({
     projection, version: layoutVersion, graph: reconcileLayout(projection),
@@ -104,32 +91,27 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     setLayout({ projection, version: layoutVersion, graph: forceData });
   }
   const readCamera = useRef<(() => FitResult | undefined) | null>(null);
-  const visible = useMemo(() => ({
-    people: new Set(filteredData.people.map(p => p.id)),
-    ties: new Set(filteredData.relationships.map(r => r.id)),
-  }), [filteredData]);
 
   // ----- Derived values ----------------------------------------------------
   const people = useMemo(() => new Map(data.people.map(person => [person.id, person])), [data.people]);
   const personById = (id: string | null) => id ? people.get(id) ?? null : null;
   const me = personById(meId);
   const selectedPerson = personById(selectedPersonId(state));
-  const focusedPerson = state.focusedId && visible.people.has(state.focusedId) ? personById(state.focusedId) : null;
+  const focusedPerson = personById(state.focusedId);
   const selectedRelationship = useMemo(() => {
     const id = selectedEdgeId(state);
     return id ? (data.relationships.find((relationship) => relationship.id === id) ?? null) : null;
   }, [data.relationships, state]);
 
   const focusedConnections = focusedPerson
-    ? filteredData.relationships.filter(
+    ? data.relationships.filter(
         (relationship) =>
           relationship.personAId === focusedPerson.id || relationship.personBId === focusedPerson.id,
       ).length
     : 0;
   const requestCount = incomingRequests(data, meId).length;
-  const filterChips = activeFilterChips(filters);
   const summary = hydrated
-    ? `${pluralize(filteredData.people.length, "person", "people")} · ${pluralize(filteredData.relationships.length, "connection", "connections")}`
+    ? `${pluralize(data.people.length, "person", "people")} · ${pluralize(data.relationships.length, "connection", "connections")}`
     : "Loading…";
 
   // Which panel is actually showing. A panel whose subject has disappeared
@@ -139,8 +121,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const showEdge = panel?.kind === "edge" && selectedRelationship !== null;
   const showConnections = (panel?.kind === "connections" || panel?.kind === "requests") && me !== null;
   const showAdd = panel?.kind === "add";
-  const showFilters = panel?.kind === "filters";
-  const panelOpen = showPerson || showEdge || showConnections || showAdd || showFilters;
+  const panelOpen = showPerson || showEdge || showConnections || showAdd;
   const dialogOpen = state.dialog !== null &&
     (state.dialog.kind !== "welcome" || hydrated) &&
     (state.dialog.kind !== "contribution" || !!personById(state.dialog.personId));
@@ -149,21 +130,14 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
 
   // ----- Actions -----------------------------------------------------------
   const inspectResult = (id: string) => {
-    const hidden = !visible.people.has(id);
-    if (hidden) setFilters(EMPTY_FILTERS);
-    dispatch({ type: "selectPerson", id, returnOnClose: true, filters: hidden ? filters : undefined, camera: readCamera.current?.() });
+    dispatch({ type: "selectPerson", id, returnOnClose: true, camera: readCamera.current?.() });
   };
   const openAdd = () => dispatch({ type: "openPanel", panel: "add" });
   const openMe = () => { if (meId) inspectResult(meId); };
   const locateMe = () => {
-    if (!meId) return;
-    if (!visible.people.has(meId)) setFilters(EMPTY_FILTERS);
-    dispatch({ type: "locate", id: meId });
+    if (meId) dispatch({ type: "locate", id: meId });
   };
-  const closeProfile = () => {
-    if (state.returnView?.filters) setFilters(state.returnView.filters);
-    dispatch({ type: "closePanel" });
-  };
+  const closeProfile = () => dispatch({ type: "closePanel" });
 
   const dismissWelcome = useCallback(() => {
     markWelcomeSeen();
@@ -187,7 +161,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     if (meId && id !== meId) dispatch({ type: "openDialog", dialog: { kind: "contribution", personId: id } });
   };
   const createEntry = (name: string) => dispatch({ type: "openDialog", dialog: { kind: "newPerson", name } });
-  // Deep links: `?person=<id>` opens someone, `?panel=add|filters` and
+  // Deep links: `?person=<id>` opens someone, `?panel=add|requests` and
   // `?dialog=key` open a surface. Handled once, after the graph has loaded.
   const deepLinkHandled = useRef(false);
   useEffect(() => {
@@ -209,7 +183,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
       markWelcomeSeen();
       dispatch({ type: "closeDialog" });
       if (personId) dispatch({ type: "selectPerson", id: personId });
-      if (panelParam === "add" || panelParam === "filters" || panelParam === "requests") dispatch({ type: "openPanel", panel: panelParam });
+      if (panelParam === "add" || panelParam === "requests") dispatch({ type: "openPanel", panel: panelParam });
       if (panelParam === "connections" && meId) dispatch({ type: "openConnections", meId });
       if (dialogParam === "key") dispatch({ type: "openDialog", dialog: { kind: "key" } });
       if (dialogParam === "welcome") dispatch({ type: "openDialog", dialog: { kind: "welcome" } });
@@ -250,7 +224,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           <GraphCanvas
             data={forceData}
             projection={projection}
-            visible={visible}
             readCamera={readCamera}
             restoreRequest={state.restoreRequest}
             selectedId={showPerson ? selectedPerson.id : null}
@@ -275,20 +248,14 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
           loading={loading}
           focus={focusedPerson ? { name: focusedPerson.name, connections: focusedConnections } : null}
           onShowAll={() => dispatch({ type: "showAll" })}
-          chips={filterChips}
-          onRemoveChip={(key) => setFilters((current) => clearFilter(current, key as FilterKey))}
-          onClearChips={() => setFilters(clearChipFilters)}
         />
 
         <MapControls
           hiddenOnMobile={mobileSurfaceOpen}
           canLocate={me !== null}
-          filtersOpen={showFilters}
-          filterCount={filterChips.length}
           onZoom={(direction) => dispatch({ type: "zoom", direction })}
           onFit={() => dispatch({ type: "fit" })}
           onLocate={locateMe}
-          onFilters={() => dispatch({ type: "togglePanel", panel: "filters" })}
           onKey={() => dispatch({ type: "openDialog", dialog: { kind: "key" } })}
         />
 
@@ -353,17 +320,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             />
           );
         })()}
-        {showFilters && (
-          <FilterSheet
-            people={data.people}
-            filters={filters}
-            onFiltersChange={setFilters}
-            colorBy={colorBy}
-            onColorByChange={setColorBy}
-            onClose={() => dispatch({ type: "closePanel" })}
-          />
-        )}
-
         {/* Confirmation toast: above the phone bottom bar and sheet footers. */}
         {toast && (
           <div
@@ -380,12 +336,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         hidden={mobileSurfaceOpen}
         canAdd={me !== null}
         searchOpen={state.searchOpen}
-        filtersOpen={showFilters}
-        filterCount={filterChips.length}
         onHome={() => dispatch({ type: "home" })}
         onToggleSearch={() => dispatch({ type: "toggleSearch" })}
         onAdd={openAdd}
-        onFilters={() => dispatch({ type: "openPanel", panel: "filters" })}
         onMe={openMe}
       />
 

@@ -210,14 +210,14 @@ describe("toForceGraphData", () => {
     expect(toForceGraphData(twins).links[0].strength).toBe(0.25);
   });
 
-  it("carries claim colors and pending rendering metadata", () => {
+  it("carries claim and pending rendering metadata", () => {
     const pending = relationship("pending", "a", "b", 1);
     pending.confirmed = false;
     const graph = toForceGraphData({
       people: [person("a", "Alice"), { ...person("b", "Bob"), claimed: false }],
       relationships: [pending],
     });
-    expect(graph.nodes[1]).toMatchObject({ claimed: false, colorKey: "Not set" });
+    expect(graph.nodes[1]).toMatchObject({ claimed: false });
     expect(graph.links[0]).toMatchObject({ confirmed: false });
   });
 

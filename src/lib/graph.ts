@@ -1,6 +1,5 @@
 import { confirmedNetwork, mutualFriendIds } from "./mutuals";
 import { visualStrength } from "./strength";
-import { colorForKey, colorKeyFor, type ColorBy } from "./selectors";
 import {
   myCloseness,
   type Category,
@@ -21,8 +20,6 @@ export interface GraphNode {
   id: string;
   name: string;
   claimed: boolean;
-  colorKey: string;
-  color: string;
   // Mutated by the force simulation at runtime:
   x?: number;
   y?: number;
@@ -77,12 +74,10 @@ export function linkForceStrength(strength: number): number {
 export function toForceGraphData(
   data: GraphData,
   previous?: ForceGraphData,
-  colorBy: ColorBy = "major",
 ): ForceGraphData {
   const previousNodes = new Map(previous?.nodes.map((node) => [node.id, node]));
   const count = data.people.length;
   const nodes: GraphNode[] = data.people.map((p: Person, index) => {
-    const colorKey = colorKeyFor(p, colorBy);
     const previousNode = previousNodes.get(p.id);
     // Seed every new node away from the origin. react-force-graph otherwise
     // paints all undefined positions at (0, 0) before its first simulation
@@ -93,8 +88,6 @@ export function toForceGraphData(
       id: p.id,
       name: p.name,
       claimed: p.claimed,
-      colorKey,
-      color: colorForKey(colorKey),
       x: previousNode?.x ?? Math.cos(angle) * radius,
       y: previousNode?.y ?? Math.sin(angle) * radius,
       vx: previousNode?.vx ?? 0,

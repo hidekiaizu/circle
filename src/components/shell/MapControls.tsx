@@ -1,6 +1,6 @@
 "use client";
 
-import { FilterIcon, FitIcon, KeyIcon, LocateIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
+import { FitIcon, KeyIcon, LocateIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
 
 function Control({
   label,
@@ -33,23 +33,17 @@ function Control({
 export default function MapControls({
   hiddenOnMobile,
   canLocate,
-  filtersOpen,
-  filterCount,
   onZoom,
   onFit,
   onLocate,
-  onFilters,
   onKey,
 }: {
   hiddenOnMobile: boolean;
   /** Whether "find me" has someone to find. */
   canLocate: boolean;
-  filtersOpen: boolean;
-  filterCount: number;
   onZoom: (direction: 1 | -1) => void;
   onFit: () => void;
   onLocate: () => void;
-  onFilters: () => void;
   onKey: () => void;
 }) {
   return (
@@ -74,24 +68,6 @@ export default function MapControls({
       </div>
 
       <div className="floating pointer-events-auto hidden h-10 items-center overflow-hidden rounded-full lg:flex">
-        <button
-          type="button"
-          onClick={onFilters}
-          aria-haspopup="dialog"
-          aria-expanded={filtersOpen}
-          className={`flex h-full items-center gap-2 pr-3.5 pl-4 text-[13px] font-medium transition-colors hover:bg-sunken ${
-            filtersOpen || filterCount > 0 ? "text-ink" : "text-ink-2"
-          }`}
-        >
-          <FilterIcon size={16} />
-          Filters
-          {filterCount > 0 && (
-            <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-ink px-1 text-[11px] font-semibold text-paper">
-              {filterCount}
-            </span>
-          )}
-        </button>
-        <span aria-hidden className="h-4 w-px bg-line" />
         <button
           type="button"
           onClick={onKey}

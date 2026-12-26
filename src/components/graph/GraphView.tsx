@@ -13,7 +13,6 @@ import { MAX_ZOOM, MIN_ZOOM, useMapCamera, type CameraProps } from "./useMapCame
 interface GraphViewProps extends CameraProps {
   data: ForceGraphData;
   projection: ForceGraphData;
-  visible: { people: Set<string>; ties: Set<string> };
   selectedId: string | null;
   meId: string | null;
   focusedId: string | null;
@@ -25,7 +24,7 @@ interface GraphViewProps extends CameraProps {
 }
 
 export default function GraphView(props: GraphViewProps) {
-  const { data: graphData, projection, visible, selectedId, meId, focusedId,
+  const { data: graphData, projection, selectedId, meId, focusedId,
     connectMode, pendingSourceId, onSelect, onNodeClickConnect, onLinkClick } = props;
   const fgRef = useRef<ForceGraphMethods<GraphNode, GraphLink> | undefined>(undefined);
   const container = useRef<HTMLDivElement>(null);
@@ -60,11 +59,10 @@ export default function GraphView(props: GraphViewProps) {
 
   const people = useMemo(() => new Map(projection.nodes.map(n => [n.id, n])), [projection]);
   const ties = useMemo(() => new Map(projection.links.map(l => [l.id, l])), [projection]);
-  const visibleLinks = useMemo(() => projection.links.filter(l => visible.ties.has(l.id)), [projection, visible]);
-  const focusIds = useMemo(() => focusedId && visible.people.has(focusedId)
-    ? focusNodeIds(focusedId, { nodes: [], links: visibleLinks }) : null, [focusedId, visible, visibleLinks]);
-  const nodes = useMemo(() => graphData.nodes.filter(n => visible.people.has(n.id) && (!focusIds || focusIds.has(n.id))),
-    [graphData, visible, focusIds]);
+  const focusIds = useMemo(() => focusedId && people.has(focusedId)
+    ? focusNodeIds(focusedId, projection) : null, [focusedId, people, projection]);
+  const nodes = useMemo(() => graphData.nodes.filter(n => people.has(n.id) && (!focusIds || focusIds.has(n.id))),
+    [graphData, people, focusIds]);
   const drawn = useMemo(() => new Set(nodes.map(n => n.id)), [nodes]);
   const camera = useMapCamera(fgRef, container, size, nodes, props);
   const radius = nodeRadius(size.width);
@@ -128,7 +126,7 @@ export default function GraphView(props: GraphViewProps) {
           graphData={graphData}
           backgroundColor="rgba(0,0,0,0)" minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM}
           nodeVisibility={n => drawn.has(n.id)}
-          linkVisibility={l => visible.ties.has(l.id) && drawn.has(endpointId(l.source)) && drawn.has(endpointId(l.target))}
+          linkVisibility={l => ties.has(l.id) && drawn.has(endpointId(l.source)) && drawn.has(endpointId(l.target))}
           nodeRelSize={radius}
           nodeLabel={() => ""}
           linkColor={l => {
@@ -171,7 +169,7 @@ export default function GraphView(props: GraphViewProps) {
             const marked = important(n.id) || (connectMode && n.id === pendingSourceId);
             ctx.beginPath();
             ctx.arc(x, y, dot, 0, 2 * Math.PI);
-            ctx.fillStyle = style.claimed ? style.color : SURFACE;
+            ctx.fillStyle = style.claimed ? INK : SURFACE;
             ctx.fill();
             if (!style.claimed) {
               ctx.save(); ctx.setLineDash([2 / scale, 2 / scale]);

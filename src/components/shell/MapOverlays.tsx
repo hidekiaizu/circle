@@ -1,12 +1,11 @@
 "use client";
 
 import Button from "@/components/ui/Button";
-import { CloseIcon } from "@/components/ui/icons";
 
 /**
  * Everything that reports on the map's current state, stacked in the top
- * left corner under the top bar: a mode banner, sync problems, the person the
- * map is narrowed to, and the active filters.
+ * left corner under the top bar: a mode banner, sync problems, and the person
+ * the map is narrowed to.
  */
 export default function MapOverlays({
   hiddenOnMobile,
@@ -16,9 +15,6 @@ export default function MapOverlays({
   loading,
   focus,
   onShowAll,
-  chips,
-  onRemoveChip,
-  onClearChips,
 }: {
   hiddenOnMobile: boolean;
   connectMode: boolean;
@@ -28,9 +24,6 @@ export default function MapOverlays({
   /** The person whose neighborhood is showing, with how many connections. */
   focus: { name: string; connections: number } | null;
   onShowAll: () => void;
-  chips: { key: string; label: string }[];
-  onRemoveChip: (key: string) => void;
-  onClearChips: () => void;
 }) {
   return (
     <div
@@ -72,32 +65,6 @@ export default function MapOverlays({
           >
             Show everyone
           </button>
-        </div>
-      )}
-
-      {chips.length > 0 && (
-        <div aria-label="Active filters" className="no-scrollbar pointer-events-auto flex max-w-full items-center gap-1.5 overflow-x-auto">
-          {chips.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              onClick={() => onRemoveChip(chip.key)}
-              aria-label={`Remove filter: ${chip.label}`}
-              className="floating inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-3.5 text-[13px] whitespace-nowrap text-ink transition-colors hover:bg-sunken lg:min-h-8"
-            >
-              {chip.label}
-              <CloseIcon size={14} className="text-ink-3" />
-            </button>
-          ))}
-          {chips.length > 1 && (
-            <button
-              type="button"
-              onClick={onClearChips}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-full px-2.5 text-[13px] font-medium whitespace-nowrap text-ink-2 hover:text-ink lg:min-h-8"
-            >
-              Clear all
-            </button>
-          )}
         </div>
       )}
     </div>

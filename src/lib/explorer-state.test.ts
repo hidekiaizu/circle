@@ -46,16 +46,16 @@ describe("explorer state", () => {
     expect(state.focusedId).toBe("ann");
   });
 
-  it("a tap on empty map closes an inspector but not the add or filter panel", () => {
+  it("a tap on empty map closes an inspector but not the add panel", () => {
     expect(run([{ type: "selectPerson", id: "ann" }, { type: "clearSelection" }]).panel).toBeNull();
     const adding = run([{ type: "openPanel", panel: "add" }]);
     expect(explorerReducer(adding, { type: "clearSelection" })).toBe(adding);
   });
 
-  it("toggles the add and filter panels from their buttons", () => {
-    const open = run([{ type: "togglePanel", panel: "filters" }]);
-    expect(open.panel).toEqual({ kind: "filters" });
-    expect(run([{ type: "togglePanel", panel: "filters" }], open).panel).toBeNull();
+  it("toggles panels from their buttons", () => {
+    const open = run([{ type: "togglePanel", panel: "requests" }]);
+    expect(open.panel).toEqual({ kind: "requests" });
+    expect(run([{ type: "togglePanel", panel: "requests" }], open).panel).toBeNull();
     expect(run([{ type: "togglePanel", panel: "add" }], open).panel).toEqual({ kind: "add" });
   });
 
@@ -91,11 +91,6 @@ describe("explorer state", () => {
     expect(state.dialog).toEqual({ kind: "key" });
     expect(selectedPersonId(state)).toBe("ann");
     expect(run([{ type: "closeDialog" }], state).dialog).toBeNull();
-  });
-
-  it("opening phone search puts the filter sheet away", () => {
-    const state = run([{ type: "openPanel", panel: "filters" }, { type: "toggleSearch" }]);
-    expect(state).toMatchObject({ searchOpen: true, panel: null });
   });
 
   it("home returns to the bare map", () => {
@@ -139,19 +134,4 @@ it("restores the original camera through a second inspection and keeps locate se
   expect(state.focusedId).toBe("me");
   expect(state.panel).toBeNull();
   expect(state.restoreRequest?.camera).toEqual(camera);
-});
-
-describe("filters cleared to show a hidden person", () => {
-  const filters = { major: "Music", year: "", residence: "", minCategory: 1 as const };
-  const select = (id: string, cleared?: typeof filters) =>
-    ({ type: "selectPerson", id, returnOnClose: true, filters: cleared }) as const;
-
-  it("are kept for the return view even when a later selection cleared them", () => {
-    expect(run([select("a"), select("b", filters)]).returnView?.filters).toEqual(filters);
-    expect(run([select("a", filters), select("b")]).returnView?.filters).toEqual(filters);
-  });
-
-  it("are absent when nothing was cleared, so closing changes no filter", () => {
-    expect(run([select("a"), select("b")]).returnView?.filters).toBeUndefined();
-  });
 });
