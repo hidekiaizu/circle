@@ -210,14 +210,15 @@ describe("toForceGraphData", () => {
     expect(Object.keys(link).sort()).toEqual(["confirmed", "id", "source", "strength", "target"]);
   });
 
-  it("is not affected by shared profile attributes or mutual connections", () => {
+  it("is not affected by mutual connections", () => {
     // Shared context must never make a relationship look stronger.
     const twins: GraphData = {
       people: [
-        { ...person("a", "Alice"), attributes: { major: "CS", clubs: ["Chess"] } },
-        { ...person("b", "Bob"), attributes: { major: "CS", clubs: ["Chess"] } },
+        person("a", "Alice"),
+        person("b", "Bob"),
+        person("c", "Cam"),
       ],
-      relationships: [relationship("r", "a", "b", 2)],
+      relationships: [relationship("r", "a", "b", 2), relationship("s", "a", "c", 2), relationship("t", "b", "c", 2)],
     };
     expect(toForceGraphData(twins).links[0].strength).toBe(0.25);
   });

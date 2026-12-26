@@ -43,10 +43,8 @@ async function add() {
     if (await tx.person.count({ where: isFake })) throw new Error("The fake network is already there; nothing was changed.");
     await tx.person.findUniqueOrThrow({ where: { id: ORIGINATOR_ID } });
     await tx.person.createMany({
-      data: members.map(({ id, name, attributes }) => ({
+      data: members.map(({ id, name }) => ({
         id: personId(id), name, claimed: true, claimToken: randomBytes(32).toString("hex"),
-        major: attributes?.major || null, year: attributes?.year || null, residence: attributes?.residence || null,
-        hometown: attributes?.hometown || null, clubs: attributes?.clubs ?? [],
       })),
     });
     // An account makes them visible as members. This is not a valid hash, so no password can sign in.

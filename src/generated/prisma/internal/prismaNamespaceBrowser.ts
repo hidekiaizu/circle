@@ -83,11 +83,6 @@ export const PersonScalarFieldEnum = {
   claimed: 'claimed',
   claimToken: 'claimToken',
   claimTokenExpiresAt: 'claimTokenExpiresAt',
-  major: 'major',
-  year: 'year',
-  residence: 'residence',
-  hometown: 'hometown',
-  clubs: 'clubs',
   createdByPersonId: 'createdByPersonId'
 } as const
 

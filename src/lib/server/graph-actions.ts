@@ -13,7 +13,6 @@
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { tokenHash, verifyPassword } from "../credentials";
-import { normalizeClubs } from "../store-core";
 import { isCategory, isRelationshipKind, type GraphData } from "../types";
 import { placeholderSteward, relationshipForViewer, visibleGraph } from "../visibility";
 
@@ -24,7 +23,7 @@ export type ActionResult = { ok: true } | { ok: false; status: number; error: st
 const done: ActionResult = { ok: true };
 const deny: ActionResult = { ok: false, status: 403, error: "Not authorized." };
 const bad: ActionResult = { ok: false, status: 400, error: "Invalid graph change." };
-const badProfile: ActionResult = { ok: false, status: 400, error: "Use at most 120 characters for each field and club, and at most 30 clubs." };
+const badName: ActionResult = { ok: false, status: 400, error: "Enter a name of at most 120 characters." };
 const missing: ActionResult = { ok: false, status: 404, error: "Not found." };
 
 /** Third-party observations stay off until consent and visibility rules for showing them exist. */
@@ -74,14 +73,6 @@ export async function loadGraph(db: GraphDb, viewer: string): Promise<GraphData>
         ? { canInvite: true }
         : {}),
       ...(person.id === viewer && person.createdByPersonId ? { invitedByPersonId: person.createdByPersonId } : {}),
-      attributes: {
-        major: person.major ?? "",
-        year: person.year ?? "",
-        residence: person.residence ?? "",
-        hometown: person.hometown ?? "",
-        // Rows saved before clubs were normalized on write can hold blanks.
-        clubs: normalizeClubs(person.clubs),
-      },
     })),
     relationships: relationships.map((relationship) => relationshipForViewer(viewer, relationship)),
   };
@@ -164,29 +155,8 @@ export async function applyGraphAction(db: GraphDb, viewer: string, body: unknow
     case "updatePerson": {
       const patch = body.patch;
       if (body.id !== viewer || !isObject(patch)) return deny;
-      if (patch.name !== undefined && !validName(patch.name)) return badProfile;
-      const fields = ["major", "year", "residence", "hometown"] as const;
-      const text: Partial<Record<(typeof fields)[number], string | null>> = {};
-      for (const field of fields) {
-        const value = patch[field];
-        if (value === undefined) continue;
-        if (typeof value !== "string" || value.length > 120) return badProfile;
-        text[field] = value.trim() || null;
-      }
-      let clubs: string[] | undefined;
-      if (patch.clubs !== undefined) {
-        if (!Array.isArray(patch.clubs) || patch.clubs.some((club: unknown) => typeof club !== "string")) return badProfile;
-        clubs = normalizeClubs(patch.clubs as string[]);
-        if (clubs.length > 30 || clubs.some((club) => club.length > 120)) return badProfile;
-      }
-      await db.person.update({
-        where: { id: viewer },
-        data: {
-          ...(patch.name !== undefined ? { name: (patch.name as string).trim() } : {}),
-          ...text,
-          ...(clubs !== undefined ? { clubs } : {}),
-        },
-      });
+      if (!validName(patch.name)) return badName;
+      await db.person.update({ where: { id: viewer }, data: { name: patch.name.trim() } });
       return done;
     }
 

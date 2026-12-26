@@ -22,9 +22,6 @@ confirmed connections. The graph is private to invited members.
 - **Mutual confirmation**: a connection one person reports stays dashed, and
   visible only to the two people in it, until the other confirms. Confirming
   says nothing about closeness.
-- **Filters and recommendations**: color by profile attributes, filter by
-  major/year/residence/strength, and discover people through mutuals and shared
-  attributes.
 - **Search & focus**: type-ahead search jumps to and centers a person.
 - **Private persistence**: Postgres is the source of truth. Authenticated
   server routes load and update the graph; the client refreshes periodically.

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GraphStoreProvider, useGraphStore } from "./GraphStore";
 
 const graph = {
-  people: [{ id: "me", name: "Me", createdAt: "", claimed: true, claimToken: "", attributes: { major: "Design", clubs: [] } }],
+  people: [{ id: "me", name: "Me", createdAt: "", claimed: true, claimToken: "" }],
   relationships: [],
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -42,12 +42,12 @@ it("is not hydrated by a failed first load, and recovers on the next poll", asyn
 it("rejects a refused profile save and leaves the profile as it was", async () => {
   const store = await open();
   write = () => json({ error: "Invalid graph change." }, 400);
-  await expect(store.current.updateProfile({ name: "New", major: "Music" })).rejects.toThrow("Invalid graph change.");
+  await expect(store.current.updateProfile({ name: "New" })).rejects.toThrow("Invalid graph change.");
   expect(store.current.data).toEqual(graph);
 });
 
 it("applies a saved profile", async () => {
   const store = await open();
-  await act(() => store.current.updateProfile({ name: "New", major: "Music", clubs: [" Chess", ""] }));
-  expect(store.current.data.people[0]).toMatchObject({ name: "New", attributes: { major: "Music", clubs: ["Chess"] } });
+  await act(() => store.current.updateProfile({ name: " New " }));
+  expect(store.current.data.people[0]).toMatchObject({ name: "New" });
 });

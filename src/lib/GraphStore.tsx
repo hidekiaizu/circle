@@ -9,8 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { GraphData, PersonAttributes } from "./types";
-import { emptyGraph, renamePerson, setAttributes as applyAttributes } from "./store-core";
+import type { GraphData } from "./types";
+import { emptyGraph, renamePerson } from "./store-core";
 import { applyContribution, type Contribution } from "./contribution";
 import { GraphApiRepository } from "./GraphApiRepository";
 
@@ -23,7 +23,7 @@ export interface GraphStoreValue {
   claimedPersonId: string | null;
   contribute: (change: Contribution) => Promise<void>;
   /** Save the signed-in member's own profile. Rejects, changing nothing, if the server refuses it. */
-  updateProfile: (profile: PersonAttributes & { name: string }) => Promise<void>;
+  updateProfile: (profile: { name: string }) => Promise<void>;
   /**
    * Permanently delete the signed-in member's profile. Resolves to an error
    * message, or null on success (the page then leaves for the sign-in screen).
@@ -101,11 +101,11 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
       dataRef.current = next;
       setData(next);
     },
-    updateProfile: async ({ name, ...attributes }) => {
+    updateProfile: async ({ name }) => {
       if (!claimedPersonId) throw new Error("Sign in to edit your profile.");
-      await repository.updatePerson(claimedPersonId, { name, ...attributes });
+      await repository.updatePerson(claimedPersonId, { name });
       ++readVersion.current;
-      const next = applyAttributes(renamePerson(dataRef.current, claimedPersonId, name), claimedPersonId, attributes);
+      const next = renamePerson(dataRef.current, claimedPersonId, name);
       dataRef.current = next;
       setData(next);
     },

@@ -10,7 +10,6 @@ import {
   removePerson,
   removeRelationship,
   renamePerson,
-  setAttributes,
   setRelationship,
   setMyCloseness,
 } from "./store-core";
@@ -118,78 +117,6 @@ describe("renamePerson", () => {
     expect(renamePerson(graph, graph.people[0].id, "   ")).toBe(graph);
     expect(renamePerson(graph, graph.people[0].id, " Alice ")).toBe(graph);
     expect(renamePerson(graph, "missing", "Alicia")).toBe(graph);
-  });
-});
-
-describe("setAttributes", () => {
-  it("normalizes and shallow-merges profile attributes", () => {
-    const graph = peopleNamed("Alice");
-    const personId = graph.people[0].id;
-    const profiled = setAttributes(graph, personId, {
-      major: "  Computer Science ",
-      year: " 2027 ",
-      residence: " Morewood ",
-      hometown: " Pittsburgh, PA ",
-      clubs: [" Robotics Club ", "robotics club", "", " ScottyLabs "],
-    });
-    const next = setAttributes(profiled, personId, {
-      residence: " Fifth Neville ",
-    });
-
-    expect(profiled.people[0].attributes).toEqual({
-      major: "Computer Science",
-      year: "2027",
-      residence: "Morewood",
-      hometown: "Pittsburgh, PA",
-      clubs: ["Robotics Club", "ScottyLabs"],
-    });
-    expect(next.people[0].attributes).toEqual({
-      ...profiled.people[0].attributes,
-      residence: "Fifth Neville",
-    });
-  });
-
-  it("supports intentional string and club clears", () => {
-    const graph = peopleNamed("Alice");
-    const personId = graph.people[0].id;
-    const profiled = setAttributes(graph, personId, {
-      major: "Design",
-      clubs: ["Lunar Gala"],
-    });
-    const cleared = setAttributes(profiled, personId, {
-      major: "   ",
-      clubs: [],
-    });
-
-    expect(cleared.people[0].attributes).toMatchObject({ major: "", clubs: [] });
-  });
-
-  it("leaves unknown people and equivalent updates unchanged", () => {
-    const graph = peopleNamed("Alice");
-    const personId = graph.people[0].id;
-    const profiled = setAttributes(graph, personId, {
-      major: "Computer Science",
-      clubs: ["ScottyLabs"],
-    });
-
-    expect(setAttributes(graph, "missing", { major: "History" })).toBe(graph);
-    expect(
-      setAttributes(profiled, personId, {
-        major: " Computer Science ",
-        clubs: [" ScottyLabs "],
-      }),
-    ).toBe(profiled);
-    expect(setAttributes(graph, personId, {})).toBe(graph);
-  });
-
-  it("does not mutate the graph or caller-owned arrays", () => {
-    const graph = peopleNamed("Alice");
-    const clubs = [" Robotics ", "robotics"];
-    const next = setAttributes(graph, graph.people[0].id, { clubs });
-
-    expect(graph.people[0].attributes).toBeUndefined();
-    expect(clubs).toEqual([" Robotics ", "robotics"]);
-    expect(next.people[0].attributes?.clubs).toEqual(["Robotics"]);
   });
 });
 

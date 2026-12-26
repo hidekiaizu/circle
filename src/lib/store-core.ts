@@ -9,7 +9,6 @@ import type {
   Category,
   GraphData,
   Person,
-  PersonAttributes,
   Relationship,
 } from "./types";
 
@@ -50,27 +49,6 @@ function sameUndirectedPair(
     (relationship.personAId === aId && relationship.personBId === bId) ||
     (relationship.personAId === bId && relationship.personBId === aId)
   );
-}
-
-function sameStringArray(a: string[] | undefined, b: string[]): boolean {
-  return (
-    a !== undefined &&
-    a.length === b.length &&
-    a.every((value, index) => value === b[index])
-  );
-}
-
-/** Trim club names and drop blanks and case-insensitive repeats. */
-export function normalizeClubs(clubs: readonly string[]): string[] {
-  const seen = new Set<string>();
-  return clubs
-    .map((club) => club.trim())
-    .filter((club) => {
-      const key = club.toLowerCase();
-      if (!club || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
 }
 
 export const emptyGraph: GraphData = { people: [], relationships: [] };
@@ -140,59 +118,6 @@ export function renamePerson(
     ...data,
     people: data.people.map((candidate) =>
       candidate.id === personId ? { ...candidate, name: trimmed } : candidate,
-    ),
-  };
-}
-
-/**
- * Merge normalized profile attributes onto a person. Undefined fields are
- * ignored. Empty strings and arrays are retained as intentional clears.
- */
-export function setAttributes(
-  data: GraphData,
-  personId: string,
-  attributes: PersonAttributes,
-): GraphData {
-  const person = data.people.find((candidate) => candidate.id === personId);
-  if (!person) return data;
-
-  const nextAttributes: PersonAttributes = { ...person.attributes };
-  let changed = false;
-  const stringFields = [
-    "major",
-    "year",
-    "residence",
-    "hometown",
-  ] as const;
-
-  for (const field of stringFields) {
-    const value = attributes[field];
-    if (value === undefined) continue;
-
-    const normalized = value.trim();
-    if (nextAttributes[field] !== normalized) {
-      nextAttributes[field] = normalized;
-      changed = true;
-    }
-  }
-
-  if (attributes.clubs !== undefined) {
-    const normalized = normalizeClubs(attributes.clubs);
-
-    if (!sameStringArray(nextAttributes.clubs, normalized)) {
-      nextAttributes.clubs = normalized;
-      changed = true;
-    }
-  }
-
-  if (!changed) return data;
-
-  return {
-    ...data,
-    people: data.people.map((candidate) =>
-      candidate.id === personId
-        ? { ...candidate, attributes: nextAttributes }
-        : candidate,
     ),
   };
 }

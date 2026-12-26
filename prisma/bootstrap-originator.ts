@@ -37,7 +37,6 @@ async function main() {
         name: "Hideki Aizu",
         claimed: false,
         claimToken: randomUUID().replaceAll("-", ""),
-        clubs: [],
       },
     });
     console.log("Created the unclaimed originator profile for Hideki Aizu.");

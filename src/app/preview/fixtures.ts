@@ -2,11 +2,8 @@ import type { Category, GraphData, Person, Relationship } from "@/lib/types";
 
 export const ME = "me";
 
-export function person(id: string, name: string, major: string, year: string, residence: string, claimed = true): Person {
-  return {
-    id, name, claimed, claimToken: "", createdAt: "2026-01-01T00:00:00.000Z",
-    attributes: claimed ? { major, year, residence, hometown: "", clubs: [] } : undefined,
-  };
+export function person(id: string, name: string, claimed = true): Person {
+  return { id, name, claimed, claimToken: "", createdAt: "2026-01-01T00:00:00.000Z" };
 }
 
 /** Someone else's mutual connection: no closeness, as the server sends it. */
@@ -21,23 +18,23 @@ export function mine(other: string, closeness: Category | null, confirmed = true
 /** The 17 people used for visual comparisons. */
 export const SMALL_NETWORK: GraphData = {
   people: [
-    person(ME, "Maya Okafor", "Design", "2027", "Morewood"),
-    person("leo", "Leo Brandt", "Design", "2027", "Morewood"),
-    person("ines", "Inés Varga", "Design", "2026", "Stever"),
-    person("sam", "Sam Whitlock", "Computer Science", "2027", "Morewood"),
-    person("priya", "Priya Nair", "Computer Science", "2027", "Mudge"),
-    person("tom", "Tomás Reyes", "Computer Science", "2026", "Mudge"),
-    person("ada", "Ada Lindqvist", "Computer Science", "2028", "Donner"),
-    person("noor", "Noor Haddad", "Architecture", "2027", "Stever"),
-    person("ben", "Ben Achterberg", "Architecture", "2026", "Off campus"),
-    person("yuki", "Yuki Tanaka", "Music", "2027", "Mudge"),
-    person("cole", "Cole Mercer", "Music", "2028", "Donner"),
-    person("zoe", "Zoë Fontaine", "Music", "2026", "Off campus"),
-    person("ravi", "Ravi Menon", "Physics", "2027", "Stever"),
-    person("elle", "Elle Marchetti", "Physics", "2028", "Donner"),
-    person("kai", "Kai Brandt", "Economics", "2026", "Off campus"),
-    person("hana", "Hana Sato", "Economics", "2027", "Morewood"),
-    person("jo", "Jo Abara", "", "", "", false),
+    person(ME, "Maya Okafor"),
+    person("leo", "Leo Brandt"),
+    person("ines", "Inés Varga"),
+    person("sam", "Sam Whitlock"),
+    person("priya", "Priya Nair"),
+    person("tom", "Tomás Reyes"),
+    person("ada", "Ada Lindqvist"),
+    person("noor", "Noor Haddad"),
+    person("ben", "Ben Achterberg"),
+    person("yuki", "Yuki Tanaka"),
+    person("cole", "Cole Mercer"),
+    person("zoe", "Zoë Fontaine"),
+    person("ravi", "Ravi Menon"),
+    person("elle", "Elle Marchetti"),
+    person("kai", "Kai Brandt"),
+    person("hana", "Hana Sato"),
+    person("jo", "Jo Abara", false),
   ],
   relationships: [
     mine("leo", 5), mine("ines", 4), mine("sam", 3), mine("noor", 2), mine("yuki", null),
@@ -56,7 +53,7 @@ export const SMALL_NETWORK: GraphData = {
 export const NEW_MEMBER_NETWORK: GraphData = {
   people: SMALL_NETWORK.people
     .filter(({ id }) => id !== "jo")
-    .map((entry) => entry.id === ME ? { ...entry, attributes: undefined, invitedByPersonId: "hana" } : entry),
+    .map((entry) => entry.id === ME ? { ...entry, invitedByPersonId: "hana" } : entry),
   relationships: SMALL_NETWORK.relationships.filter(
     ({ personAId, personBId, proposedByPersonId }) =>
       (personAId !== ME && personBId !== ME) || proposedByPersonId === "hana",

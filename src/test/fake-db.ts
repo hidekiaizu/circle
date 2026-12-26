@@ -82,7 +82,6 @@ const models = {
       if (tables.people.some((row) => row.id === data.id)) throw new Error("Duplicate person");
       tables.people.push({
         claimed: false, claimTokenExpiresAt: null, createdByPersonId: null,
-        major: null, year: null, residence: null, hometown: null, clubs: [],
         createdAt: tick(), ...data,
       });
     },
@@ -170,7 +169,7 @@ export async function seedMember(id: string, invitedBy: string | null = null): P
   passwordHash ??= hashPassword(TEST_PASSWORD);
   tables.people.push({
     id, name: id, claimed: true, claimToken: `initial-${id}`, claimTokenExpiresAt: null,
-    createdByPersonId: invitedBy, major: null, year: null, residence: null, hometown: null, clubs: [],
+    createdByPersonId: invitedBy,
     createdAt: tick(),
   });
   tables.accounts.push({ id: `account-${id}`, personId: id, username: id, passwordHash: await passwordHash });
@@ -180,7 +179,7 @@ export async function seedMember(id: string, invitedBy: string | null = null): P
 export function seedPlaceholder(id: string, createdBy: string | null): void {
   tables.people.push({
     id, name: id, claimed: false, claimToken: `initial-${id}`, claimTokenExpiresAt: null,
-    createdByPersonId: createdBy, major: null, year: null, residence: null, hometown: null, clubs: [],
+    createdByPersonId: createdBy,
     createdAt: tick(),
   });
 }

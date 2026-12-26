@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { GraphStoreContext, type GraphStoreValue } from "@/lib/GraphStore";
-import { renamePerson, setAttributes } from "@/lib/store-core";
+import { renamePerson } from "@/lib/store-core";
 import { applyContribution } from "@/lib/contribution";
 import type { GraphData } from "@/lib/types";
 import { ME, NEW_MEMBER_NETWORK, SMALL_NETWORK } from "./fixtures";
@@ -28,8 +28,7 @@ export function PreviewGraphStoreProvider({ network, children }: { network: Prev
       claimedPersonId: ME,
       reload: async () => {},
       contribute: async change => apply(current => applyContribution(current, ME, change)),
-      updateProfile: async ({ name, ...attributes }) =>
-        apply((current) => setAttributes(renamePerson(current, ME, name), ME, attributes)),
+      updateProfile: async ({ name }) => apply((current) => renamePerson(current, ME, name)),
       deleteProfile: async () => "Deleting is turned off in the design preview.",
     }),
     [apply, data],

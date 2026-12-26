@@ -55,23 +55,6 @@ export function isCategory(value: number): value is Category {
   return value >= 1 && value <= 5 && Number.isInteger(value);
 }
 
-/**
- * Profile attributes for a person. Every field is optional so unclaimed nodes
- * and partially completed profiles remain valid.
- */
-export interface PersonAttributes {
-  /** Academic major, for example "Computer Science". */
-  major?: string;
-  /** Class year, for example "2027" or "Junior". */
-  year?: string;
-  /** Current dorm or neighborhood, for example "Morewood". */
-  residence?: string;
-  /** Place of origin, for example "Seattle, WA". */
-  hometown?: string;
-  /** Clubs and organizations the person belongs to. */
-  clubs?: string[];
-}
-
 export interface Person {
   id: string;
   name: string;
@@ -84,7 +67,6 @@ export interface Person {
   canInvite?: boolean;
   /** Who added this person. Only sent to a member about themselves. */
   invitedByPersonId?: string;
-  attributes?: PersonAttributes;
 }
 
 /**

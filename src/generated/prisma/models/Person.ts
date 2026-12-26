@@ -32,10 +32,6 @@ export type PersonMinAggregateOutputType = {
   claimed: boolean | null
   claimToken: string | null
   claimTokenExpiresAt: Date | null
-  major: string | null
-  year: string | null
-  residence: string | null
-  hometown: string | null
   createdByPersonId: string | null
 }
 
@@ -47,10 +43,6 @@ export type PersonMaxAggregateOutputType = {
   claimed: boolean | null
   claimToken: string | null
   claimTokenExpiresAt: Date | null
-  major: string | null
-  year: string | null
-  residence: string | null
-  hometown: string | null
   createdByPersonId: string | null
 }
 
@@ -62,11 +54,6 @@ export type PersonCountAggregateOutputType = {
   claimed: number
   claimToken: number
   claimTokenExpiresAt: number
-  major: number
-  year: number
-  residence: number
-  hometown: number
-  clubs: number
   createdByPersonId: number
   _all: number
 }
@@ -80,10 +67,6 @@ export type PersonMinAggregateInputType = {
   claimed?: true
   claimToken?: true
   claimTokenExpiresAt?: true
-  major?: true
-  year?: true
-  residence?: true
-  hometown?: true
   createdByPersonId?: true
 }
 
@@ -95,10 +78,6 @@ export type PersonMaxAggregateInputType = {
   claimed?: true
   claimToken?: true
   claimTokenExpiresAt?: true
-  major?: true
-  year?: true
-  residence?: true
-  hometown?: true
   createdByPersonId?: true
 }
 
@@ -110,11 +89,6 @@ export type PersonCountAggregateInputType = {
   claimed?: true
   claimToken?: true
   claimTokenExpiresAt?: true
-  major?: true
-  year?: true
-  residence?: true
-  hometown?: true
-  clubs?: true
   createdByPersonId?: true
   _all?: true
 }
@@ -199,11 +173,6 @@ export type PersonGroupByOutputType = {
   claimed: boolean
   claimToken: string
   claimTokenExpiresAt: Date | null
-  major: string | null
-  year: string | null
-  residence: string | null
-  hometown: string | null
-  clubs: string[]
   createdByPersonId: string | null
   _count: PersonCountAggregateOutputType | null
   _min: PersonMinAggregateOutputType | null
@@ -236,11 +205,6 @@ export type PersonWhereInput = {
   claimed?: Prisma.BoolFilter<"Person"> | boolean
   claimToken?: Prisma.StringFilter<"Person"> | string
   claimTokenExpiresAt?: Prisma.DateTimeNullableFilter<"Person"> | Date | string | null
-  major?: Prisma.StringNullableFilter<"Person"> | string | null
-  year?: Prisma.StringNullableFilter<"Person"> | string | null
-  residence?: Prisma.StringNullableFilter<"Person"> | string | null
-  hometown?: Prisma.StringNullableFilter<"Person"> | string | null
-  clubs?: Prisma.StringNullableListFilter<"Person">
   createdByPersonId?: Prisma.StringNullableFilter<"Person"> | string | null
   relationshipsAsA?: Prisma.RelationshipListRelationFilter
   relationshipsAsB?: Prisma.RelationshipListRelationFilter
@@ -263,11 +227,6 @@ export type PersonOrderByWithRelationInput = {
   claimed?: Prisma.SortOrder
   claimToken?: Prisma.SortOrder
   claimTokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  major?: Prisma.SortOrderInput | Prisma.SortOrder
-  year?: Prisma.SortOrderInput | Prisma.SortOrder
-  residence?: Prisma.SortOrderInput | Prisma.SortOrder
-  hometown?: Prisma.SortOrderInput | Prisma.SortOrder
-  clubs?: Prisma.SortOrder
   createdByPersonId?: Prisma.SortOrderInput | Prisma.SortOrder
   relationshipsAsA?: Prisma.RelationshipOrderByRelationAggregateInput
   relationshipsAsB?: Prisma.RelationshipOrderByRelationAggregateInput
@@ -293,11 +252,6 @@ export type PersonWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Person"> | Date | string
   claimed?: Prisma.BoolFilter<"Person"> | boolean
   claimTokenExpiresAt?: Prisma.DateTimeNullableFilter<"Person"> | Date | string | null
-  major?: Prisma.StringNullableFilter<"Person"> | string | null
-  year?: Prisma.StringNullableFilter<"Person"> | string | null
-  residence?: Prisma.StringNullableFilter<"Person"> | string | null
-  hometown?: Prisma.StringNullableFilter<"Person"> | string | null
-  clubs?: Prisma.StringNullableListFilter<"Person">
   createdByPersonId?: Prisma.StringNullableFilter<"Person"> | string | null
   relationshipsAsA?: Prisma.RelationshipListRelationFilter
   relationshipsAsB?: Prisma.RelationshipListRelationFilter
@@ -320,11 +274,6 @@ export type PersonOrderByWithAggregationInput = {
   claimed?: Prisma.SortOrder
   claimToken?: Prisma.SortOrder
   claimTokenExpiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  major?: Prisma.SortOrderInput | Prisma.SortOrder
-  year?: Prisma.SortOrderInput | Prisma.SortOrder
-  residence?: Prisma.SortOrderInput | Prisma.SortOrder
-  hometown?: Prisma.SortOrderInput | Prisma.SortOrder
-  clubs?: Prisma.SortOrder
   createdByPersonId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PersonCountOrderByAggregateInput
   _max?: Prisma.PersonMaxOrderByAggregateInput
@@ -342,11 +291,6 @@ export type PersonScalarWhereWithAggregatesInput = {
   claimed?: Prisma.BoolWithAggregatesFilter<"Person"> | boolean
   claimToken?: Prisma.StringWithAggregatesFilter<"Person"> | string
   claimTokenExpiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Person"> | Date | string | null
-  major?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
-  year?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
-  residence?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
-  hometown?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
-  clubs?: Prisma.StringNullableListFilter<"Person">
   createdByPersonId?: Prisma.StringNullableWithAggregatesFilter<"Person"> | string | null
 }
 
@@ -358,11 +302,6 @@ export type PersonCreateInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -384,11 +323,6 @@ export type PersonUncheckedCreateInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -410,11 +344,6 @@ export type PersonUpdateInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -436,11 +365,6 @@ export type PersonUncheckedUpdateInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -462,11 +386,6 @@ export type PersonCreateManyInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
 }
 
@@ -478,11 +397,6 @@ export type PersonUpdateManyMutationInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
 }
 
 export type PersonUncheckedUpdateManyInput = {
@@ -493,20 +407,7 @@ export type PersonUncheckedUpdateManyInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-}
-
-export type StringNullableListFilter<$PrismaModel = never> = {
-  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
-  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
-  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
-  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
-  isEmpty?: boolean
 }
 
 export type PersonNullableScalarRelationFilter = {
@@ -532,11 +433,6 @@ export type PersonCountOrderByAggregateInput = {
   claimed?: Prisma.SortOrder
   claimToken?: Prisma.SortOrder
   claimTokenExpiresAt?: Prisma.SortOrder
-  major?: Prisma.SortOrder
-  year?: Prisma.SortOrder
-  residence?: Prisma.SortOrder
-  hometown?: Prisma.SortOrder
-  clubs?: Prisma.SortOrder
   createdByPersonId?: Prisma.SortOrder
 }
 
@@ -548,10 +444,6 @@ export type PersonMaxOrderByAggregateInput = {
   claimed?: Prisma.SortOrder
   claimToken?: Prisma.SortOrder
   claimTokenExpiresAt?: Prisma.SortOrder
-  major?: Prisma.SortOrder
-  year?: Prisma.SortOrder
-  residence?: Prisma.SortOrder
-  hometown?: Prisma.SortOrder
   createdByPersonId?: Prisma.SortOrder
 }
 
@@ -563,20 +455,12 @@ export type PersonMinOrderByAggregateInput = {
   claimed?: Prisma.SortOrder
   claimToken?: Prisma.SortOrder
   claimTokenExpiresAt?: Prisma.SortOrder
-  major?: Prisma.SortOrder
-  year?: Prisma.SortOrder
-  residence?: Prisma.SortOrder
-  hometown?: Prisma.SortOrder
   createdByPersonId?: Prisma.SortOrder
 }
 
 export type PersonScalarRelationFilter = {
   is?: Prisma.PersonWhereInput
   isNot?: Prisma.PersonWhereInput
-}
-
-export type PersonCreateclubsInput = {
-  set: string[]
 }
 
 export type PersonCreateNestedOneWithoutCreatedPeopleInput = {
@@ -615,15 +499,6 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
-export type PersonUpdateclubsInput = {
-  set?: string[]
-  push?: string | string[]
-}
-
 export type PersonUpdateOneWithoutCreatedPeopleNestedInput = {
   create?: Prisma.XOR<Prisma.PersonCreateWithoutCreatedPeopleInput, Prisma.PersonUncheckedCreateWithoutCreatedPeopleInput>
   connectOrCreate?: Prisma.PersonCreateOrConnectWithoutCreatedPeopleInput
@@ -646,6 +521,10 @@ export type PersonUpdateManyWithoutCreatedByNestedInput = {
   update?: Prisma.PersonUpdateWithWhereUniqueWithoutCreatedByInput | Prisma.PersonUpdateWithWhereUniqueWithoutCreatedByInput[]
   updateMany?: Prisma.PersonUpdateManyWithWhereWithoutCreatedByInput | Prisma.PersonUpdateManyWithWhereWithoutCreatedByInput[]
   deleteMany?: Prisma.PersonScalarWhereInput | Prisma.PersonScalarWhereInput[]
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type PersonUncheckedUpdateManyWithoutCreatedByNestedInput = {
@@ -796,11 +675,6 @@ export type PersonCreateWithoutCreatedPeopleInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -821,11 +695,6 @@ export type PersonUncheckedCreateWithoutCreatedPeopleInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -851,11 +720,6 @@ export type PersonCreateWithoutCreatedByInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -876,11 +740,6 @@ export type PersonUncheckedCreateWithoutCreatedByInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
@@ -922,11 +781,6 @@ export type PersonUpdateWithoutCreatedPeopleInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -947,11 +801,6 @@ export type PersonUncheckedUpdateWithoutCreatedPeopleInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -991,11 +840,6 @@ export type PersonScalarWhereInput = {
   claimed?: Prisma.BoolFilter<"Person"> | boolean
   claimToken?: Prisma.StringFilter<"Person"> | string
   claimTokenExpiresAt?: Prisma.DateTimeNullableFilter<"Person"> | Date | string | null
-  major?: Prisma.StringNullableFilter<"Person"> | string | null
-  year?: Prisma.StringNullableFilter<"Person"> | string | null
-  residence?: Prisma.StringNullableFilter<"Person"> | string | null
-  hometown?: Prisma.StringNullableFilter<"Person"> | string | null
-  clubs?: Prisma.StringNullableListFilter<"Person">
   createdByPersonId?: Prisma.StringNullableFilter<"Person"> | string | null
 }
 
@@ -1007,11 +851,6 @@ export type PersonCreateWithoutAccountInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -1032,11 +871,6 @@ export type PersonUncheckedCreateWithoutAccountInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -1073,11 +907,6 @@ export type PersonUpdateWithoutAccountInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -1098,11 +927,6 @@ export type PersonUncheckedUpdateWithoutAccountInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -1123,11 +947,6 @@ export type PersonCreateWithoutSessionsInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -1148,11 +967,6 @@ export type PersonUncheckedCreateWithoutSessionsInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -1189,11 +1003,6 @@ export type PersonUpdateWithoutSessionsInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -1214,11 +1023,6 @@ export type PersonUncheckedUpdateWithoutSessionsInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -1239,11 +1043,6 @@ export type PersonCreateWithoutRelationshipsAsAInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
   perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
@@ -1264,11 +1063,6 @@ export type PersonUncheckedCreateWithoutRelationshipsAsAInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
@@ -1294,11 +1088,6 @@ export type PersonCreateWithoutRelationshipsAsBInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
   perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
@@ -1319,11 +1108,6 @@ export type PersonUncheckedCreateWithoutRelationshipsAsBInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   proposedRelationships?: Prisma.RelationshipUncheckedCreateNestedManyWithoutProposedByInput
@@ -1349,11 +1133,6 @@ export type PersonCreateWithoutProposedRelationshipsInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   perspectives?: Prisma.RelationshipPerspectiveCreateNestedManyWithoutPersonInput
@@ -1374,11 +1153,6 @@ export type PersonUncheckedCreateWithoutProposedRelationshipsInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -1415,11 +1189,6 @@ export type PersonUpdateWithoutRelationshipsAsAInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
   perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
@@ -1440,11 +1209,6 @@ export type PersonUncheckedUpdateWithoutRelationshipsAsAInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
@@ -1476,11 +1240,6 @@ export type PersonUpdateWithoutRelationshipsAsBInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
   perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
@@ -1501,11 +1260,6 @@ export type PersonUncheckedUpdateWithoutRelationshipsAsBInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
@@ -1537,11 +1291,6 @@ export type PersonUpdateWithoutProposedRelationshipsInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   perspectives?: Prisma.RelationshipPerspectiveUpdateManyWithoutPersonNestedInput
@@ -1562,11 +1311,6 @@ export type PersonUncheckedUpdateWithoutProposedRelationshipsInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -1587,11 +1331,6 @@ export type PersonCreateWithoutPerspectivesInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -1612,11 +1351,6 @@ export type PersonUncheckedCreateWithoutPerspectivesInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -1653,11 +1387,6 @@ export type PersonUpdateWithoutPerspectivesInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -1678,11 +1407,6 @@ export type PersonUncheckedUpdateWithoutPerspectivesInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -1703,11 +1427,6 @@ export type PersonCreateWithoutObservationsInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -1728,11 +1447,6 @@ export type PersonUncheckedCreateWithoutObservationsInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -1758,11 +1472,6 @@ export type PersonCreateWithoutObservedAsAInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -1783,11 +1492,6 @@ export type PersonUncheckedCreateWithoutObservedAsAInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -1813,11 +1517,6 @@ export type PersonCreateWithoutObservedAsBInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipCreateNestedManyWithoutPersonBInput
   proposedRelationships?: Prisma.RelationshipCreateNestedManyWithoutProposedByInput
@@ -1838,11 +1537,6 @@ export type PersonUncheckedCreateWithoutObservedAsBInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
   createdByPersonId?: string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonAInput
   relationshipsAsB?: Prisma.RelationshipUncheckedCreateNestedManyWithoutPersonBInput
@@ -1879,11 +1573,6 @@ export type PersonUpdateWithoutObservationsInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -1904,11 +1593,6 @@ export type PersonUncheckedUpdateWithoutObservationsInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -1940,11 +1624,6 @@ export type PersonUpdateWithoutObservedAsAInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -1965,11 +1644,6 @@ export type PersonUncheckedUpdateWithoutObservedAsAInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -2001,11 +1675,6 @@ export type PersonUpdateWithoutObservedAsBInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -2026,11 +1695,6 @@ export type PersonUncheckedUpdateWithoutObservedAsBInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   createdByPersonId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
@@ -2051,11 +1715,6 @@ export type PersonCreateManyCreatedByInput = {
   claimed?: boolean
   claimToken: string
   claimTokenExpiresAt?: Date | string | null
-  major?: string | null
-  year?: string | null
-  residence?: string | null
-  hometown?: string | null
-  clubs?: Prisma.PersonCreateclubsInput | string[]
 }
 
 export type PersonUpdateWithoutCreatedByInput = {
@@ -2066,11 +1725,6 @@ export type PersonUpdateWithoutCreatedByInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUpdateManyWithoutProposedByNestedInput
@@ -2091,11 +1745,6 @@ export type PersonUncheckedUpdateWithoutCreatedByInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
   relationshipsAsA?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonANestedInput
   relationshipsAsB?: Prisma.RelationshipUncheckedUpdateManyWithoutPersonBNestedInput
   proposedRelationships?: Prisma.RelationshipUncheckedUpdateManyWithoutProposedByNestedInput
@@ -2116,11 +1765,6 @@ export type PersonUncheckedUpdateManyWithoutCreatedByInput = {
   claimed?: Prisma.BoolFieldUpdateOperationsInput | boolean
   claimToken?: Prisma.StringFieldUpdateOperationsInput | string
   claimTokenExpiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  major?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  year?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  residence?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  hometown?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  clubs?: Prisma.PersonUpdateclubsInput | string[]
 }
 
 
@@ -2234,11 +1878,6 @@ export type PersonSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   claimed?: boolean
   claimToken?: boolean
   claimTokenExpiresAt?: boolean
-  major?: boolean
-  year?: boolean
-  residence?: boolean
-  hometown?: boolean
-  clubs?: boolean
   createdByPersonId?: boolean
   relationshipsAsA?: boolean | Prisma.Person$relationshipsAsAArgs<ExtArgs>
   relationshipsAsB?: boolean | Prisma.Person$relationshipsAsBArgs<ExtArgs>
@@ -2262,11 +1901,6 @@ export type PersonSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   claimed?: boolean
   claimToken?: boolean
   claimTokenExpiresAt?: boolean
-  major?: boolean
-  year?: boolean
-  residence?: boolean
-  hometown?: boolean
-  clubs?: boolean
   createdByPersonId?: boolean
   createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["person"]>
@@ -2279,11 +1913,6 @@ export type PersonSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   claimed?: boolean
   claimToken?: boolean
   claimTokenExpiresAt?: boolean
-  major?: boolean
-  year?: boolean
-  residence?: boolean
-  hometown?: boolean
-  clubs?: boolean
   createdByPersonId?: boolean
   createdBy?: boolean | Prisma.Person$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["person"]>
@@ -2296,15 +1925,10 @@ export type PersonSelectScalar = {
   claimed?: boolean
   claimToken?: boolean
   claimTokenExpiresAt?: boolean
-  major?: boolean
-  year?: boolean
-  residence?: boolean
-  hometown?: boolean
-  clubs?: boolean
   createdByPersonId?: boolean
 }
 
-export type PersonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt" | "claimed" | "claimToken" | "claimTokenExpiresAt" | "major" | "year" | "residence" | "hometown" | "clubs" | "createdByPersonId", ExtArgs["result"]["person"]>
+export type PersonOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "updatedAt" | "claimed" | "claimToken" | "claimTokenExpiresAt" | "createdByPersonId", ExtArgs["result"]["person"]>
 export type PersonInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   relationshipsAsA?: boolean | Prisma.Person$relationshipsAsAArgs<ExtArgs>
   relationshipsAsB?: boolean | Prisma.Person$relationshipsAsBArgs<ExtArgs>
@@ -2349,11 +1973,6 @@ export type $PersonPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     claimed: boolean
     claimToken: string
     claimTokenExpiresAt: Date | null
-    major: string | null
-    year: string | null
-    residence: string | null
-    hometown: string | null
-    clubs: string[]
     createdByPersonId: string | null
   }, ExtArgs["result"]["person"]>
   composites: {}
@@ -2796,11 +2415,6 @@ export interface PersonFieldRefs {
   readonly claimed: Prisma.FieldRef<"Person", 'Boolean'>
   readonly claimToken: Prisma.FieldRef<"Person", 'String'>
   readonly claimTokenExpiresAt: Prisma.FieldRef<"Person", 'DateTime'>
-  readonly major: Prisma.FieldRef<"Person", 'String'>
-  readonly year: Prisma.FieldRef<"Person", 'String'>
-  readonly residence: Prisma.FieldRef<"Person", 'String'>
-  readonly hometown: Prisma.FieldRef<"Person", 'String'>
-  readonly clubs: Prisma.FieldRef<"Person", 'String[]'>
   readonly createdByPersonId: Prisma.FieldRef<"Person", 'String'>
 }
     

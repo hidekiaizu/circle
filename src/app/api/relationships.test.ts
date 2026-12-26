@@ -402,22 +402,12 @@ describe("saving a profile", () => {
   const save = (patch: unknown) => act("alice", { action: "updatePerson", id: "alice", patch });
   const alice = () => stored().people.find((row) => row.id === "alice")!;
 
-  it("trims fields and drops blank and repeated clubs", async () => {
-    expect(await save({ major: " Design ", year: "  ", clubs: ["Chess", " Robotics", "chess", ""] })).toBe(200);
-    expect(alice()).toMatchObject({ major: "Design", year: null, clubs: ["Chess", "Robotics"] });
-    // What the form sends for an empty clubs field.
-    expect(await save({ clubs: [""] })).toBe(200);
-    expect(alice().clubs).toEqual([]);
+  it("trims the name", async () => {
+    expect(await save({ name: " Alicia " })).toBe(200);
+    expect(alice().name).toBe("Alicia");
   });
 
-  it("does not send blank clubs saved before that rule", async () => {
-    alice().clubs = [""];
-    expect((await graphFor("bob")).people.find((entry) => entry.id === "alice")?.attributes?.clubs).toEqual([]);
-  });
-
-  it("rejects clubs that are not text, too long, or too many", async () => {
-    expect(await save({ clubs: [1] })).toBe(400);
-    expect(await save({ clubs: ["x".repeat(121)] })).toBe(400);
-    expect(await save({ clubs: Array.from({ length: 31 }, (_, index) => `club ${index}`) })).toBe(400);
+  it("rejects a missing, blank, or overlong name", async () => {
+    for (const patch of [{}, { name: " " }, { name: "x".repeat(121) }]) expect(await save(patch)).toBe(400);
   });
 });

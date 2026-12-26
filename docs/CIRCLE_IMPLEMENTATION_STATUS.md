@@ -239,8 +239,9 @@ No row was deleted.
   `kind`, so it cannot yet tell a dorm from a club, and nothing links a
   membership to a tie.
 - **Recommendation:** leave unchanged now; adopt both into the Prisma schema at
-  the start of the discovery phase, adding a `kind` column, and migrate the
-  free-text `major` / `residence` / `clubs` attributes into memberships then.
+  the start of the discovery phase, adding a `kind` column. (The free-text
+  `major` / `year` / `residence` / `hometown` / `clubs` profile fields were
+  dropped on 2026-12-26.)
   Emergent communities should be computed from the graph, never stored here.
   Shared membership stays a *context*: it must never create or strengthen a tie.
 - `accounts.email` is untouched (nullable, unique, unused).

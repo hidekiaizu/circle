@@ -11,7 +11,7 @@ describe("the first request a new member answers", () => {
   });
 
   it("is the oldest one when the inviter is not asking", () => {
-    const people = [person(ME, "Maya", "", "", ""), person("leo", "Leo", "", "", "")];
+    const people = [person(ME, "Maya"), person("leo", "Leo")];
     expect(firstRequest({ people, relationships: [request("leo")] }, ME)?.proposedByPersonId).toBe("leo");
   });
 

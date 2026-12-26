@@ -15,11 +15,6 @@ model Person {
   claimed    Boolean  @default(false)
   claimToken String   @unique(map: "people_claim_token_key") @map("claim_token") @db.Text
   claimTokenExpiresAt DateTime? @map("claim_token_expires_at") @db.Timestamptz(3)
-  major      String?  @db.Text
-  year       String?  @db.Text
-  residence  String?  @db.Text
-  hometown   String?  @db.Text
-  clubs      String[] @default([])
   createdByPersonId String? @map("created_by_person_id") @db.Text
 
   relationshipsAsA        Relationship[] @relation("RelationshipPersonA")
