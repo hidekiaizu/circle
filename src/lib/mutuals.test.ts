@@ -4,7 +4,7 @@ import { visibleGraph } from "./visibility";
 import type { GraphData, Person, Relationship } from "./types";
 
 function person(id: string, claimed = true): Person {
-  return { id, name: id, claimed, claimToken: "", createdAt: "" };
+  return { id, name: id, claimed, createdAt: "" };
 }
 function tie(a: string, b: string, confirmed = true, id = a + b): Relationship {
   return { id, personAId: a, personBId: b, confirmed, proposedByPersonId: a, createdAt: "" };

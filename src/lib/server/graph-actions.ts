@@ -67,7 +67,6 @@ export async function loadGraph(db: GraphDb, viewer: string): Promise<GraphData>
       name: person.name,
       createdAt: person.createdAt.toISOString(),
       claimed: person.claimed,
-      claimToken: "",
       ...(!person.hasAccount &&
       placeholderSteward(person.id, person.createdByPersonId, allRelationships) === viewer
         ? { canInvite: true }

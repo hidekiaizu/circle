@@ -52,7 +52,7 @@ export function applyContribution(data: GraphData, me: string, change: Contribut
   if (data.relationships.some(r => r.id === id)) return data;
   const createdAt = new Date().toISOString();
   const people = change.action === "addConnectedPerson" && !data.people.some(p => p.id === change.person.id)
-    ? [...data.people, { ...change.person, createdAt, claimed: false, claimToken: "", canInvite: true }]
+    ? [...data.people, { ...change.person, createdAt, claimed: false, canInvite: true }]
     : data.people;
   return { people, relationships: [...data.relationships, {
     id, personAId, personBId, createdAt, confirmed: false, proposedByPersonId: me, mine: { closeness, kinds },

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { GraphStoreProvider, useGraphStore } from "./GraphStore";
 
 const graph = {
-  people: [{ id: "me", name: "Me", createdAt: "", claimed: true, claimToken: "" }],
+  people: [{ id: "me", name: "Me", createdAt: "", claimed: true }],
   relationships: [],
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });

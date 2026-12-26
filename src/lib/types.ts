@@ -61,8 +61,6 @@ export interface Person {
   createdAt: string; // ISO timestamp
   /** Whether a real user has claimed this profile as their identity. */
   claimed: boolean;
-  /** Unique per-node token used by the profile's invite and claim link. */
-  claimToken: string;
   /** Whether the signed-in member may issue this unclaimed profile's invite link. */
   canInvite?: boolean;
   /** Who added this person. Only sent to a member about themselves. */
