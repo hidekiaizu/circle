@@ -4,6 +4,8 @@ import { cookies } from "next/headers";
 import { tokenHash } from "../credentials";
 import { db } from "./db";
 
+export { sameOrigin } from "./origin";
+
 const COOKIE = "circle_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 
@@ -37,10 +39,4 @@ export async function clearSession(): Promise<void> {
   const raw = jar.get(COOKIE)?.value;
   if (raw) await db.session.deleteMany({ where: { tokenHash: tokenHash(raw) } });
   jar.delete(COOKIE);
-}
-
-export function sameOrigin(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return false;
-  try { return new URL(origin).origin === new URL(request.url).origin; } catch { return false; }
 }

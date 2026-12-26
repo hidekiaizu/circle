@@ -59,8 +59,8 @@ export default function ClaimProfile({ token }: { token: string }) {
         event.preventDefault(); setBusy(true); setError("");
         try {
           const response = await fetch("/api/auth/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, name, username, password }) });
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.error ?? "Could not claim this profile.");
+          const result = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(result?.error ?? "Could not claim this profile.");
           router.push("/graph");
           router.refresh();
         } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not claim this profile."); setBusy(false); }

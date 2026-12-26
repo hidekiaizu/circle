@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/server/db";
 import { currentPersonId, sameOrigin } from "@/lib/server/auth";
+import { publicOrigin } from "@/lib/server/origin";
 import { tokenHash } from "@/lib/credentials";
 import { placeholderSteward } from "@/lib/visibility";
 
@@ -21,5 +22,5 @@ export async function POST(request: Request) {
   await db.person.update({ where: { id }, data: {
     claimToken: tokenHash(token), claimTokenExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60_000),
   } });
-  return Response.json({ url: `${new URL(request.url).origin}/claim/${token}` }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json({ url: `${publicOrigin(request)}/claim/${token}` }, { headers: { "Cache-Control": "no-store" } });
 }

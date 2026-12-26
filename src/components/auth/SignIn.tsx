@@ -25,8 +25,8 @@ export default function SignIn() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ username, password }),
             });
-            const result = await response.json();
-            if (!response.ok) throw new Error(result.error ?? "Could not sign in.");
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(result?.error ?? "Could not sign in.");
             router.push("/graph");
             router.refresh();
           } catch (cause) {

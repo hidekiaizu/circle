@@ -28,9 +28,14 @@ export async function POST(request: Request) {
     await createSession(personId);
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message = error instanceof Error && error.message === "INVALID_INVITE"
-      ? "This invitation is invalid, expired, or already used."
-      : "That username may already be taken. Try another one.";
-    return NextResponse.json({ error: message }, { status: 409 });
+    if (error instanceof Error && error.message === "INVALID_INVITE") {
+      return NextResponse.json({ error: "This invitation is invalid, expired, or already used." }, { status: 409 });
+    }
+    // P2002: a unique constraint, which here is the username.
+    if (error instanceof Error && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "That username is already taken. Try another one." }, { status: 409 });
+    }
+    console.error("Claiming a profile failed", error);
+    return NextResponse.json({ error: "Could not claim this profile. Try again in a moment." }, { status: 500 });
   }
 }
