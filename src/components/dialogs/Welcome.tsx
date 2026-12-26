@@ -36,7 +36,7 @@ export default function Welcome({
       <p className="mt-2 text-sm leading-relaxed text-ink-2">
         Find yourself by the red ring. Tap a person to explore their connections,
         or add someone you know directly. A connection appears on the shared
-        map once you both acknowledge it. Your closeness and relationship kinds stay private.
+        map once you both acknowledge it. The closeness you choose stays private.
       </p>
       <button
         type="button"

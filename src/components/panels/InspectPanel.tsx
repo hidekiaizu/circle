@@ -173,7 +173,7 @@ export default function InspectPanel({
         {!isOwner && <section className="mb-5 border-b border-line pb-4">
           <p className="eyebrow">Your connection</p>
           <p className={direct && !direct.confirmed ? "mt-1 text-pending" : "mt-1 text-ink"}>{connectionStatus(direct)}</p>
-          {direct?.mine && <p className="mt-1 text-sm text-ink-2">Only you see your details · {[direct.mine.closeness ? CATEGORY_LABELS[direct.mine.closeness] : "Closeness unspecified", ...direct.mine.kinds].join(" · ")}</p>}
+          {direct?.mine && <p className="mt-1 text-sm text-ink-2">Only you see this · {direct.mine.closeness ? CATEGORY_LABELS[direct.mine.closeness] : "Closeness not set"}</p>}
         </section>}
         {editing ? (
           <ProfileForm draft={draft} setDraft={setDraft} saving={saving} error={saveError} onSave={saveProfile} onCancel={() => setEditing(false)} />
