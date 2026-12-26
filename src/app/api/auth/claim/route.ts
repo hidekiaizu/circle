@@ -39,6 +39,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "That username is already taken. Try another one." }, { status: 409 });
     }
     console.error("Claiming a profile failed", error);
-    return NextResponse.json({ error: "Could not create your account. Try again in a moment." }, { status: 500 });
+    return NextResponse.json({ error: "Couldn’t create your account. Try again in a moment." }, { status: 500 });
   }
 }

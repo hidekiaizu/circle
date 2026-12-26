@@ -1,56 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import ErrorText from "@/components/ui/ErrorText";
+import { PasswordField, TextField } from "@/components/ui/Field";
 import AuthFrame from "./AuthFrame";
+import { useAuthForm } from "./useAuthForm";
 
 export default function SignIn() {
-  const router = useRouter();
+  const { submit, busy, error } = useAuthForm("/api/auth/login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   return (
-    <AuthFrame eyebrow="Members" title="Sign in">
-      <form
-        className="mt-6 space-y-4"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setBusy(true);
-          setError("");
-          try {
-            const response = await fetch("/api/auth/login", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ username, password }),
-            });
-            const result = await response.json().catch(() => null);
-            if (!response.ok) throw new Error(result?.error ?? "Could not sign in.");
-            router.push("/graph");
-            router.refresh();
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not sign in.");
-            setBusy(false);
-          }
-        }}
-      >
-        <label className="block text-sm text-ink-2">
-          Username
-          <input required autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} className="field mt-1" />
-        </label>
-        <label className="block text-sm text-ink-2">
-          Password
-          <input required type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="field mt-1" />
-        </label>
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        <Button type="submit" variant="solid" block disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
-        </Button>
+    <AuthFrame title="Sign in">
+      <form className="mt-5 space-y-4" onSubmit={(event) => { event.preventDefault(); void submit({ username, password }); }}>
+        <TextField label="Username" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={username} onChange={(event) => setUsername(event.target.value)} />
+        <PasswordField label="Password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+        <ErrorText>{error}</ErrorText>
+        <Button type="submit" variant="primary" className="w-full" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</Button>
       </form>
-      <p className="mt-6 border-t border-line pt-4 text-sm leading-relaxed text-ink-2">
-        New here? Circle is invite-only. Open the link a friend sent you to
-        create your account.
+      <p className="mt-6 text-sm leading-relaxed text-muted">
+        New here? Circle is invite-only. Open the link a friend sent you to create your account.
       </p>
     </AuthFrame>
   );

@@ -1,70 +1,35 @@
-/** A small, fixed piece of map: Circle's signature image outside the app. */
-function AtlasMark({ className = "" }: { className?: string }) {
-  const people: [number, number, boolean?][] = [
-    [60, 150], [128, 96], [150, 190], [214, 138, true], [236, 60], [300, 104],
-    [296, 198], [372, 150], [386, 232], [226, 248], [98, 250], [436, 84],
-  ];
-  const ties: [number, number, boolean?][] = [
-    [0, 1], [0, 2], [1, 3], [2, 3], [1, 4], [3, 5], [4, 5], [3, 6], [5, 7],
-    [6, 7], [6, 8], [3, 9], [2, 10], [9, 10, true], [7, 11, true], [5, 11],
-  ];
-  return (
-    <svg viewBox="0 0 500 310" fill="none" aria-hidden="true" className={className}>
-      {ties.map(([a, b, pending], index) => (
-        <line
-          key={index}
-          x1={people[a][0]} y1={people[a][1]} x2={people[b][0]} y2={people[b][1]}
-          stroke="var(--color-ink)" strokeOpacity={pending ? 0.4 : 0.28} strokeWidth={1.25}
-          strokeDasharray={pending ? "4 4" : undefined}
-        />
-      ))}
-      {people.map(([x, y, me], index) => (
-        <g key={index}>
-          {me && <circle cx={x} cy={y} r={14} stroke="var(--color-accent)" strokeWidth={1.75} />}
-          <circle cx={x} cy={y} r={me ? 9 : 7} fill="var(--color-ink)" fillOpacity={me ? 1 : 0.82} />
-        </g>
-      ))}
-    </svg>
-  );
-}
+import { CircleMark } from "@/components/ui/icons";
+import MapSketch from "./MapSketch";
 
 /**
- * The frame around sign-in and invitation: the wordmark and a line about what
- * Circle is on one side, the form on the other. On phones the first side
- * shrinks to one line so the form is what people see.
+ * The page around signing in and joining: a piece of the map, with the form
+ * on a card beside it. On phones the card is below, and the map gets whatever
+ * room is left.
  */
-export default function AuthFrame({
-  eyebrow,
-  title,
-  children,
-}: {
-  eyebrow: string;
+export default function AuthFrame({ title, invitedBy, children }: {
   title: string;
-  children: React.ReactNode;
+  invitedBy?: string;
+  children?: React.ReactNode;
 }) {
   return (
-    <main className="flex min-h-dvh flex-col bg-paper pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:flex-row">
-      <section className="flex flex-col justify-between px-6 pt-6 lg:w-[54%] lg:px-14 lg:py-12">
-        <p className="font-display text-3xl leading-none text-ink">Circle</p>
-        <p className="mt-1.5 text-sm text-ink-2 lg:hidden">A shared map of who knows whom.</p>
+    <main className="flex min-h-dvh flex-col bg-map px-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] lg:flex-row">
+      <section className="flex min-h-0 flex-1 flex-col px-6 pt-5 lg:px-14 lg:py-12">
+        <p className="flex items-center gap-2 text-xl font-semibold"><CircleMark size={28} />Circle</p>
+        <p className="mt-1 text-[15px] text-muted lg:hidden">A shared map of who knows whom.</p>
+        <div className="relative my-4 flex-1 lg:my-12">
+          <MapSketch invitedBy={invitedBy} />
+        </div>
         <div className="hidden lg:block">
-          <AtlasMark className="w-full max-w-xl" />
-          <p className="mt-8 max-w-md font-display text-[2.75rem] leading-[1.1] text-ink">
-            A shared map of who knows whom.
-          </p>
-          <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-2">
-            Built together by the people on it. Private to invited members.
+          <p className="max-w-lg text-5xl leading-[1.05] font-semibold tracking-tight text-balance">A shared map of who knows whom.</p>
+          <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">
+            Drawn by the people on it, at Carnegie Mellon. Only invited members can see it.
           </p>
         </div>
-        <p className="hidden text-xs text-ink-3 lg:block">Carnegie Mellon</p>
       </section>
 
-      <section className="flex flex-1 items-start justify-center px-6 py-6 lg:items-center lg:border-l lg:border-line lg:bg-surface lg:px-14 lg:py-8">
-        <div className="w-full max-w-sm">
-          <p className="eyebrow">{eyebrow}</p>
-          <h1 className="mt-1 font-display text-[2rem] leading-tight text-ink">{title}</h1>
-          {children}
-        </div>
+      <section className="floating mx-3 mt-6 mb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 rounded-3xl p-6 md:mx-auto md:mb-10 md:w-104 md:p-8 lg:my-auto lg:mr-14 lg:ml-0">
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight">{title}</h1>
+        {children}
       </section>
     </main>
   );

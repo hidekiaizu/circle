@@ -23,6 +23,19 @@ function Svg({ className, size = 20, children }: IconProps & { children: React.R
   );
 }
 
+/** You in the middle, with the people you know around you. */
+export const CircleMark = ({ className = "", size = 24 }: IconProps) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" className={`shrink-0 ${className}`}>
+    <circle cx="12" cy="12" r="8.5" fill="none" stroke="var(--color-ink)" strokeWidth="1.5" />
+    <circle cx="12" cy="12" r="3.75" fill="var(--color-accent)" />
+    <g fill="var(--color-ink)" stroke="var(--color-surface)" strokeWidth="1.5">
+      <circle cx="18" cy="6" r="3.25" />
+      <circle cx="3.8" cy="9.8" r="3.25" />
+      <circle cx="14.2" cy="20.2" r="3.25" />
+    </g>
+  </svg>
+);
+
 export const SearchIcon = (p: IconProps) => (
   <Svg {...p}><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></Svg>
 );
