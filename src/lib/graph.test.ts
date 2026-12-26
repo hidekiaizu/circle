@@ -58,6 +58,18 @@ describe("neighborsOf", () => {
     expect(neighbors.map((neighbor) => neighbor.person.id)).toEqual(["c", "b"]);
   });
 
+  it("orders equally close and unrated neighbors by name", () => {
+    const others: GraphData = {
+      people: data.people,
+      relationships: [
+        { ...relationship("r1", "a", "d", 3), mine: undefined },
+        { ...relationship("r2", "a", "c", 3), mine: undefined },
+        relationship("r3", "a", "b", 1),
+      ],
+    };
+    expect(neighborsOf("a", others).map((neighbor) => neighbor.person.id)).toEqual(["b", "c", "d"]);
+  });
+
   it("returns empty for an isolated person", () => {
     const isolated: GraphData = {
       people: [person("z", "Zed")],

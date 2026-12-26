@@ -2,12 +2,7 @@
 
 import { useId, useState } from "react";
 import { neighborsOf } from "@/lib/graph";
-import {
-  connectionSummary,
-  NEIGHBOR_SORT_OPTIONS,
-  sortNeighbors,
-  type NeighborSort,
-} from "@/lib/graph-view";
+import { connectionSummary } from "@/lib/graph-view";
 import { useGraphStore } from "@/lib/GraphStore";
 import OverflowMenu, { MenuItem } from "@/components/ui/Menu";
 import PanelSheet from "@/components/panels/PanelSheet";
@@ -55,7 +50,6 @@ export default function InspectPanel({
   const [inviteUrl, setInviteUrl] = useState("");
   const [inviteError, setInviteError] = useState("");
   const [copied, setCopied] = useState(false);
-  const [sortMode, setSortMode] = useState<NeighborSort>("closeness");
   const direct = findRelationship(data, claimedPersonId ?? "", person.id);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const savedProfile = () => ({
@@ -69,7 +63,6 @@ export default function InspectPanel({
   const [draft, setDraft] = useState(savedProfile);
 
   const neighbors = neighborsOf(person.id, data);
-  const rows = sortNeighbors(person.id, neighbors, sortMode, data);
   const summary = connectionSummary(neighbors);
   const editProfile = () => {
     setDraft(savedProfile());
@@ -197,31 +190,13 @@ export default function InspectPanel({
         {inviteError && <p role="alert" className="mt-2 text-sm text-danger">{inviteError}</p>}
 
         <section className="mt-6">
-          <div className="flex items-end justify-between gap-2">
-            <div className="min-w-0">
-              <h3 className="eyebrow">Connections</h3>
-              <p className="mt-1 text-sm text-ink-2">{summary.text}</p>
-            </div>
-            {neighbors.length > 1 && (
-              <label className="flex shrink-0 items-center gap-1 text-xs text-ink-3">
-                Sort
-                <select
-                  value={sortMode}
-                  onChange={(event) => setSortMode(event.target.value as NeighborSort)}
-                  className="min-h-11 rounded-xl bg-sunken px-2 text-base text-ink sm:text-xs lg:min-h-8"
-                >
-                  {NEIGHBOR_SORT_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </div>
+          <h3 className="eyebrow">Connections</h3>
+          <p className="mt-1 text-sm text-ink-2">{summary.text}</p>
           {neighbors.length === 0 ? (
             <p className="py-4 text-sm text-ink-3">No connections yet.</p>
           ) : (
             <ul className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
-              {rows.map(({ person: other, relationship }) => (
+              {neighbors.map(({ person: other, relationship }) => (
                 <li key={relationship.id}>
                   <button onClick={() => onSelectPerson(other.id)} className="flex min-h-12 w-full items-center justify-between gap-2 px-3 text-left text-sm hover:bg-sunken">
                     <span className="font-medium">{other.name}</span>

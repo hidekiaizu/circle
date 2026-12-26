@@ -9,7 +9,6 @@ import {
   nearestDistance,
   nodeRadius,
   shouldShowLabel,
-  sortNeighbors,
 } from "./graph-view";
 import type { Category, GraphData, Person, Relationship } from "./types";
 
@@ -207,9 +206,7 @@ describe("framePadding / fitView", () => {
   });
 });
 
-describe("sortNeighbors / connectionSummary", () => {
-  // me: bea (Friend, 1 mutual), cal (Close, 0 mutual), ann (Friend, 1 mutual),
-  // dan (Close, 1 mutual, pending).
+describe("connectionSummary", () => {
   const data: GraphData = {
     people: [
       person("me", "Me"),
@@ -228,30 +225,6 @@ describe("sortNeighbors / connectionSummary", () => {
     ],
   };
   const neighbors = neighborsOf("me", data);
-  const names = (mode: "closeness" | "mutual" | "name") =>
-    sortNeighbors("me", neighbors, mode, data).map((row) => row.person.id);
-
-  it("reports mutual counts", () => {
-    const rows = sortNeighbors("me", neighbors, "name", data);
-    expect(Object.fromEntries(rows.map((r) => [r.person.id, r.mutualCount]))).toEqual({
-      ann: 1,
-      bea: 1,
-      cal: 0,
-      dan: 1,
-    });
-  });
-
-  it("sorts by closeness, then mutual, then name", () => {
-    expect(names("closeness")).toEqual(["dan", "cal", "ann", "bea"]);
-  });
-
-  it("sorts by mutual, then closeness, then name", () => {
-    expect(names("mutual")).toEqual(["dan", "ann", "bea", "cal"]);
-  });
-
-  it("sorts by name case-insensitively", () => {
-    expect(names("name")).toEqual(["ann", "bea", "cal", "dan"]);
-  });
 
   it("summarizes total and pending connections", () => {
     expect(connectionSummary(neighbors)).toEqual({

@@ -137,8 +137,8 @@ export interface Neighbor {
 
 /**
  * Direct neighbors of a person, each paired with the relationship that
- * connects them. The viewer's own closest relationships come first; ones they
- * have no rating for keep their original order after those.
+ * connects them. The viewer's own closest relationships come first, then by
+ * name; ones they have not rated follow, also by name.
  */
 export function neighborsOf(
   personId: string,
@@ -158,7 +158,8 @@ export function neighborsOf(
   }
 
   return result.sort(
-    (a, b) => (myCloseness(b.relationship) ?? 0) - (myCloseness(a.relationship) ?? 0),
+    (a, b) => (myCloseness(b.relationship) ?? 0) - (myCloseness(a.relationship) ?? 0) ||
+      a.person.name.localeCompare(b.person.name),
   );
 }
 

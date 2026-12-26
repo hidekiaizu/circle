@@ -1,13 +1,11 @@
 /**
  * Pure helpers for how the graph canvas and the profile connection list are
  * drawn: node sizes, tap targets, label visibility, fit framing, and the
- * ordering/summary of a person's connections. Kept free of React and canvas
+ * summary of a person's connections. Kept free of React and canvas
  * APIs so they can be unit tested.
  */
 
-import { confirmedNetwork, mutualFriendIds } from "./mutuals";
 import type { Neighbor } from "./graph";
-import { myCloseness, type Category, type GraphData } from "./types";
 
 /** Visible node radius (graph units) on wide screens. */
 export const NODE_RADIUS = 5;
@@ -186,62 +184,6 @@ export function fitView({
   // half the extra bottom padding (converted to graph units).
   const y = (top + bottom) / 2 + (pad.bottom - pad.top) / 2 / zoom;
   return { x: cx, y, zoom };
-}
-
-/** Short category labels for compact relationship rows. */
-export const SHORT_CATEGORY_LABELS: Record<Category, string> = {
-  1: "Familiar",
-  2: "Acquaintance",
-  3: "Friend",
-  4: "Close",
-  5: "Very Close",
-};
-
-export type NeighborSort = "closeness" | "mutual" | "name";
-
-export const NEIGHBOR_SORT_OPTIONS: { value: NeighborSort; label: string }[] = [
-  { value: "closeness", label: "Closeness" },
-  { value: "mutual", label: "Mutual" },
-  { value: "name", label: "Name" },
-];
-
-export interface NeighborRow extends Neighbor {
-  mutualCount: number;
-}
-
-function byName(a: NeighborRow, b: NeighborRow): number {
-  const an = a.person.name.toLowerCase();
-  const bn = b.person.name.toLowerCase();
-  if (an !== bn) return an < bn ? -1 : 1;
-  return a.person.id < b.person.id ? -1 : a.person.id > b.person.id ? 1 : 0;
-}
-
-/**
- * A person's connections with mutual counts, ordered by the chosen mode.
- * closeness: the viewer's own closeness desc, then mutual desc, then name.
- * mutual: mutual desc, then the viewer's own closeness desc, then name.
- * Relationships the viewer has no rating for rank below rated ones.
- * name: name asc (case-insensitive), then id.
- */
-export function sortNeighbors(
-  personId: string,
-  neighbors: readonly Neighbor[],
-  mode: NeighborSort,
-  data: GraphData,
-  adjacency = confirmedNetwork(data),
-): NeighborRow[] {
-  const rows: NeighborRow[] = neighbors.map((neighbor) => ({
-    ...neighbor,
-    mutualCount: mutualFriendIds(adjacency, personId, neighbor.person.id).length,
-  }));
-  return rows.sort((a, b) => {
-    if (mode === "name") return byName(a, b);
-    const category =
-      (myCloseness(b.relationship) ?? 0) - (myCloseness(a.relationship) ?? 0);
-    const mutual = b.mutualCount - a.mutualCount;
-    if (mode === "mutual") return mutual || category || byName(a, b);
-    return category || mutual || byName(a, b);
-  });
 }
 
 export interface ConnectionSummary {
