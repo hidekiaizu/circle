@@ -63,6 +63,7 @@ export interface ExplorerState {
 }
 
 export type ExplorerAction =
+  /** `filters`: the filters this selection had to clear, to put back on close. */
   | { type: "selectPerson"; id: string; returnOnClose?: boolean; camera?: FitResult; filters?: GraphFilters }
   | { type: "pathUnavailable" }
   | { type: "openPath"; id: string; mode: ConnectionMode; camera?: FitResult }
@@ -135,7 +136,8 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
       return { ...state, ...focusOn(state, action.id), panel: null, returnView: undefined, searchOpen: false };
     case "selectPerson": {
       const saved = { focusedId: state.focusedId, panel: state.panel, camera: action.camera, filters: action.filters };
-      const returnView = state.panel?.kind === "path" ? { ...saved, previous: state.returnView } : state.returnView ?? saved;
+      const returnView = state.panel?.kind === "path" ? { ...saved, previous: state.returnView }
+        : state.returnView ? { ...state.returnView, filters: state.returnView.filters ?? action.filters } : saved;
       return {
         ...state,
         ...focusOn(state, action.id),

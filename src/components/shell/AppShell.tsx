@@ -172,8 +172,9 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
 
   // ----- Actions -----------------------------------------------------------
   const inspectResult = (id: string) => {
-    if (!visible.people.has(id)) setFilters(EMPTY_FILTERS);
-    dispatch({ type: "selectPerson", id, returnOnClose: true, filters, camera: readCamera.current?.() });
+    const hidden = !visible.people.has(id);
+    if (hidden) setFilters(EMPTY_FILTERS);
+    dispatch({ type: "selectPerson", id, returnOnClose: true, filters: hidden ? filters : undefined, camera: readCamera.current?.() });
   };
   const openAdd = () => dispatch({ type: "openPanel", panel: "add" });
   const openMe = () => { if (meId) inspectResult(meId); };
@@ -301,7 +302,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             connectMode={state.connectMode}
             pendingSourceId={state.connectMode ? meId : null}
             onNodeClickConnect={editConnection}
-            onLinkClick={(id) => { if (!showPath) dispatch({ type: "selectEdge", id }); }}
+            onLinkClick={(id) => { if (!showPath && !state.connectMode) dispatch({ type: "selectEdge", id }); }}
           />
         </div>
 

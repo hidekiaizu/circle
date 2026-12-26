@@ -177,3 +177,18 @@ it("can switch destinations from a path member or desktop search and retrace the
   expect(viaSearch.panel).toEqual(atPath.panel);
   expect(viaSearch.returnView).toEqual(atPath.returnView);
 });
+
+describe("filters cleared to show a hidden person", () => {
+  const filters = { major: "Music", year: "", residence: "", minCategory: 1 as const };
+  const select = (id: string, cleared?: typeof filters) =>
+    ({ type: "selectPerson", id, returnOnClose: true, filters: cleared }) as const;
+
+  it("are kept for the return view even when a later selection cleared them", () => {
+    expect(run([select("a"), select("b", filters)]).returnView?.filters).toEqual(filters);
+    expect(run([select("a", filters), select("b")]).returnView?.filters).toEqual(filters);
+  });
+
+  it("are absent when nothing was cleared, so closing changes no filter", () => {
+    expect(run([select("a"), select("b")]).returnView?.filters).toBeUndefined();
+  });
+});
