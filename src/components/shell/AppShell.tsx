@@ -153,7 +153,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   return (
     <main className="graph-shell relative flex flex-col bg-paper">
       <TopBar
-        people={data.people}
         me={me}
         summary={summary}
         requestCount={requestCount}

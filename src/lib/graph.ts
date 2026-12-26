@@ -1,8 +1,6 @@
-import { confirmedNetwork, mutualFriendIds } from "./mutuals";
 import { visualStrength } from "./strength";
 import {
   myCloseness,
-  type Category,
   type GraphData,
   type Person,
   type Relationship,
@@ -160,52 +158,12 @@ export function neighborsOf(
   );
 }
 
-export interface Candidate {
-  person: Person;
-  /** Whether a relationship with the anchor person exists. */
-  connected: boolean;
-  /** The viewer's own closeness for that relationship, when they have set one. */
-  category: Category | null;
-  /** How many people this candidate shares with the anchor person. */
-  mutualCount: number;
-}
-
-/**
- * Rank everyone else relative to an anchor person for the add search:
- * already-connected people first, then by shared-connection count (likely
- * ties), then alphabetically. Each entry carries the current category and
- * mutual count so the UI can render without recomputing.
- */
-export function rankCandidatesFor(
-  anchorId: string,
-  data: GraphData,
-  adjacency = confirmedNetwork(data),
-): Candidate[] {
-  // Map of otherId -> relationship with the anchor.
-  const relationshipByOther = new Map<string, Relationship>();
-  for (const r of data.relationships) {
-    if (r.personAId === anchorId) relationshipByOther.set(r.personBId, r);
-    else if (r.personBId === anchorId) relationshipByOther.set(r.personAId, r);
+/** My own connections and open requests, by the other person's id. */
+export function tiesOf(data: GraphData, me: string | null): Map<string, Relationship> {
+  const ties = new Map<string, Relationship>();
+  for (const tie of data.relationships) {
+    if (tie.personAId === me) ties.set(tie.personBId, tie);
+    else if (tie.personBId === me) ties.set(tie.personAId, tie);
   }
-
-  const candidates: Candidate[] = data.people
-    .filter((p) => p.id !== anchorId)
-    .map((person) => {
-      const mutualCount = mutualFriendIds(adjacency, anchorId, person.id).length;
-      const existing = relationshipByOther.get(person.id);
-      return {
-        person,
-        connected: existing !== undefined,
-        category: existing ? myCloseness(existing) : null,
-        mutualCount,
-      };
-    });
-
-  return candidates.sort((a, b) => {
-    const aConnected = a.connected ? 1 : 0;
-    const bConnected = b.connected ? 1 : 0;
-    if (aConnected !== bConnected) return bConnected - aConnected;
-    if (a.mutualCount !== b.mutualCount) return b.mutualCount - a.mutualCount;
-    return a.person.name.localeCompare(b.person.name);
-  });
+  return ties;
 }

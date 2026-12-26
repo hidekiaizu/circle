@@ -5,10 +5,10 @@ import Avatar from "@/components/ui/Avatar";
 import { CloseIcon, SearchIcon } from "@/components/ui/icons";
 import type { Person } from "@/lib/types";
 
-import { personContext } from "@/lib/connect";
+import { aboutEntry, directory, searchDirectory } from "@/lib/connect";
+import { useGraphStore } from "@/lib/GraphStore";
 
 interface SearchBoxProps {
-  people: Person[];
   onNewEntry: (name: string) => void;
   onPick: (id: string) => void;
   /** Focus the input on mount (used when search is revealed on mobile). */
@@ -26,7 +26,6 @@ interface SearchBoxProps {
  * keyboard path to any node: search, arrow to a result, Enter to focus it.
  */
 export default function SearchBox({
-  people,
   onPick,
   onNewEntry,
   autoFocus = false,
@@ -34,6 +33,8 @@ export default function SearchBox({
   hideLabel = false,
   className = "w-full",
 }: SearchBoxProps) {
+  const { data, claimedPersonId: me } = useGraphStore();
+  const everyone = useMemo(() => directory(data, me), [data, me]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -42,11 +43,7 @@ export default function SearchBox({
   const labelId = useId();
   const listId = useId();
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return people.filter(person => person.name.toLowerCase().includes(q)).slice(0, 8);
-  }, [people, query]);
+  const matches = useMemo(() => (query.trim() ? searchDirectory(everyone, query) : []), [everyone, query]);
 
   const pick = (person: Person) => {
     onPick(person.id);
@@ -80,7 +77,7 @@ export default function SearchBox({
         onNewEntry(query.trim());
       } else if (open && matches[Math.max(0, activeIndex)]) {
         e.preventDefault();
-        pick(matches[Math.max(0, activeIndex)]);
+        pick(matches[Math.max(0, activeIndex)].person);
       }
     } else if (e.key === "Escape") {
       if (open && query.trim()) {
@@ -174,8 +171,9 @@ export default function SearchBox({
           aria-labelledby={labelId}
           className="floating absolute z-30 mt-2 w-full animate-fade-in overflow-hidden rounded-2xl p-1.5"
         >
-          {matches.map((p, i) => {
-            const detail = personContext(p);
+          {matches.map((entry, i) => {
+            const p = entry.person;
+            const detail = p.id === me ? "You" : aboutEntry(entry);
             return (
               <li
                 key={p.id}

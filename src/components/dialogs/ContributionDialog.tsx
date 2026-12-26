@@ -5,7 +5,6 @@ import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
 import { connectionStatus, type Contribution } from "@/lib/contribution";
 import { useGraphStore } from "@/lib/GraphStore";
-import { personContext } from "@/lib/connect";
 import { makeId } from "@/lib/store-core";
 import { CATEGORY_DEFINITIONS, CATEGORY_OPTIONS, type Category, type Person, type Relationship } from "@/lib/types";
 
@@ -65,7 +64,6 @@ export default function ContributionDialog({ person, initialName, tie, onClose, 
       ? "This removes the request. They can ask again."
       : !person?.claimed ? "This removes your connection, and them too if nobody else is connected to them."
       : "This removes the line for both people and deletes the closeness each of you recorded for this connection."}</p> : <>
-      {person && <p className="text-sm text-ink-2">{personContext(person)}</p>}
       {!person && <label className="block text-sm">Their name<input className="field mt-1" maxLength={120} value={name} onChange={e => setName(e.target.value)} /></label>}
       <p className="mt-2 text-sm leading-relaxed text-ink-2">{tie
         ? (incoming ? "They say they know you. Once you confirm, everyone on Circle can see that you’re connected." : person && connectionStatus(person, tie))

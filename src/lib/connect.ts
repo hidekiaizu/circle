@@ -1,72 +1,66 @@
-import { rankCandidatesFor } from "./graph";
-import type { Category, GraphData, Person } from "./types";
+import { connectionStatus } from "./contribution";
+import { countOf } from "./count";
+import { tiesOf } from "./graph";
+import { confirmedNetwork, mutualFriendIds } from "./mutuals";
+import type { GraphData, Person, Relationship } from "./types";
 
-/** One row in the add-connection search results. */
-export interface ConnectCandidate {
+/** Someone on the map, and how they relate to me. */
+export interface Entry {
   person: Person;
-  /** Whether I already have a relationship with this person. */
-  connected: boolean;
-  /** My own closeness for that relationship, when I have set one. */
-  category: Category | null;
-  /** How many people this person shares with me. */
-  mutualCount: number;
+  /** Our connection, or the request still open between us. */
+  tie?: Relationship;
+  /** How many people we both know. */
+  inCommon: number;
 }
 
-function normalize(value: string): string {
-  return value.trim().toLowerCase();
+/** Everyone on the map, me included. */
+export function directory(data: GraphData, me: string | null): Entry[] {
+  const ties = tiesOf(data, me);
+  const network = confirmedNetwork(data);
+  return data.people.map((person) => ({
+    person,
+    tie: ties.get(person.id),
+    inCommon: me ? mutualFriendIds(network, me, person.id).length : 0,
+  }));
+}
+
+/** Without case or accents, so "ines" finds Inés. */
+function fold(text: string): string {
+  return text.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
 /**
- * How well a name matches a normalized query: 0 exact, 1 prefix of the full
- * name, 2 prefix of a later word (for example a last name), 3 substring, or
- * null for no match.
+ * How well a name matches: 0 exactly, 1 from its start, 2 from the start of a
+ * later word (a last name), 3 somewhere inside, or null if it does not.
  */
 function matchTier(name: string, query: string): number | null {
-  const normalized = normalize(name);
-  if (normalized === query) return 0;
-  if (normalized.startsWith(query)) return 1;
-  if (normalized.split(/\s+/).some((word) => word.startsWith(query))) return 2;
-  if (normalized.includes(query)) return 3;
-  return null;
+  if (name === query) return 0;
+  if (name.startsWith(query)) return 1;
+  if (name.split(/\s+/).some((word) => word.startsWith(query))) return 2;
+  return name.includes(query) ? 3 : null;
 }
 
-/**
- * Search existing Circle profiles to connect with. Excludes `meId`, matches
- * names case-insensitively by substring, and orders exact and prefix matches
- * before plain substring matches, then by mutual connections, then by name.
- * An empty query returns the top-ranked people I am not yet connected to.
- */
-export function searchConnectCandidates(
-  meId: string,
-  query: string,
-  data: GraphData,
-  limit = 8,
-): ConnectCandidate[] {
-  const ranked = rankCandidatesFor(meId, data).map(
-    ({ person, connected, category, mutualCount }) => ({ person, connected, category, mutualCount }),
-  );
-  const q = normalize(query);
+const mostInCommon = (a: Entry, b: Entry) =>
+  b.inCommon - a.inCommon || a.person.name.localeCompare(b.person.name);
 
-  if (!q) {
-    return ranked.filter((candidate) => !candidate.connected).slice(0, limit);
-  }
-
-  return ranked
-    .map((candidate) => ({ candidate, tier: matchTier(candidate.person.name, q) }))
-    .filter(
-      (entry): entry is { candidate: ConnectCandidate; tier: number } =>
-        entry.tier !== null,
-    )
-    .sort(
-      (a, b) =>
-        a.tier - b.tier ||
-        b.candidate.mutualCount - a.candidate.mutualCount ||
-        a.candidate.person.name.localeCompare(b.candidate.person.name),
-    )
+/** The best matches for a name, then whoever shares the most people with me. */
+export function searchDirectory(entries: readonly Entry[], query: string, limit = 8): Entry[] {
+  const wanted = fold(query);
+  return entries
+    .map((entry) => ({ entry, tier: matchTier(fold(entry.person.name), wanted) }))
+    .filter((match) => match.tier !== null)
+    .sort((a, b) => a.tier! - b.tier! || mostInCommon(a.entry, b.entry))
     .slice(0, limit)
-    .map((entry) => entry.candidate);
+    .map(({ entry }) => entry);
 }
 
-export function personContext(person: Person): string {
-  return person.claimed ? "On Circle" : "Not on Circle yet";
+/** People I may know but have not added yet. */
+export function suggestPeople(entries: readonly Entry[], limit = 8): Entry[] {
+  return entries.filter(({ tie }) => !tie).sort(mostInCommon).slice(0, limit);
+}
+
+/** What to say about someone under their name. */
+export function aboutEntry({ person, tie, inCommon }: Entry): string | null {
+  if (tie || !person.claimed) return connectionStatus(person, tie);
+  return inCommon ? `${countOf(inCommon, "person", "people")} in common` : null;
 }

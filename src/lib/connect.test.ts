@@ -1,38 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { searchConnectCandidates } from "./connect";
-import type { Category, GraphData, Person, Relationship } from "./types";
+import { ME, mine, person, tie } from "@/app/preview/fixtures";
+import { aboutEntry, directory, searchDirectory, suggestPeople, type Entry } from "./connect";
+import type { GraphData } from "./types";
 
-function person(id: string, name: string): Person {
-  return {
-    id,
-    name,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    claimed: true,
-  };
-}
-
-function relationship(
-  id: string,
-  personAId: string,
-  personBId: string,
-  category: Category,
-): Relationship {
-  return {
-    id,
-    personAId,
-    personBId,
-    mine: { closeness: category, kinds: [] },
-    createdAt: "x",
-    proposedByPersonId: personAId,
-    confirmed: true,
-  };
-}
-
-// "me" knows Ann (Friend) and Mia; Annabel shares two mutuals with me,
-// Joanna shares one, Anne shares none.
+// I know Ann and Mia. Annabel knows both of them, Joanna knows Ann, and
+// nobody I know knows Anne or Bo.
 const data: GraphData = {
   people: [
-    person("me", "Ann Me"),
+    person(ME, "Ann Me"),
     person("ann", "Ann"),
     person("mia", "Mia"),
     person("annabel", "Annabel"),
@@ -40,66 +15,56 @@ const data: GraphData = {
     person("anne", "Anne"),
     person("bo", "Bo Annex"),
   ],
-  relationships: [
-    relationship("r1", "me", "ann", 3),
-    relationship("r2", "me", "mia", 2),
-    relationship("r3", "annabel", "ann", 3),
-    relationship("r4", "annabel", "mia", 3),
-    relationship("r5", "joanna", "ann", 3),
-  ],
+  relationships: [mine("ann", 3), mine("mia", null), tie("annabel", "ann"), tie("annabel", "mia"), tie("joanna", "ann")],
 };
+const everyone = directory(data, ME);
+const ids = (entries: Entry[]) => entries.map((entry) => entry.person.id);
+const entryFor = (id: string) => everyone.find((entry) => entry.person.id === id)!;
 
-const ids = (results: { person: Person }[]) => results.map((r) => r.person.id);
+it("lists everyone, with my connection to them and how many people we both know", () => {
+  expect(ids(everyone)).toEqual(data.people.map(({ id }) => id));
+  expect(entryFor("ann").tie?.mine?.closeness).toBe(3);
+  expect(entryFor("annabel")).toMatchObject({ tie: undefined, inCommon: 2 });
+  expect(entryFor("joanna").inCommon).toBe(1);
+});
 
-describe("searchConnectCandidates", () => {
-  it("never returns the current user", () => {
-    expect(ids(searchConnectCandidates("me", "ann", data))).not.toContain("me");
-    expect(ids(searchConnectCandidates("me", "", data))).not.toContain("me");
-  });
+describe("searching by name", () => {
+  const search = (query: string, limit?: number) => ids(searchDirectory(everyone, query, limit));
 
-  it("matches names case-insensitively by substring after trimming", () => {
-    expect(ids(searchConnectCandidates("me", "  ANNA ", data)).sort()).toEqual([
-      "annabel",
-      "joanna",
-    ]);
-    expect(searchConnectCandidates("me", "zzz", data)).toEqual([]);
-  });
-
-  it("orders exact, then prefix, then word prefix, then substring matches", () => {
-    expect(ids(searchConnectCandidates("me", "ann", data))).toEqual([
+  it("puts an exact name first, then names that start with it, then later words, then the rest", () => {
+    expect(search("ann")).toEqual([
       "ann", // exact
-      "annabel", // prefix, 2 mutual
-      "anne", // prefix, 0 mutual
-      "bo", // word prefix ("Annex")
-      "joanna", // substring, despite 1 mutual
-    ]);
-  });
-
-  it("breaks ties within a tier by mutual count, then name", () => {
-    expect(ids(searchConnectCandidates("me", "an", data)).slice(0, 3)).toEqual([
-      "annabel",
-      "ann",
+      "annabel", // starts with it, 2 people in common
+      ME, // starts with it, nobody in common, then by name
       "anne",
+      "bo", // a later word: "Annex"
+      "joanna", // inside, despite 1 person in common
     ]);
   });
 
-  it("reports the existing category with me", () => {
-    const results = searchConnectCandidates("me", "ann", data);
-    expect(results.find((r) => r.person.id === "ann")?.category).toBe(3);
-    expect(results.find((r) => r.person.id === "annabel")?.category).toBeNull();
-    expect(results.find((r) => r.person.id === "annabel")?.mutualCount).toBe(2);
+  it("ignores case, accents, and space around the query", () => {
+    expect(search("  ANNA ")).toEqual(["annabel", "joanna"]);
+    const accented = directory({ people: [person("ines", "Inés Varga"), person("zoe", "Zoe Fontaine")], relationships: [] }, ME);
+    expect(ids(searchDirectory(accented, "ines"))).toEqual(["ines"]);
+    expect(ids(searchDirectory(accented, "Zoë"))).toEqual(["zoe"]);
   });
 
-  it("suggests only unconnected people for an empty query, best first", () => {
-    const results = searchConnectCandidates("me", "   ", data);
-    expect(ids(results)).not.toContain("ann");
-    expect(ids(results)).not.toContain("mia");
-    expect(ids(results)[0]).toBe("annabel");
-    expect(results.every((r) => r.category === null)).toBe(true);
+  it("finds nobody for a name that isn't here, and stops at the limit", () => {
+    expect(search("zzz")).toEqual([]);
+    expect(search("a", 3)).toHaveLength(3);
   });
+});
 
-  it("respects the limit", () => {
-    expect(searchConnectCandidates("me", "", data, 2)).toHaveLength(2);
-    expect(searchConnectCandidates("me", "a", data, 3)).toHaveLength(3);
-  });
+it("suggests people I have no connection or request with, most in common first", () => {
+  const others = everyone.filter((entry) => entry.person.id !== ME);
+  expect(ids(suggestPeople(others))).toEqual(["annabel", "joanna", "anne", "bo"]);
+  expect(suggestPeople(others, 2)).toHaveLength(2);
+});
+
+it("says under a name where we stand, or else how many people we both know", () => {
+  expect(aboutEntry(entryFor("ann"))).toBe("You know each other");
+  expect(aboutEntry(entryFor("annabel"))).toBe("2 people in common");
+  expect(aboutEntry(entryFor("joanna"))).toBe("1 person in common");
+  expect(aboutEntry(entryFor("bo"))).toBeNull();
+  expect(aboutEntry({ person: person("jo", "Jo", false), tie: mine("jo", null, false), inCommon: 0 })).toBe("Not on Circle yet");
 });

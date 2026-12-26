@@ -1,211 +1,77 @@
 import { describe, expect, it } from "vitest";
-import {
-  focusNodeIds,
-  neighborsOf,
-  rankCandidatesFor,
-  toForceGraphData,
-} from "./graph";
+import { ME, mine, person, tie } from "@/app/preview/fixtures";
+import { focusNodeIds, neighborsOf, tiesOf, toForceGraphData } from "./graph";
 import { NEUTRAL_STRENGTH } from "./strength";
-import type { Category, GraphData, Person, Relationship } from "./types";
-
-function person(id: string, name: string): Person {
-  return {
-    id,
-    name,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    claimed: true,
-  };
-}
-
-function relationship(
-  id: string,
-  personAId: string,
-  personBId: string,
-  category: Category,
-): Relationship {
-  return {
-    id,
-    personAId,
-    personBId,
-    mine: { closeness: category, kinds: [] },
-    createdAt: "x",
-    proposedByPersonId: personAId,
-    confirmed: true,
-  };
-}
+import type { GraphData } from "./types";
 
 const data: GraphData = {
-  people: [
-    person("a", "Alice"),
-    person("b", "Bob"),
-    person("c", "Cara"),
-    person("d", "Devon"),
-  ],
-  relationships: [
-    relationship("r1", "a", "b", 3),
-    relationship("r2", "a", "c", 5),
-    relationship("r3", "b", "c", 2),
-    relationship("r4", "c", "d", 4),
-  ],
+  people: [person(ME, "Alice"), person("bob", "Bob"), person("cara", "Cara"), person("devon", "Devon")],
+  relationships: [mine("bob", 3), mine("cara", 5), tie("bob", "cara"), tie("cara", "devon")],
 };
+const names = (id: string, graph = data) => neighborsOf(id, graph).map((neighbor) => neighbor.person.name);
 
-describe("neighborsOf", () => {
-  it("finds neighbors in either edge direction, strongest first", () => {
-    const neighbors = neighborsOf("a", data);
-    expect(neighbors.map((neighbor) => neighbor.person.id)).toEqual(["c", "b"]);
+describe("who someone knows", () => {
+  it("lists my closest connections first", () => {
+    expect(names(ME)).toEqual(["Cara", "Bob"]);
   });
 
-  it("orders equally close and unrated neighbors by name", () => {
-    const others: GraphData = {
-      people: data.people,
-      relationships: [
-        { ...relationship("r1", "a", "d", 3), mine: undefined },
-        { ...relationship("r2", "a", "c", 3), mine: undefined },
-        relationship("r3", "a", "b", 1),
-      ],
-    };
-    expect(neighborsOf("a", others).map((neighbor) => neighbor.person.id)).toEqual(["b", "c", "d"]);
+  it("puts equally close and unrated ones in order of name, after those I rated", () => {
+    expect(names(ME, { ...data, relationships: [mine("devon", null), mine("cara", null), mine("bob", 1)] })).toEqual(["Bob", "Cara", "Devon"]);
+    expect(names("cara")).toEqual(["Alice", "Bob", "Devon"]);
   });
 
-  it("returns empty for an isolated person", () => {
-    const isolated: GraphData = {
-      people: [person("z", "Zed")],
-      relationships: [],
-    };
-    expect(neighborsOf("z", isolated)).toHaveLength(0);
+  it("is empty for someone without connections, or whose other end isn't visible", () => {
+    expect(names(ME, { people: data.people, relationships: [] })).toEqual([]);
+    expect(names(ME, { people: data.people, relationships: [mine("ghost", 3)] })).toEqual([]);
   });
 });
 
-describe("focusNodeIds", () => {
-  it("includes only the anchor and its visible direct neighbors", () => {
-    const graph = toForceGraphData(data);
-    expect([...focusNodeIds("a", graph)].sort()).toEqual(["a", "b", "c"]);
-    graph.links = graph.links.filter((link) => link.id === "r1");
-    expect([...focusNodeIds("b", graph)].sort()).toEqual(["a", "b"]);
-  });
+it("finds my own connections by the other person, whichever way round they are stored", () => {
+  const { relationships } = data;
+  const ties = tiesOf({ ...data, relationships: [...relationships, { ...tie("devon", ME), confirmed: false }] }, ME);
+  expect([...ties.keys()]).toEqual(["bob", "cara", "devon"]);
+  expect(ties.get("bob")).toBe(relationships[0]);
+  expect(tiesOf(data, null).size).toBe(0);
 });
 
-describe("rankCandidatesFor", () => {
-  it("excludes the anchor and includes everyone else", () => {
-    const ranked = rankCandidatesFor("a", data);
-    expect(ranked.map((candidate) => candidate.person.id).sort()).toEqual([
-      "b",
-      "c",
-      "d",
-    ]);
-  });
-
-  it("reports the current category with the anchor", () => {
-    const ranked = rankCandidatesFor("a", data);
-    const bob = ranked.find((candidate) => candidate.person.id === "b");
-    const devon = ranked.find((candidate) => candidate.person.id === "d");
-    expect(bob?.category).toBe(3);
-    expect(devon?.category).toBeNull();
-  });
-
-  it("puts connected people before unconnected people", () => {
-    const ranked = rankCandidatesFor("a", data);
-    expect(ranked[ranked.length - 1].person.id).toBe("d");
-  });
-
-  it("ranks unconnected candidates by mutual count", () => {
-    const graph: GraphData = {
-      people: [
-        person("x", "X"),
-        person("m", "M"),
-        person("n", "N"),
-        person("p", "P"),
-        person("q", "Q"),
-      ],
-      relationships: [
-        relationship("e1", "x", "m", 3),
-        relationship("e2", "x", "n", 3),
-        relationship("e3", "p", "m", 3),
-      ],
-    };
-    const ranked = rankCandidatesFor("x", graph);
-    const unconnected = ranked.filter((candidate) => candidate.category == null);
-    expect(unconnected[0].person.id).toBe("p");
-    expect(unconnected[0].mutualCount).toBe(1);
-  });
-
+it("focuses on someone and the people directly around them", () => {
+  const graph = toForceGraphData(data);
+  expect([...focusNodeIds(ME, graph)].sort()).toEqual(["bob", "cara", ME]);
+  graph.links[0].source = graph.nodes[0]; // As the simulation leaves them.
+  expect([...focusNodeIds("bob", graph)].sort()).toEqual(["bob", "cara", ME]);
 });
 
 describe("toForceGraphData", () => {
-  it("gives nodes distinct finite positions before the simulation starts", () => {
-    const graph = toForceGraphData(data);
-    const positions = graph.nodes.map((node) => `${node.x},${node.y}`);
-
-    expect(graph.nodes.every((node) => Number.isFinite(node.x) && Number.isFinite(node.y))).toBe(true);
-    expect(new Set(positions).size).toBe(graph.nodes.length);
+  it("gives everyone a different place before the simulation starts", () => {
+    const { nodes } = toForceGraphData(data);
+    expect(nodes.every((node) => Number.isFinite(node.x) && Number.isFinite(node.y))).toBe(true);
+    expect(new Set(nodes.map((node) => `${node.x},${node.y}`)).size).toBe(nodes.length);
   });
 
-  it("retains existing node positions when graph data changes", () => {
-    const before = toForceGraphData(data);
-    before.nodes[0].x = 42;
-    before.nodes[0].y = -17;
-    const after = toForceGraphData(data, before);
-    expect(after.nodes[0]).toMatchObject({ id: "a", x: 42, y: -17 });
-    expect(after.nodes[0]).not.toBe(before.nodes[0]);
+  it("draws my own relationships with my own closeness, and all others alike", () => {
+    const { links } = toForceGraphData(data);
+    expect(links.map((link) => link.strength)).toEqual([0.5, 1, NEUTRAL_STRENGTH, NEUTRAL_STRENGTH]);
   });
 
-  it("draws the viewer's own rated relationships with their own closeness", () => {
-    const graph = toForceGraphData(data);
-    expect(graph.nodes).toHaveLength(4);
-    expect(graph.links).toHaveLength(4);
-    expect(graph.links.find((candidate) => candidate.id === "r2")?.strength).toBe(1);
+  it("puts nothing on a link beyond its ends, drawn strength, and confirmation", () => {
+    for (const link of toForceGraphData(data).links) {
+      expect(Object.keys(link).sort()).toEqual(["confirmed", "id", "source", "strength", "target"]);
+    }
   });
 
-  it("draws every other relationship with the same neutral strength", () => {
-    const others: GraphData = {
-      people: data.people,
-      relationships: data.relationships.map((entry) => ({
-        id: entry.id,
-        personAId: entry.personAId,
-        personBId: entry.personBId,
-        createdAt: entry.createdAt,
-        proposedByPersonId: null,
-        confirmed: true,
-      })),
-    };
-    const strengths = toForceGraphData(others).links.map((link) => link.strength);
-    expect(new Set(strengths)).toEqual(new Set([NEUTRAL_STRENGTH]));
-  });
-
-  it("puts nothing on a link beyond its endpoints, drawn strength, and acknowledgment", () => {
-    const [link] = toForceGraphData(data).links;
-    expect(Object.keys(link).sort()).toEqual(["confirmed", "id", "source", "strength", "target"]);
-  });
-
-  it("is not affected by mutual connections", () => {
+  it("is not affected by having people in common", () => {
     // Shared context must never make a relationship look stronger.
-    const twins: GraphData = {
-      people: [
-        person("a", "Alice"),
-        person("b", "Bob"),
-        person("c", "Cam"),
-      ],
-      relationships: [relationship("r", "a", "b", 2), relationship("s", "a", "c", 2), relationship("t", "b", "c", 2)],
-    };
-    expect(toForceGraphData(twins).links[0].strength).toBe(0.25);
+    const triangle = [mine("bob", 2), mine("cara", 2), tie("bob", "cara")];
+    expect(toForceGraphData({ ...data, relationships: triangle }).links[0].strength).toBe(0.25);
   });
 
-  it("carries claim and pending rendering metadata", () => {
-    const pending = relationship("pending", "a", "b", 1);
-    pending.confirmed = false;
-    const graph = toForceGraphData({
-      people: [person("a", "Alice"), { ...person("b", "Bob"), claimed: false }],
-      relationships: [pending],
-    });
-    expect(graph.nodes[1]).toMatchObject({ claimed: false });
-    expect(graph.links[0]).toMatchObject({ confirmed: false });
+  it("keeps who hasn't joined and what isn't confirmed", () => {
+    const graph = toForceGraphData({ people: [person(ME, "Alice"), person("jo", "Jo", false)], relationships: [mine("jo", null, false)] });
+    expect(graph.nodes[1].claimed).toBe(false);
+    expect(graph.links[0].confirmed).toBe(false);
   });
 
-  it("drops links that reference missing nodes", () => {
-    const broken: GraphData = {
-      people: [person("a", "Alice")],
-      relationships: [relationship("r", "a", "ghost", 3)],
-    };
-    expect(toForceGraphData(broken).links).toHaveLength(0);
+  it("drops links to people who aren't there", () => {
+    expect(toForceGraphData({ people: [person(ME, "Alice")], relationships: [mine("ghost", 3)] }).links).toEqual([]);
   });
 });

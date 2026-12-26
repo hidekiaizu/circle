@@ -8,7 +8,6 @@ import type { Person } from "@/lib/types";
 import SearchBox from "./SearchBox";
 
 export interface TopBarProps {
-  people: Person[];
   me: Person | null;
   /** Shown beside the wordmark, e.g. "24 people · 31 connections". */
   summary: string;
@@ -34,7 +33,6 @@ export interface TopBarProps {
  * phones it is a slim bar with the wordmark and the account menu.
  */
 export default function TopBar({
-  people,
   me,
   summary,
   requestCount,
@@ -100,7 +98,7 @@ export default function TopBar({
 
         {/* Search (desktop) */}
         <div className="pointer-events-auto hidden w-80 lg:block xl:w-96">
-          <SearchBox people={people} onNewEntry={onNewEntry} onPick={onPickPerson} hideLabel />
+          <SearchBox onNewEntry={onNewEntry} onPick={onPickPerson} hideLabel />
         </div>
 
         {/* Actions */}
@@ -126,7 +124,7 @@ export default function TopBar({
 
       {searchOpen && (
         <div className="px-3 pb-3 lg:hidden">
-          <SearchBox people={people} onNewEntry={onNewEntry} onPick={onPickPerson} onDismiss={onCloseSearch} autoFocus hideLabel />
+          <SearchBox onNewEntry={onNewEntry} onPick={onPickPerson} onDismiss={onCloseSearch} autoFocus hideLabel />
         </div>
       )}
     </header>
