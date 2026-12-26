@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import Avatar, { toneFor } from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
 import { useGraphStore } from "@/lib/GraphStore";
 import { answerRequest, connectionStatus, incomingRequests } from "@/lib/contribution";
-import PanelSheet from "./PanelSheet";
+import Panel from "./Panel";
 
 /** Connections other people reported that are waiting for my answer. */
 export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }: {
@@ -17,7 +17,6 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
   const { data, claimedPersonId: me, contribute } = useGraphStore();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const id = useId();
   const rows = incomingRequests(data, me);
   const peopleById = new Map(data.people.map(person => [person.id, person]));
   const visibleRows = rows.flatMap(tie => {
@@ -34,14 +33,7 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Couldn’t save that. Try again."); }
     finally { setPending(null); }
   }
-  return <PanelSheet
-    labelledBy={id}
-    onClose={onClose}
-    desktop="popover"
-    mobileHeight="max-h-[85dvh]"
-    title={<>
-    <h2 id={id} className="font-display text-3xl">Requests</h2>
-  </>}>
+  return <Panel title="Requests" subject="requests" cover="max-md:max-h-[85dvh]" onClose={onClose}>
     {error && <p role="alert" className="mb-3 text-sm text-danger">{error}</p>}
     {rows.length > 0 && <p className="mb-3 text-sm text-ink-2">Once you confirm, everyone on Circle can see that you’re connected.</p>}
     {!rows.length && <p className="py-3 text-sm text-ink-2">Nothing to answer right now.</p>}
@@ -60,5 +52,5 @@ export default function RequestsPanel({ onClose, onProfile, onEdit, onChanged }:
         </div>
       </li>;
     })}</ul>
-  </PanelSheet>;
+  </Panel>;
 }

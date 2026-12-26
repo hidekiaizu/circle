@@ -161,8 +161,8 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
                 onClose={close}
               />
             )}
-            {/* Panels float over this, so keep their place free. */}
-            {me && panel && <div aria-hidden className={`shrink-0 md:w-96 ${person ? "max-md:h-[66dvh]" : "max-md:hidden"}`} />}
+            {/* A profile floats over this, so keep its place free. */}
+            {person && <div aria-hidden className="shrink-0 max-md:h-[66dvh] md:w-96" />}
           </div>
 
           {me && !person && !(starting && !request) && (
