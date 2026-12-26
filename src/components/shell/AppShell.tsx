@@ -2,18 +2,16 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import ContributionDialog from "@/components/dialogs/ContributionDialog";
 import GraphCanvas from "@/components/graph/GraphCanvas";
 import type { MapHandle } from "@/components/graph/useMapCamera";
 import AddPanel from "@/components/panels/AddPanel";
-import InspectPanel from "@/components/panels/InspectPanel";
+import ProfilePanel from "@/components/panels/ProfilePanel";
 import RequestsPanel from "@/components/panels/RequestsPanel";
 import Button from "@/components/ui/Button";
 import { firstRequest, incomingRequests } from "@/lib/contribution";
 import { explorerReducer, openedByLink } from "@/lib/explorer-state";
 import { tiesOf } from "@/lib/graph";
 import { useGraphStore } from "@/lib/GraphStore";
-import { findRelationship } from "@/lib/store-core";
 import MapControls from "./MapControls";
 import StartCard from "./StartCard";
 import TopBar, { AddButton, RequestsButton } from "./TopBar";
@@ -29,8 +27,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const router = useRouter();
   const { data, hydrated, error, retry, claimedPersonId: meId } = useGraphStore();
   const [{ panel, view }, dispatch] = useReducer(explorerReducer, useSearchParams(), openedByLink);
-  /** Whose connection with me is being changed. */
-  const [editing, setEditing] = useState<string | null>(null);
   const [drawn, setDrawn] = useState(false);
   const map = useRef<MapHandle>(null);
   const clearArea = useRef<HTMLDivElement>(null);
@@ -46,7 +42,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
   const me = (meId && people.get(meId)) || null;
   // Someone may leave Circle while their profile is open here.
   const person = panel?.kind === "person" ? people.get(panel.id) : undefined;
-  const target = people.get(editing ?? "");
   const requestCount = incomingRequests(data, meId).length;
   const request = firstRequest(data, meId);
   const alone = useMemo(() => tiesOf(data, meId).size === 0, [data, meId]);
@@ -137,19 +132,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
               />
             )}
             {me && panel?.kind === "requests" && <RequestsPanel onPerson={inspect} onDone={setToast} onClose={close} />}
-            {person && (
-              <InspectPanel
-                key={person.id}
-                person={person}
-                data={data}
-                onSelectPerson={inspect}
-                onEdit={setEditing}
-                onSignOut={() => void signOut()}
-                onClose={close}
-              />
-            )}
-            {/* A profile floats over this, so keep its place free. */}
-            {person && <div aria-hidden className="shrink-0 max-md:h-[66dvh] md:w-96" />}
+            {person && <ProfilePanel person={person} onPerson={inspect} onDone={setToast} onSignOut={() => void signOut()} onClose={close} />}
           </div>
 
           {me && !person && !(starting && !request) && (
@@ -168,25 +151,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         {error && (
           <div role="alert" className="floating pointer-events-auto flex items-center gap-1 rounded-full py-1 pr-1 pl-5 text-[15px]">
             {error}
-            <Button variant="ghost" onClick={retry}>Try again</Button>
+            <Button variant="plain" onClick={retry}>Try again</Button>
           </div>
         )}
         <p role="status" className={toast ? "animate-fade-in rounded-full bg-ink px-5 py-2.5 text-center text-[15px] font-medium text-surface shadow-float" : "sr-only"}>{toast}</p>
       </div>
-
-      {me && target && (
-        <ContributionDialog
-          key={target.id}
-          person={target}
-          tie={findRelationship(data, me.id, target.id)}
-          onClose={() => setEditing(null)}
-          onSaved={(_, message, removed) => {
-            setEditing(null);
-            setToast(message);
-            if (removed && !target.claimed) close(); // They are gone from the map.
-          }}
-        />
-      )}
     </main>
   );
 }

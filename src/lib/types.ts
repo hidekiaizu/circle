@@ -40,17 +40,6 @@ export const CATEGORY_DEFINITIONS: Record<Category, string> = {
   5: "One of the people you rely on most; frequent contact and deep trust.",
 };
 
-/** Ordered list of categories for building menus. */
-export const CATEGORY_OPTIONS: {
-  value: Category;
-  label: string;
-  definition: string;
-}[] = ([1, 2, 3, 4, 5] as Category[]).map((value) => ({
-  value,
-  label: CATEGORY_LABELS[value],
-  definition: CATEGORY_DEFINITIONS[value],
-}));
-
 export function isCategory(value: number): value is Category {
   return value >= 1 && value <= 5 && Number.isInteger(value);
 }
