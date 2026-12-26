@@ -150,41 +150,6 @@ describe("rankCandidatesFor", () => {
     expect(unconnected[0].mutualCount).toBe(1);
   });
 
-  it("blends graph proximity and shared attributes into explainable reasons", () => {
-    const anchor = {
-      ...person("x", "X"),
-      attributes: {
-        major: "Computer Science",
-        year: "2029",
-        clubs: ["ScottyLabs"],
-      },
-    };
-    const shared = {
-      ...person("p", "Profile match"),
-      attributes: {
-        major: "computer science",
-        year: "2029",
-        clubs: ["scottylabs"],
-      },
-    };
-    const graph: GraphData = {
-      people: [anchor, shared, person("m", "Mutual")],
-      relationships: [
-        relationship("xm", "x", "m", 3),
-        relationship("pm", "p", "m", 3),
-      ],
-    };
-    const candidate = rankCandidatesFor("x", graph).find(
-      (value) => value.person.id === "p",
-    );
-    expect(candidate?.score).toBe(4);
-    expect(candidate?.reasons).toEqual([
-      "1 mutual",
-      "same major",
-      "same year",
-      "both in scottylabs",
-    ]);
-  });
 });
 
 describe("toForceGraphData", () => {

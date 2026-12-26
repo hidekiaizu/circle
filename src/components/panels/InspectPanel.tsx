@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { neighborsOf, rankCandidatesFor } from "@/lib/graph";
+import { useId, useState } from "react";
+import { neighborsOf } from "@/lib/graph";
 import {
   connectionSummary,
   NEIGHBOR_SORT_OPTIONS,
@@ -71,15 +71,6 @@ export default function InspectPanel({
   const neighbors = neighborsOf(person.id, data);
   const rows = sortNeighbors(person.id, neighbors, sortMode, data);
   const summary = connectionSummary(neighbors);
-  const recommendations = useMemo(
-    () =>
-      // Suggestions are for the viewer, so they belong on the viewer's own profile.
-      !isOwner ? [] : rankCandidatesFor(person.id, data)
-        .filter((candidate) => !candidate.connected && candidate.score > 0)
-        .slice(0, 5),
-    [data, person.id, isOwner],
-  );
-
   const editProfile = () => {
     setDraft(savedProfile());
     setSaveError("");
@@ -241,24 +232,6 @@ export default function InspectPanel({
             </ul>
           )}
         </section>
-
-        {recommendations.length > 0 && (
-          <section className="mt-6">
-            <h3 className="eyebrow">People you might know</h3>
-            <ul className="mt-2 space-y-2">
-              {recommendations.map((candidate) => (
-                <li key={candidate.person.id}>
-                  <button onClick={() => onSelectPerson(candidate.person.id)} className="w-full rounded-xl border border-line p-3 text-left transition-colors hover:border-line-strong hover:bg-sunken">
-                    <span className="block text-sm font-medium">{candidate.person.name}</span>
-                    <span className="mt-1 flex flex-wrap gap-1">
-                      {candidate.reasons.map((reason) => <span key={reason} className="rounded-full bg-sunken px-2 py-0.5 text-[11px] text-ink-2">{reason}</span>)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </div>
     </PanelSheet>
     {confirmingDelete && (

@@ -192,12 +192,10 @@ export interface Candidate {
   category: Category | null;
   /** How many people this candidate shares with the anchor person. */
   mutualCount: number;
-  score: number;
-  reasons: string[];
 }
 
 /**
- * Rank everyone else relative to an anchor person for the connections editor:
+ * Rank everyone else relative to an anchor person for the add search:
  * already-connected people first, then by shared-connection count (likely
  * ties), then alphabetically. Each entry carries the current category and
  * mutual count so the UI can render without recomputing.
@@ -207,9 +205,6 @@ export function rankCandidatesFor(
   data: GraphData,
   adjacency = confirmedNetwork(data),
 ): Candidate[] {
-  const anchor = data.people.find(person => person.id === anchorId);
-  const anchorClubs = new Set((anchor?.attributes?.clubs ?? []).map(club => club.trim().toLowerCase()));
-
   // Map of otherId -> relationship with the anchor.
   const relationshipByOther = new Map<string, Relationship>();
   for (const r of data.relationships) {
@@ -221,38 +216,12 @@ export function rankCandidatesFor(
     .filter((p) => p.id !== anchorId)
     .map((person) => {
       const mutualCount = mutualFriendIds(adjacency, anchorId, person.id).length;
-      const reasons: string[] = [];
-      if (mutualCount > 0) reasons.push(`${mutualCount} mutual${mutualCount === 1 ? "" : "s"}`);
-      const sharedFields = [
-        ["major", "same major"],
-        ["year", "same year"],
-        ["residence", "same residence"],
-        ["hometown", "same hometown"],
-      ] as const;
-      let sharedScore = 0;
-      for (const [field, label] of sharedFields) {
-        const left = anchor?.attributes?.[field]?.trim().toLowerCase();
-        const right = person.attributes?.[field]?.trim().toLowerCase();
-        if (left && right && left === right) {
-          reasons.push(label);
-          sharedScore += 1;
-        }
-      }
-      const sharedClubs = (person.attributes?.clubs ?? []).filter((club) =>
-        anchorClubs.has(club.trim().toLowerCase()),
-      );
-      if (sharedClubs.length) {
-        reasons.push(`both in ${sharedClubs[0]}`);
-        sharedScore += 1;
-      }
       const existing = relationshipByOther.get(person.id);
       return {
         person,
         connected: existing !== undefined,
         category: existing ? myCloseness(existing) : null,
         mutualCount,
-        score: mutualCount + sharedScore,
-        reasons,
       };
     });
 
@@ -260,7 +229,7 @@ export function rankCandidatesFor(
     const aConnected = a.connected ? 1 : 0;
     const bConnected = b.connected ? 1 : 0;
     if (aConnected !== bConnected) return bConnected - aConnected;
-    if (a.score !== b.score) return b.score - a.score;
+    if (a.mutualCount !== b.mutualCount) return b.mutualCount - a.mutualCount;
     return a.person.name.localeCompare(b.person.name);
   });
 }
