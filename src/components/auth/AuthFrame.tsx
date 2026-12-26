@@ -30,7 +30,8 @@ function AtlasMark({ className = "" }: { className?: string }) {
 
 /**
  * The frame around sign-in and invitation: the wordmark and a line about what
- * Circle is on one side, the form on the other. Stacks on phones.
+ * Circle is on one side, the form on the other. On phones the first side
+ * shrinks to one line so the form is what people see.
  */
 export default function AuthFrame({
   eyebrow,
@@ -43,11 +44,12 @@ export default function AuthFrame({
 }) {
   return (
     <main className="flex min-h-dvh flex-col bg-paper pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] lg:flex-row">
-      <section className="flex flex-col justify-between px-6 pt-8 lg:w-[54%] lg:px-14 lg:py-12">
+      <section className="flex flex-col justify-between px-6 pt-6 lg:w-[54%] lg:px-14 lg:py-12">
         <p className="font-display text-3xl leading-none text-ink">Circle</p>
-        <div className="mt-6 lg:mt-0">
-          <AtlasMark className="hidden w-full max-w-xl lg:block" />
-          <p className="max-w-md font-display text-[2rem] leading-[1.1] text-ink lg:mt-8 lg:text-[2.75rem]">
+        <p className="mt-1.5 text-sm text-ink-2 lg:hidden">A shared map of who knows whom.</p>
+        <div className="hidden lg:block">
+          <AtlasMark className="w-full max-w-xl" />
+          <p className="mt-8 max-w-md font-display text-[2.75rem] leading-[1.1] text-ink">
             A shared map of who knows whom.
           </p>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-2">
@@ -57,7 +59,7 @@ export default function AuthFrame({
         <p className="hidden text-xs text-ink-3 lg:block">Carnegie Mellon</p>
       </section>
 
-      <section className="flex flex-1 items-start justify-center px-6 py-8 lg:items-center lg:border-l lg:border-line lg:bg-surface lg:px-14">
+      <section className="flex flex-1 items-start justify-center px-6 py-6 lg:items-center lg:border-l lg:border-line lg:bg-surface lg:px-14 lg:py-8">
         <div className="w-full max-w-sm">
           <p className="eyebrow">{eyebrow}</p>
           <h1 className="mt-1 font-display text-[2rem] leading-tight text-ink">{title}</h1>

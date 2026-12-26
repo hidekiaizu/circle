@@ -50,7 +50,7 @@ export default function SignIn() {
       </form>
       <p className="mt-6 border-t border-line pt-4 text-sm leading-relaxed text-ink-2">
         New here? Circle is invite-only. Open the link a friend sent you to
-        claim your place on the map.
+        create your account.
       </p>
     </AuthFrame>
   );

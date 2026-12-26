@@ -10,9 +10,12 @@ export async function POST(request: Request) {
   const username = typeof body?.username === "string" ? normalizeUsername(body.username) : "";
   const password = typeof body?.password === "string" ? body.password : "";
   const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!/^[a-f0-9]{64}$/.test(token) || !validUsername(username) || !validPassword(password) || !name || name.length > 120) {
-    return NextResponse.json({ error: "Check the name, username, and password." }, { status: 400 });
-  }
+  const problem = !/^[a-f0-9]{64}$/.test(token) ? "This invitation is invalid, expired, or already used."
+    : !name || name.length > 120 ? "Enter your name, up to 120 characters."
+    : !validUsername(username) ? "Usernames are 3 to 24 letters, numbers, or underscores."
+    : !validPassword(password) ? "Passwords are 12 to 128 characters."
+    : null;
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const passwordHash = await hashPassword(password);
   try {
     const personId = await db.$transaction(async (tx) => {
@@ -36,6 +39,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "That username is already taken. Try another one." }, { status: 409 });
     }
     console.error("Claiming a profile failed", error);
-    return NextResponse.json({ error: "Could not claim this profile. Try again in a moment." }, { status: 500 });
+    return NextResponse.json({ error: "Could not create your account. Try again in a moment." }, { status: 500 });
   }
 }
