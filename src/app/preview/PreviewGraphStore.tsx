@@ -74,9 +74,9 @@ export function PreviewGraphStoreProvider({ children }: { children: React.ReactN
       claimedPersonId: ME,
       reload: async () => {},
       contribute: async change => apply(current => applyContribution(current, ME, change)),
-      renamePerson: (id, name) => apply((current) => renamePerson(current, id, name)),
+      updateProfile: async ({ name, ...attributes }) =>
+        apply((current) => setAttributes(renamePerson(current, ME, name), ME, attributes)),
       deleteProfile: async () => "Deleting is turned off in the design preview.",
-      setAttributes: (id, attributes) => apply((current) => setAttributes(current, id, attributes)),
     }),
     [apply, data],
   );

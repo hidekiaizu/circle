@@ -11,7 +11,7 @@ async function request<T>(url: string, body?: unknown): Promise<T> {
   }
   if (response.status === 403) throw new Error("This action is no longer available. Reopen the connection and try again.");
   const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(result?.error ?? "Could not save Circle.");
+  if (!response.ok || result === null) throw new Error(result?.error ?? "Could not save Circle.");
   return result as T;
 }
 

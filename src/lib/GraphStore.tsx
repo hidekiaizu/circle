@@ -11,24 +11,24 @@ import {
 } from "react";
 import type { GraphData, PersonAttributes } from "./types";
 import { emptyGraph, renamePerson, setAttributes as applyAttributes } from "./store-core";
-import { canEditProfile } from "./permissions";
 import { applyContribution, type Contribution } from "./contribution";
 import { GraphApiRepository } from "./GraphApiRepository";
 
 export interface GraphStoreValue {
   data: GraphData;
+  /** Whether the graph has arrived. Stays false while a failed first load is retried. */
   hydrated: boolean;
   loading: boolean;
   error: string | null;
   claimedPersonId: string | null;
   contribute: (change: Contribution) => Promise<void>;
-  renamePerson: (personId: string, name: string) => void;
+  /** Save the signed-in member's own profile. Rejects, changing nothing, if the server refuses it. */
+  updateProfile: (profile: PersonAttributes & { name: string }) => Promise<void>;
   /**
    * Permanently delete the signed-in member's profile. Resolves to an error
    * message, or null on success (the page then leaves for the sign-in screen).
    */
   deleteProfile: (password: string) => Promise<string | null>;
-  setAttributes: (personId: string, attributes: PersonAttributes) => void;
   reload: () => Promise<void>;
 }
 
@@ -40,6 +40,7 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
   const [data, setData] = useState<GraphData>(emptyGraph);
   const dataRef = useRef(data);
   const [loading, setLoading] = useState(true);
+  const [hydrated, setHydrated] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [claimedPersonId, setClaimedPersonId] = useState<string | null>(null);
 
@@ -53,6 +54,7 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
       ]);
       if (version !== readVersion.current) return;
       setError(null);
+      setHydrated(true);
       setClaimedPersonId(session.personId);
       // The endpoint returns a JSON projection. Skip a render of every open
       // surface when polling delivers the same projection again.
@@ -61,6 +63,7 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
         setData(graph);
       }
     } catch (cause) {
+      if (version !== readVersion.current) return;
       setError(cause instanceof Error ? cause.message : "Unable to load Circle.");
     } finally {
       setLoading(false);
@@ -78,28 +81,9 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
     };
   }, [reload, repository]);
 
-  const optimistic = useCallback(
-    (
-      transform: (current: GraphData) => GraphData,
-      write: (next: GraphData, before: GraphData) => Promise<void>,
-    ) => {
-      const before = dataRef.current;
-      const next = transform(before);
-      if (next === before) return false;
-      dataRef.current = next;
-      setData(next);
-      void write(next, before).catch((cause) => {
-        setError(cause instanceof Error ? cause.message : "A shared update failed.");
-        void reload();
-      });
-      return true;
-    },
-    [reload],
-  );
-
   const value: GraphStoreValue = {
     data,
-    hydrated: !loading,
+    hydrated,
     loading,
     error,
     claimedPersonId,
@@ -117,19 +101,14 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
       dataRef.current = next;
       setData(next);
     },
-    renamePerson: useCallback(
-      (id, name) => {
-        if (!canEditProfile(claimedPersonId, id)) return;
-        optimistic(
-          (current) => renamePerson(current, id, name),
-          async (next) => {
-            const person = next.people.find((candidate) => candidate.id === id);
-            if (person) await repository.updatePerson(id, { name: person.name });
-          },
-        );
-      },
-      [claimedPersonId, optimistic, repository],
-    ),
+    updateProfile: async ({ name, ...attributes }) => {
+      if (!claimedPersonId) throw new Error("Sign in to edit your profile.");
+      await repository.updatePerson(claimedPersonId, { name, ...attributes });
+      ++readVersion.current;
+      const next = applyAttributes(renamePerson(dataRef.current, claimedPersonId, name), claimedPersonId, attributes);
+      dataRef.current = next;
+      setData(next);
+    },
     deleteProfile: useCallback(
       async (password) => {
         if (!claimedPersonId) return "Please sign in again.";
@@ -142,16 +121,6 @@ export function GraphStoreProvider({ children }: { children: React.ReactNode }) 
         return null;
       },
       [claimedPersonId, repository],
-    ),
-    setAttributes: useCallback(
-      (id, attributes) => {
-        if (!canEditProfile(claimedPersonId, id)) return;
-        optimistic(
-          (current) => applyAttributes(current, id, attributes),
-          () => repository.updatePerson(id, attributes),
-        );
-      },
-      [claimedPersonId, optimistic, repository],
     ),
   };
 

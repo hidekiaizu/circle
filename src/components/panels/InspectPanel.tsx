@@ -49,41 +49,52 @@ export default function InspectPanel({
 }: InspectPanelProps) {
   const {
     claimedPersonId,
-    renamePerson,
+    updateProfile,
     deleteProfile,
-    setAttributes,
   } = useGraphStore();
   const isOwner = claimedPersonId === person.id;
   const titleId = useId();
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [inviteUrl, setInviteUrl] = useState("");
   const [inviteError, setInviteError] = useState("");
   const [copied, setCopied] = useState(false);
   const [sortMode, setSortMode] = useState<NeighborSort>("closeness");
   const direct = findRelationship(data, claimedPersonId ?? "", person.id);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [draft, setDraft] = useState(() => ({
+  const savedProfile = () => ({
     name: person.name,
     major: person.attributes?.major ?? "",
     year: person.attributes?.year ?? "",
     residence: person.attributes?.residence ?? "",
     hometown: person.attributes?.hometown ?? "",
     clubs: person.attributes?.clubs?.join(", ") ?? "",
-  }));
+  });
+  const [draft, setDraft] = useState(savedProfile);
 
   const neighbors = neighborsOf(person.id, data);
   const rows = sortNeighbors(person.id, neighbors, sortMode, data, network);
   const summary = connectionSummary(neighbors);
   const recommendations = useMemo(
     () =>
-      rankCandidatesFor(person.id, data, network)
+      // Suggestions are for the viewer, so they belong on the viewer's own profile.
+      !isOwner ? [] : rankCandidatesFor(person.id, data, network)
         .filter((candidate) => !candidate.connected && candidate.score > 0)
         .slice(0, 5),
-    [data, person.id, network],
+    [data, person.id, network, isOwner],
   );
 
-  const saveProfile = () => {
-    if (!isOwner) return;
-    renamePerson(person.id, draft.name);
+  const editProfile = () => {
+    setDraft(savedProfile());
+    setSaveError("");
+    setEditing(true);
+  };
+
+  const saveProfile = async () => {
+    if (!isOwner || saving) return;
+    const name = draft.name.trim();
+    if (!name) { setSaveError("Enter your name."); return; }
     const attributes: PersonAttributes = {
       major: draft.major,
       year: draft.year,
@@ -91,8 +102,41 @@ export default function InspectPanel({
       hometown: draft.hometown,
       clubs: draft.clubs.split(","),
     };
-    setAttributes(person.id, attributes);
-    setEditing(false);
+    setSaving(true);
+    setSaveError("");
+    try {
+      await updateProfile({ name, ...attributes });
+      setEditing(false);
+    } catch (cause) {
+      setSaveError(cause instanceof Error ? cause.message : "Could not save your profile. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const copyInvite = async () => {
+    setInviteError("");
+    let url = inviteUrl;
+    if (!url) {
+      try {
+        const response = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personId: person.id }) });
+        if (!response.ok) throw new Error();
+        ({ url } = await response.json() as { url: string });
+        setInviteUrl(url);
+      } catch {
+        setInviteError("Could not create the invitation. Check your connection, then try again.");
+        return;
+      }
+    }
+    // Some browsers (Safari) refuse the clipboard once a request has run since
+    // the tap. The link stays on screen, so a second tap or a manual copy works.
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setInviteError("The link is ready, but your browser blocked copying it. Tap again, or copy it from the box above.");
+    }
   };
 
   return (
@@ -133,7 +177,7 @@ export default function InspectPanel({
       footer={
         isOwner ? (
           <div className="flex gap-2">
-            {!editing && <button onClick={() => setEditing(true)} className={buttonClass({ variant: "quiet", className: "flex-1" })}>Edit profile</button>}
+            {!editing && <button onClick={editProfile} className={buttonClass({ variant: "quiet", className: "flex-1" })}>Edit profile</button>}
             <button onClick={() => onEditConnections(person.id)} className={buttonClass({ variant: "solid", className: "flex-1" })}>Your connections</button>
           </div>
         ) : <Button block variant="primary" onClick={() => onEdit(person.id)}>{direct ? direct.mine ? "Manage your connection" : "Respond to request" : "I know them directly"}</Button>
@@ -155,7 +199,7 @@ export default function InspectPanel({
           </div>
         </section>}
         {editing ? (
-          <ProfileForm draft={draft} setDraft={setDraft} onSave={saveProfile} onCancel={() => setEditing(false)} />
+          <ProfileForm draft={draft} setDraft={setDraft} saving={saving} error={saveError} onSave={saveProfile} onCancel={() => setEditing(false)} />
         ) : person.claimed ? (
           <ProfileDetails person={person} />
         ) : (
@@ -164,23 +208,14 @@ export default function InspectPanel({
 
         {!person.claimed && person.canInvite && (
           <button
-            onClick={async () => {
-              setInviteError("");
-              try {
-                const response = await fetch("/api/invite", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ personId: person.id }) });
-                if (!response.ok) throw new Error("Could not create invitation.");
-                const { url } = await response.json() as { url: string };
-                await navigator.clipboard.writeText(url);
-                setCopied(true);
-                window.setTimeout(() => setCopied(false), 1800);
-              } catch { setCopied(false); setInviteError("Could not copy the invitation. Check your connection and clipboard permission, then try again."); }
-            }}
+            onClick={copyInvite}
             className={buttonClass({ variant: "quiet", block: true, className: "mt-4" })}
           >
             <LinkIcon size={16} />
-            {copied ? "Invite link copied" : "Create and copy invite link"}
+            {copied ? "Invite link copied" : inviteUrl ? "Copy invite link" : "Create and copy invite link"}
           </button>
         )}
+        {inviteUrl && <input readOnly aria-label="Invite link" value={inviteUrl} onFocus={(event) => event.currentTarget.select()} className="field mt-2" />}
 
         {inviteError && <p role="alert" className="mt-2 text-sm text-danger">{inviteError}</p>}
 
@@ -273,27 +308,32 @@ function ProfileDetails({ person }: { person: Person }) {
 function ProfileForm({
   draft,
   setDraft,
+  saving,
+  error,
   onSave,
   onCancel,
 }: {
   draft: Record<"name" | "major" | "year" | "residence" | "hometown" | "clubs", string>;
   setDraft: React.Dispatch<React.SetStateAction<typeof draft>>;
+  saving: boolean;
+  error: string;
   onSave: () => void;
   onCancel: () => void;
 }) {
   return (
-    <div className="space-y-3">
+    <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
       {(["name", "major", "year", "residence", "hometown", "clubs"] as const).map((field) => (
         <label key={field} className="block text-xs capitalize text-ink-2">
           {field === "clubs" ? "Clubs (comma-separated)" : field}
-          <input value={draft[field]} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} className="mt-1 field" />
+          <input required={field === "name"} maxLength={field === "clubs" ? undefined : 120} value={draft[field]} onChange={(event) => setDraft((current) => ({ ...current, [field]: event.target.value }))} className="mt-1 field" />
         </label>
       ))}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={onSave} className={buttonClass({ variant: "solid", className: "flex-1" })}>Save</button>
-        <button onClick={onCancel} className={buttonClass({})}>Cancel</button>
+        <Button type="submit" variant="solid" className="flex-1" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+        <Button onClick={onCancel} disabled={saving}>Cancel</Button>
       </div>
-    </div>
+    </form>
   );
 }
 

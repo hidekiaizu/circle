@@ -60,6 +60,19 @@ function sameStringArray(a: string[] | undefined, b: string[]): boolean {
   );
 }
 
+/** Trim club names and drop blanks and case-insensitive repeats. */
+export function normalizeClubs(clubs: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return clubs
+    .map((club) => club.trim())
+    .filter((club) => {
+      const key = club.toLowerCase();
+      if (!club || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 export const emptyGraph: GraphData = { people: [], relationships: [] };
 
 export function addPerson(
@@ -164,15 +177,7 @@ export function setAttributes(
   }
 
   if (attributes.clubs !== undefined) {
-    const seen = new Set<string>();
-    const normalized = attributes.clubs
-      .map((club) => club.trim())
-      .filter((club) => {
-        const key = club.toLowerCase();
-        if (!club || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
+    const normalized = normalizeClubs(attributes.clubs);
 
     if (!sameStringArray(nextAttributes.clubs, normalized)) {
       nextAttributes.clubs = normalized;
