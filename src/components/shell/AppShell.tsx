@@ -148,7 +148,7 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
     else dispatch({ type: "clearSelection" });
   };
 
-  // Connect mode: tapping someone else asks how well I know them.
+  // Add, answer, or change my connection to someone.
   const editConnection = (id: string) => {
     if (meId && id !== meId) dispatch({ type: "openDialog", dialog: { kind: "contribution", personId: id } });
   };
@@ -195,7 +195,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         summary={summary}
         requestCount={requestCount}
         addOpen={showAdd}
-        connectMode={state.connectMode}
         searchOpen={state.searchOpen}
         hiddenOnMobile={mobileSurfaceOpen}
         onPickPerson={inspectResult}
@@ -204,7 +203,6 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
         onCloseSearch={() => dispatch({ type: "closeSearch" })}
         onAdd={() => dispatch({ type: "togglePanel", panel: "add" })}
         onOpenMe={openMe}
-        onToggleConnectMode={() => dispatch({ type: "toggleConnectMode" })}
         onReorganize={() => { setLayoutVersion(version => version + 1); dispatch({ type: "fit" }); }}
         onShowKey={() => dispatch({ type: "openDialog", dialog: { kind: "key" } })}
         onShowWelcome={() => dispatch({ type: "openDialog", dialog: { kind: "welcome" } })}
@@ -225,16 +223,11 @@ export default function AppShell({ preview = false }: { preview?: boolean }) {
             focusRequest={state.focusRequest}
             fitRequest={state.fitRequest}
             zoomRequest={state.zoomRequest}
-            connectMode={state.connectMode}
-            pendingSourceId={state.connectMode ? meId : null}
-            onNodeClickConnect={editConnection}
           />
         </div>
 
         <MapOverlays
           hiddenOnMobile={mobileSurfaceOpen}
-          connectMode={state.connectMode}
-          onStopConnecting={() => dispatch({ type: "toggleConnectMode" })}
           error={error}
           loading={loading}
           focus={focusedPerson ? { name: focusedPerson.name, connections: focusedConnections } : null}

@@ -17,14 +17,10 @@ interface GraphViewProps extends CameraProps {
   meId: string | null;
   focusedId: string | null;
   onSelect: (id: string | null) => void;
-  connectMode: boolean;
-  pendingSourceId: string | null;
-  onNodeClickConnect: (id: string) => void;
 }
 
 export default function GraphView(props: GraphViewProps) {
-  const { data: graphData, projection, selectedId, meId, focusedId,
-    connectMode, pendingSourceId, onSelect, onNodeClickConnect } = props;
+  const { data: graphData, projection, selectedId, meId, focusedId, onSelect } = props;
   const fgRef = useRef<ForceGraphMethods<GraphNode, GraphLink> | undefined>(undefined);
   const container = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -90,7 +86,6 @@ export default function GraphView(props: GraphViewProps) {
   // canvas repaints after a zoom. Resolve the target from the current pointer coordinates.
   const press = useRef<{ id: number; x: number; y: number } | null>(null);
   const handledPress = useRef(false);
-  const choose = (id: string) => connectMode ? onNodeClickConnect(id) : onSelect(id);
   return <div ref={container} className="h-full w-full touch-none" role="region"
     onPointerDownCapture={e => {
       if (e.button !== 0) return;
@@ -115,7 +110,7 @@ export default function GraphView(props: GraphViewProps) {
       const target = nearestTap(nodes, point.x, point.y, hitRadius(fg.zoom(), 22, radius));
       if (target) {
         handledPress.current = true;
-        choose(target.id);
+        onSelect(target.id);
       }
     }}
     aria-label="Social map. Search people to explore profiles with a keyboard.">
@@ -150,7 +145,7 @@ export default function GraphView(props: GraphViewProps) {
           }}
           onNodeDragEnd={n => { n.fx = n.x; n.fy = n.y; dragId.current = null; }}
           onNodeHover={n => setHovered(n?.id ?? null)}
-          onNodeClick={n => { if (!handledPress.current) choose(n.id); }}
+          onNodeClick={n => { if (!handledPress.current) onSelect(n.id); }}
           // Lines are not targets, so a tap on one counts as empty map.
           linkPointerAreaPaint={() => {}}
           onBackgroundClick={() => { if (!handledPress.current) onSelect(null); }}
@@ -166,7 +161,7 @@ export default function GraphView(props: GraphViewProps) {
             const x = n.x ?? 0, y = n.y ?? 0;
             const style = people.get(n.id) ?? n;
             const dot = dotSize(scale);
-            const marked = important(n.id) || (connectMode && n.id === pendingSourceId);
+            const marked = important(n.id);
             ctx.beginPath();
             ctx.arc(x, y, dot, 0, 2 * Math.PI);
             ctx.fillStyle = style.claimed ? INK : SURFACE;

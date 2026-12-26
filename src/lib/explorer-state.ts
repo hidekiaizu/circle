@@ -34,8 +34,6 @@ export interface ExplorerState {
   dialog: Dialog | null;
   /** The person whose one-hop neighborhood the map is narrowed to. */
   focusedId: string | null;
-  /** Tapping people on the map connects them to me instead of opening them. */
-  connectMode: boolean;
   /** Phone-only search row under the top bar. */
   searchOpen: boolean;
   /** Bumped to make the canvas re-center on a person, even the same one twice. */
@@ -63,7 +61,6 @@ export type ExplorerAction =
   | { type: "zoom"; direction: 1 | -1 }
   | { type: "toggleSearch" }
   | { type: "closeSearch" }
-  | { type: "toggleConnectMode" }
   /** Phone "Map" tab: close everything and show the whole map. */
   | { type: "home" };
 
@@ -72,7 +69,6 @@ export function initialExplorerState(showWelcome: boolean): ExplorerState {
     panel: null,
     dialog: showWelcome ? { kind: "welcome" } : null,
     focusedId: null,
-    connectMode: false,
     searchOpen: false,
     focusRequest: null,
     fitRequest: 0,
@@ -103,11 +99,11 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
     case "clearSelection":
       return inspecting(state.panel) ? { ...state, panel: null } : state;
     case "openPanel":
-      return { ...state, returnView: undefined, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
+      return { ...state, returnView: undefined, panel: { kind: action.panel }, searchOpen: false };
     case "togglePanel":
       return state.panel?.kind === action.panel
         ? { ...state, panel: null }
-        : { ...state, returnView: undefined, panel: { kind: action.panel }, searchOpen: false, connectMode: false };
+        : { ...state, returnView: undefined, panel: { kind: action.panel }, searchOpen: false };
     case "openConnections":
       return { ...state, returnView: undefined, ...focusOn(state, action.meId), panel: { kind: "connections" } };
     case "closePanel":
@@ -144,24 +140,12 @@ export function explorerReducer(state: ExplorerState, action: ExplorerAction): E
       };
     case "closeSearch":
       return state.searchOpen ? { ...state, searchOpen: false } : state;
-    case "toggleConnectMode":
-      return {
-        ...state,
-        connectMode: !state.connectMode,
-        panel: null,
-        dialog: null,
-        focusedId: null,
-        focusRequest: null,
-        returnView: undefined,
-        fitRequest: state.fitRequest + 1,
-      };
     case "home":
       return {
         ...state,
         panel: null,
         dialog: null,
-        connectMode: false,
-        searchOpen: false,
+            searchOpen: false,
         focusedId: null,
         focusRequest: null,
         returnView: undefined,

@@ -74,13 +74,6 @@ describe("explorer state", () => {
     expect(state.zoomRequest).toEqual({ direction: -1, nonce: 2 });
   });
 
-  it("connect mode clears everything else and turns off when a panel opens", () => {
-    const on = run([{ type: "selectPerson", id: "ann" }, { type: "toggleConnectMode" }]);
-    expect(on).toMatchObject({ connectMode: true, panel: null, focusedId: null });
-    expect(run([{ type: "openPanel", panel: "add" }], on).connectMode).toBe(false);
-    expect(run([{ type: "toggleConnectMode" }], on).connectMode).toBe(false);
-  });
-
   it("opens and closes dialogs independently of the panel", () => {
     const state = run([
       { type: "selectPerson", id: "ann" },
@@ -99,7 +92,7 @@ describe("explorer state", () => {
       { type: "home" },
     ]);
     expect(state).toMatchObject({
-      panel: null, dialog: null, connectMode: false, searchOpen: false, focusedId: null,
+      panel: null, dialog: null, searchOpen: false, focusedId: null,
     });
   });
 

@@ -15,7 +15,6 @@ export interface TopBarProps {
   /** Connections other people reported that are waiting on me. */
   requestCount: number;
   addOpen: boolean;
-  connectMode: boolean;
   /** Phone search row, toggled from the bottom bar. */
   searchOpen: boolean;
   /** Below lg, the bar steps aside while a sheet covers the screen. */
@@ -26,7 +25,6 @@ export interface TopBarProps {
   onCloseSearch: () => void;
   onAdd: () => void;
   onOpenMe: () => void;
-  onToggleConnectMode: () => void;
   onReorganize: () => void;
   onShowKey: () => void;
   onShowWelcome: () => void;
@@ -44,7 +42,6 @@ export default function TopBar({
   summary,
   requestCount,
   addOpen,
-  connectMode,
   searchOpen,
   hiddenOnMobile,
   onPickPerson,
@@ -53,7 +50,6 @@ export default function TopBar({
   onCloseSearch,
   onAdd,
   onOpenMe,
-  onToggleConnectMode,
   onReorganize,
   onShowKey,
   onShowWelcome,
@@ -86,9 +82,6 @@ export default function TopBar({
           <MenuItem onClick={() => { close(); onRequests(); }}>Connection requests · {requestCount}</MenuItem>
           <MenuItem onClick={() => { close(); onOpenMe(); }}>
             Your profile and connections
-          </MenuItem>
-          <MenuItem onClick={() => { close(); onToggleConnectMode(); }}>
-            {connectMode ? "Stop connecting on the map" : "Connect by tapping the map"}
           </MenuItem>
           <MenuItem onClick={() => { close(); onReorganize(); }}>Reorganize layout</MenuItem>
           <MenuItem onClick={() => { close(); onShowKey(); }}>How to read the map</MenuItem>
