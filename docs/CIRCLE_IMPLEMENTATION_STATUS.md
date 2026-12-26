@@ -329,7 +329,8 @@ canvas. Hairline borders and a soft shadow distinguish controls from the map.
 ### Phase 2B handoff
 
 Use the preview links for visual comparisons. The fixtures include `me`, `leo`,
-`hana` (incoming request) and `jo` (placeholder). The existing add entry points
+`hana` (incoming request) and `jo` (placeholder). Open
+`/preview?network=large` for a denser network of 57 people. The existing add entry points
 and profile-based request actions are available for the next interaction-design
 pass. Reuse the reducer, shared sheets and account-specific graph projection
 when implementing a unified add flow or inbox. Relating and discovery remain
