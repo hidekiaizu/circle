@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { ME, mine, person, SMALL_NETWORK, tie } from "@/app/preview/fixtures";
-import { toForceGraphData } from "@/lib/graph";
+import { tiesOf, toForceGraphData } from "@/lib/graph";
 import type { GraphData } from "@/lib/types";
-import { buildScene } from "./draw-map";
+import { buildScene, shownLines } from "./draw-map";
 
 const sceneOf = (data: GraphData, selectedId: string | null = null, hoveredId: string | null = null) => {
   const graph = toForceGraphData(data);
-  return buildScene(graph, graph, ME, selectedId, hoveredId);
+  return buildScene(graph, graph, tiesOf(data, ME), ME, selectedId, hoveredId);
 };
 const dot = (scene: ReturnType<typeof sceneOf>, id: string) => scene.dots.find((each) => each.id === id)!;
 
@@ -43,4 +43,26 @@ it("calls me You, and shortens names that would run across the map", () => {
   expect(dot(scene, ME).name).toBe("You");
   expect(dot(scene, "bart").name).toBe("Bartholomew Featherstonehau…");
   expect(scene.lines).toHaveLength(1);
+});
+
+it("draws no lines until someone is pointed at or selected, and pointing wins", () => {
+  const ends = (selected: string | null, hovered: string | null) =>
+    shownLines(sceneOf(SMALL_NETWORK, selected, hovered)).map((line) => [line.a.id, line.b.id].sort().join()).sort();
+  expect(ends(null, null)).toEqual([]);
+  expect(ends("ben", null)).toEqual(["ben,kai", "ben,noor"]);
+  expect(ends("ben", "ravi")).toEqual(["elle,ravi", "ravi,tom"]);
+});
+
+it("makes people I know bigger the closer I said we are", () => {
+  const scene = sceneOf(SMALL_NETWORK);
+  const size = (id: string) => dot(scene, id).size;
+  // Very close, close, friend, acquaintance, and then someone I don't know.
+  const order = ["leo", "ines", "sam", "noor", "priya"].map(size);
+  expect(order).toEqual([...order].sort((a, b) => b - a));
+  expect(new Set(order).size).toBe(order.length);
+  // Not rated: smaller than an acquaintance, but still more than a stranger.
+  expect(size("yuki")).toBeLessThan(size("noor"));
+  expect(size("yuki")).toBeGreaterThan(size("priya"));
+  // Still to confirm: no bigger than anyone else, whatever I said.
+  expect(size("jo")).toBe(size("priya"));
 });

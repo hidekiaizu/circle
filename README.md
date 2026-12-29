@@ -6,8 +6,8 @@ invited members.
 
 ## Features
 
-- **The map** (react-force-graph-2d): a dot for each person and a line between
-  two people who know each other. It opens on everyone, with you in the
+- **The map** (react-force-graph-2d): a dot for each person. Point at or select
+  someone to see lines to the people they know. It opens on everyone, with you in the
   middle. Your own dot, lines, and connections are in the accent color. Pan,
   zoom, and, with a mouse, drag people around.
 - **Mutual confirmation**: a connection one person reports stays dashed, and
@@ -16,8 +16,8 @@ invited members.
 - **Private closeness**: each person can say how close they are to their own
   connections (Familiar, Acquaintance, Friend, Close friend, Very close
   friend). Only they see it; it is never sent to the other person or anyone
-  else, and it does not affect the shared layout. Your own lines are drawn
-  thicker the closer you said you are.
+  else, and it does not affect the shared layout. On your own map,
+  their dot is bigger and your line thicker the closer you said you are.
 - **Invites**: add someone who isn't on Circle and they get a dashed place on
   your map, with a one-time link that lets them join within seven days.
 - **Profiles**: a name, where the two of you stand, and who they know. Tap a

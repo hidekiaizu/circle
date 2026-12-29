@@ -32,7 +32,7 @@ export default function StartCard({ request, from, invitedMe, onAdd, onDone }: {
         <>
           <h2 className="text-lg leading-tight font-semibold">Your map starts with you</h2>
           <p className="mt-1.5 mb-4 text-[15px] leading-relaxed text-muted">
-            Add the people you know. Once they confirm, a line joins you.
+            Add the people you know. Once they confirm, you’re connected.
           </p>
           <Button variant="primary" onClick={onAdd}><PlusIcon />Add someone</Button>
         </>

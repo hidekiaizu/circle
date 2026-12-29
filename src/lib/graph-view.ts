@@ -4,6 +4,8 @@
  * Kept free of React and canvas APIs so they can be unit tested.
  */
 
+import type { Category } from "./types";
+
 /** What the map is centered on, and how far in it is zoomed. */
 export interface Camera {
   x: number;
@@ -15,7 +17,15 @@ export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
 
 /** Dot radii in screen px at zoom 1. */
-export const DOT = { me: 10, known: 7.5, other: 6 } as const;
+export const DOT = { me: 14, known: 9.5, other: 7.5 } as const;
+const CLOSE_DOT: Record<Category, number> = { 1: 8.5, 2: 10, 3: 11.5, 4: 13, 5: 15 };
+/** The largest a dot gets, for anything that has to leave room for one. */
+export const LARGEST_DOT = CLOSE_DOT[5];
+
+/** Someone I know: larger the closer I said we are, or in between if I haven't said. */
+export function knownDot(closeness: Category | null): number {
+  return closeness ? CLOSE_DOT[closeness] : DOT.known;
+}
 
 /** Dots grow with the map but more slowly, so zooming in makes room for names. */
 export function dotRadius(base: number, zoom: number): number {
@@ -131,11 +141,11 @@ export function fitView({ people, width, height, center, maxZoom = MAX_ZOOM }: F
 
   // On a very small area, keep at least a quarter of it usable.
   const room = (size: number, beside: number) => Math.max(size / 2 - MARGIN - beside, size / 8);
-  const roomY = room(height, NAME_HEIGHT + DOT.known);
+  const roomY = room(height, NAME_HEIGHT + LARGEST_DOT);
   let zoom = maxZoom;
   for (const person of people) {
     zoom = Math.min(zoom,
-      room(width, Math.max(person.width / 2, DOT.known)) / Math.abs(person.x - x),
+      room(width, Math.max(person.width / 2, LARGEST_DOT)) / Math.abs(person.x - x),
       roomY / Math.abs(person.y - y));
   }
   return { x, y, zoom: Math.max(MIN_ZOOM, zoom) };

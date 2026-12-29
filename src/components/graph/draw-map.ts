@@ -1,6 +1,7 @@
 import { endpointId, lineWidth, type ForceGraphData, type GraphNode } from "@/lib/graph";
-import { DOT, dotRadius, nameBox, placeNames, type Box } from "@/lib/graph-view";
+import { DOT, dotRadius, knownDot, nameBox, placeNames, type Box } from "@/lib/graph-view";
 import { readMapColors, type MapColors } from "@/lib/theme";
+import { myCloseness, type Relationship } from "@/lib/types";
 
 interface Dot {
   id: string;
@@ -34,10 +35,11 @@ export interface Scene {
   near: ReadonlySet<string> | null;
 }
 
-/** Combine who people are (`graph`) with where they stand (`placed`). */
+/** Combine who people are (`graph`) with where they stand (`placed`) and how close I am to them (`ties`). */
 export function buildScene(
   graph: ForceGraphData,
   placed: ForceGraphData,
+  ties: ReadonlyMap<string, Relationship>,
   meId: string | null,
   selectedId: string | null,
   hoveredId: string | null,
@@ -64,10 +66,11 @@ export function buildScene(
     const at = position.get(id);
     if (!at) return [];
     const me = id === meId;
+    const tie = known.has(id) ? ties.get(id) : undefined;
     return [{
       id, at,
       name: me ? "You" : name.length > 28 ? `${name.slice(0, 27).trimEnd()}…` : name,
-      size: me ? DOT.me : known.has(id) ? DOT.known : DOT.other,
+      size: me ? DOT.me : tie ? knownDot(myCloseness(tie)) : DOT.other,
       rank: me ? 4 : id === selectedId ? 3 : id === hoveredId ? 2 : known.has(id) ? 1 : 0,
       mine: me || known.has(id),
       joined: claimed,
@@ -109,11 +112,15 @@ export function readLook(element: Element): Look {
 /** Where each name was drawn, in px from the middle of the simulation, so names can be tapped too. */
 export type NameBoxes = Map<string, Box>;
 
-const touches = (line: Line, id: string | null) => line.a.id === id || line.b.id === id;
+/** The lines of whoever is pointed at, or else of whoever is selected. */
+export function shownLines({ lines, hoveredId, selectedId }: Scene): Line[] {
+  const id = hoveredId ?? selectedId;
+  return lines.filter((line) => line.a.id === id || line.b.id === id);
+}
 
 /** Paint one frame. The context is already moved and scaled to the camera. */
 export function drawMap(ctx: CanvasRenderingContext2D, zoom: number, scene: Scene, { colors, family, nameWidth }: Look): NameBoxes {
-  const { dots, lines, meId, selectedId, hoveredId, near } = scene;
+  const { dots, meId, selectedId, hoveredId, near } = scene;
   const px = 1 / zoom; // One screen pixel in map units.
 
   const stroke = (path: Path2D, color: string, alpha: number, width: number, dash: number[] = []) => {
@@ -134,19 +141,13 @@ export function drawMap(ctx: CanvasRenderingContext2D, zoom: number, scene: Scen
     return path;
   };
 
-  // Other people's lines are a single path, so crossings don't build up into dark knots.
-  const quiet = new Path2D(), lit = new Path2D();
-  for (const line of lines) {
-    if (!line.mine) extend(touches(line, selectedId) || touches(line, hoveredId) ? lit : quiet, line);
-  }
-  stroke(quiet, colors.ink, near ? 0.05 : 0.18, 1);
-  stroke(lit, colors.ink, 0.5, 1.5);
-  // Mine go on top, as thick as we are close. Dashed until both of us have confirmed.
-  for (const line of lines) {
-    if (!line.mine) continue;
-    const alpha = near && !touches(line, selectedId) && !touches(line, hoveredId) ? 0.14 : 1;
-    if (line.confirmed) stroke(extend(new Path2D(), line), colors.accent, alpha, line.width);
-    else stroke(extend(new Path2D(), line), colors.accent, alpha, 1.5, [5, 4]);
+  // All the lines at once are a tangle, so only one person's are drawn. Mine are
+  // in the accent color, as thick as we are close, and dashed until confirmed.
+  for (const line of shownLines(scene)) {
+    const path = extend(new Path2D(), line);
+    if (!line.mine) stroke(path, colors.ink, 0.5, 1.5);
+    else if (line.confirmed) stroke(path, colors.accent, 1, line.width);
+    else stroke(path, colors.accent, 1, 1.5, [5, 4]);
   }
 
   const inView = (id: string) => !near || near.has(id) || id === hoveredId;

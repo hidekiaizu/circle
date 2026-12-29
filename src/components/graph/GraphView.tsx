@@ -3,9 +3,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import ForceGraph2D, { type ForceGraphMethods } from "react-force-graph-2d";
 import type { View } from "@/lib/explorer-state";
-import { focusNodeIds, toForceGraphData, type GraphLink, type GraphNode } from "@/lib/graph";
+import { focusNodeIds, tiesOf, toForceGraphData, type GraphLink, type GraphNode } from "@/lib/graph";
 import { anchorLayout, gravity, hitSpacing, nearestTap, reconcileLayout } from "@/lib/graph-layout";
-import { DOT, dotRadius, hitRadius, MAX_ZOOM, MIN_ZOOM } from "@/lib/graph-view";
+import { DOT, dotRadius, hitRadius, LARGEST_DOT, MAX_ZOOM, MIN_ZOOM } from "@/lib/graph-view";
 import type { GraphData } from "@/lib/types";
 import { useMedia } from "@/lib/useMedia";
 import { buildScene, drawMap, readLook, type Look, type NameBoxes } from "./draw-map";
@@ -55,8 +55,11 @@ export default function GraphView({ data, meId, selectedId, view, clearArea, han
   }
   const mounted = size.width > 0 && placed.nodes.length > 0;
 
-  const scene = useMemo(() => buildScene(graph, placed, meId, selectedId, hoveredId),
-    [graph, placed, meId, selectedId, hoveredId]);
+  const ties = useMemo(() => tiesOf(data, meId), [data, meId]);
+  const scene = useMemo(() => buildScene(graph, placed, ties, meId, selectedId, hoveredId),
+    [graph, placed, ties, meId, selectedId, hoveredId]);
+  const sizes = useMemo(() => new Map(scene.dots.map((dot) => [dot.id, dot.size])), [scene]);
+  const sizeOf = (node: GraphNode) => sizes.get(node.id) ?? DOT.other;
   const latestScene = useRef(scene);
 
   const redraw = () => {
@@ -135,7 +138,8 @@ export default function GraphView({ data, meId, selectedId, view, clearArea, han
     if (!fg) return undefined;
     const zoom = fg.zoom();
     const point = fg.screen2GraphCoords(x, y);
-    const dot = nearestTap(placed.nodes, point.x, point.y, hitRadius(zoom, dotRadius(DOT.known, zoom)));
+    const dot = nearestTap(placed.nodes, point.x, point.y, hitRadius(zoom, dotRadius(LARGEST_DOT, zoom)),
+      (node) => dotRadius(sizeOf(node), zoom) / zoom);
     if (dot) return dot.id;
     for (const [id, [left, top, right, bottom]] of nameBoxes.current) {
       const px = point.x * zoom, py = point.y * zoom;
@@ -220,7 +224,7 @@ export default function GraphView({ data, meId, selectedId, view, clearArea, han
             if (!last || last.tick !== tick.current || last.zoom !== zoom || last.nodes !== placed.nodes) {
               spacing.current = { tick: tick.current, zoom, nodes: placed.nodes, gap: hitSpacing(placed.nodes, 44 / zoom) };
             }
-            const radius = hitRadius(zoom, dotRadius(DOT.known, zoom), spacing.current!.gap(node));
+            const radius = hitRadius(zoom, dotRadius(sizeOf(node), zoom), spacing.current!.gap(node));
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.arc(node.x ?? 0, node.y ?? 0, radius, 0, 2 * Math.PI);

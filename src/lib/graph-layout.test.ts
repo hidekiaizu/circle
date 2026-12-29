@@ -90,3 +90,10 @@ it("picks the closest visible dot inside a touch target and leaves empty space f
   expect(nearestTap(nodes, 13, 8, 22)?.id).toBe("a");
   expect(nearestTap(nodes, 48, 0, 22)).toBeUndefined();
 });
+
+it("keeps a tap inside a large dot from going to a small neighbor", () => {
+  const nodes = [node("large", 0), node("small", 22)];
+  const dot = (each: GraphNode) => each.id === "large" ? 15 : 4;
+  expect(nearestTap(nodes, 12, 0, 22, dot)?.id).toBe("large");
+  expect(nearestTap(nodes, 20, 0, 22, dot)?.id).toBe("small");
+});

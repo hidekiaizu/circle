@@ -99,17 +99,20 @@ export function hitSpacing(nodes: GraphNode[], diameter: number) {
   };
 }
 
-/** Resolve a discrete tap against the current positions. Equidistant targets
- * use draw order, and an empty patch of canvas remains available for panning. */
-export function nearestTap(nodes: readonly GraphNode[], x: number, y: number, radius: number) {
-  let best = radius * radius;
+/** Resolve a discrete tap against the current positions. The dot whose edge is
+ * nearest wins, so a small dot can't take a tap inside a large one. Equidistant
+ * targets use draw order, and an empty patch of canvas remains available for panning. */
+export function nearestTap(nodes: readonly GraphNode[], x: number, y: number, radius: number,
+  dotRadius: (node: GraphNode) => number = () => 0) {
+  let best = Infinity;
   let target: GraphNode | undefined;
   for (const node of nodes) {
     if (node.x == null || node.y == null) continue;
-    const distance = (node.x - x) ** 2 + (node.y - y) ** 2;
-    if (distance <= best) {
+    const distance = Math.hypot(node.x - x, node.y - y);
+    const gap = distance - dotRadius(node);
+    if (distance <= radius && gap <= best) {
       target = node;
-      best = distance;
+      best = gap;
     }
   }
   return target;

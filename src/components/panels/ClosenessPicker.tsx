@@ -7,7 +7,7 @@ import { useGraphStore } from "@/lib/GraphStore";
 import { strengthFromCategory } from "@/lib/strength";
 import { CATEGORY, CATEGORY_DEFINITIONS, CATEGORY_LABELS, type Category, type Relationship } from "@/lib/types";
 
-/** How close I am to someone, picked as the line that will join us on my map. */
+/** How close I am to someone, picked as the line that joins us when one of us is pointed at or selected. */
 export default function ClosenessPicker({ tie }: { tie: Relationship }) {
   const { contribute } = useGraphStore();
   const id = useId();
@@ -83,7 +83,7 @@ export default function ClosenessPicker({ tie }: { tie: Relationship }) {
       <p className="mt-2 min-h-10 text-[13px] leading-5 text-muted md:min-h-15">
         {described
           ? <><span className="font-semibold text-ink">{CATEGORY_LABELS[described]}.</span> {CATEGORY_DEFINITIONS[described]}</>
-          : "Pick the line that fits. It’s how the two of you are drawn on your map."}
+          : "Pick the line that fits. The closer you are, the bigger they are on your map."}
       </p>
       <ErrorText>{error}</ErrorText>
     </section>
